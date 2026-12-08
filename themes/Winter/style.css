@@ -1,0 +1,387 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы «Зима» ================= */
+:root {
+  --font: 'Manrope', 'Segoe UI', Arial, sans-serif;
+  --font-title: 'Philosopher', 'Manrope', serif;
+  --font-weight: 400;
+  --wi-frost: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22f%22%20gradientUnits%3D%22userSpaceOnUse%22%20cx%3D%220%22%20cy%3D%220%22%20r%3D%22200%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220.95%22%2F%3E%3Cstop%20offset%3D%220.65%22%20stop-color%3D%22%23D6F0FF%22%20stop-opacity%3D%220.55%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D6F0FF%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Cg%20stroke%3D%22url%28%23f%29%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke-width%3D%221.3%22%20d%3D%22M35%2035L34%2043L33%2050L32%2057L30%2064L29%2072L27%2079L25%2086L23%2093L21%20100M70%2072L77%2071L84%2070L91%2069L98%2068L104%2067L111%2065L118%2064L125%2062L132%2060M0%200L5%205L10%2010L15%2015L20%2020L25%2025L30%2030L35%2035L40%2040L45%2046L50%2051L55%2056L60%2061L65%2066L70%2072L75%2077L79%2082L84%2087L89%2093L94%2098L98%20104L103%20109M34%2010L41%207L47%203L54%20-1L60%20-5L67%20-9L73%20-13M75%2018L81%2013L87%208L92%202L97%20-4L102%20-10M0%200L7%202L13%204L20%207L27%208L34%2010L41%2012L48%2013L54%2015L61%2016L68%2017L75%2018L82%2019L89%2020L96%2021L103%2021L110%2021L118%2022M14%2032L12%2039L11%2046L10%2054L9%2061L8%2068L7%2075L7%2083M33%2070L31%2078L28%2085L26%2092L23%2099L19%20106M0%200L3%207L5%2013L8%2019L11%2026L14%2032L17%2039L20%2045L23%2051L26%2058L30%2064L33%2070L36%2076L40%2083L43%2089L47%2095L50%20101L54%20107M37%2020L43%2024L49%2028L55%2031L61%2035L67%2039M43%2048L49%2053L55%2057L61%2060L67%2064L73%2067M30%200L33%207L35%2014L37%2020L39%2027L40%2034L42%2041L43%2048L44%2056L45%2063L45%2070L46%2077M70%2020L76%2022L81%2025L86%2028L91%2031M80%2039L87%2041L94%2041L101%2041L108%2041M60%200L64%207L67%2013L70%2020L74%2026L77%2033L80%2039L84%2046L87%2052L91%2059M91%2014L89%2017L86%2020L83%2023L80%2026M96%2028L101%2029L106%2030L110%2031L115%2032M87%200L89%207L91%2014L94%2021L96%2028L99%2035L102%2041L105%2048M121%200L123%207L125%2014L126%2022L127%2029L128%2037M157%200L158%206L158%2012L158%2019L158%2025M21%2034L25%2040L28%2047L31%2053L34%2059M50%2039L53%2045L55%2052L56%2058L57%2064M0%2030L7%2031L14%2033L21%2034L29%2036L36%2037L43%2038L50%2039L57%2041L64%2042L72%2043L79%2044M20%2057L24%2063L28%2069L33%2075L38%2080M40%2065L42%2072L45%2079L47%2087L49%2094M0%2050L7%2052L14%2054L20%2057L27%2059L33%2062L40%2065L46%2068L52%2072L59%2075L65%2079M15%2086L19%2083L23%2079L28%2076L32%2073M29%2091L34%2089L38%2086L42%2083L46%2080M0%2081L7%2083L15%2086L22%2088L29%2091L36%2095L43%2098L50%20101M0%20114L7%20116L15%20117L22%20119L30%20120L37%20122M0%20156L5%20158L11%20162L15%20165L20%20169%22%2F%3E%3Cpath%20stroke-width%3D%220.7%22%20d%3D%22M5%205l25.1%20-3.4M5%205l-2.8%2025.2M10%2010l24.0%20-3.2M10%2010l-2.7%2024.1M15%2015l22.9%20-2.9M15%2015l-2.7%2022.9M20%2020l21.8%20-2.7M20%2020l-2.6%2021.8M25%2025l20.6%20-2.5M25%2025l-2.6%2020.6M30%2030l19.5%20-2.3M30%2030l-2.5%2019.5M35%2035l18.4%20-2.0M35%2035l-2.5%2018.3M34%2043l8.3%208.6M34%2043l-10.4%205.9M33%2050l7.3%207.9M33%2050l-9.4%205.2M32%2057l6.4%207.2M32%2057l-8.5%204.4M30%2064l5.5%206.4M30%2064l-7.5%203.8M29%2072l4.6%205.6M29%2072l-6.5%203.1M27%2079l3.8%204.7M27%2079l-5.5%202.5M25%2086l2.9%203.9M25%2086l-4.5%201.9M23%2093l2.2%203.0M23%2093l-3.4%201.4M21%20100l1.4%202.0M21%20100l-2.3%200.9M40%2040l17.3%20-1.9M40%2040l-2.4%2017.2M45%2046l16.1%20-1.7M45%2046l-2.3%2016.1M50%2051l15.0%20-1.5M50%2051l-2.2%2014.9M55%2056l13.9%20-1.3M55%2056l-2.1%2013.8M60%2061l12.7%20-1.2M60%2061l-2.0%2012.6M65%2066l11.6%20-1.0M65%2066l-1.8%2011.5M70%2072l10.5%20-0.9M70%2072l-1.7%2010.4M77%2071l6.1%20-9.7M77%2071l8.0%208.2M84%2070l5.3%20-8.9M84%2070l7.4%207.3M91%2069l4.6%20-8.0M91%2069l6.7%206.4M98%2068l3.9%20-7.1M98%2068l6.0%205.5M104%2067l3.2%20-6.2M104%2067l5.2%204.6M111%2065l2.6%20-5.3M111%2065l4.5%203.8M118%2064l2.0%20-4.3M118%2064l3.7%203.0M125%2062l1.5%20-3.3M125%2062l2.9%202.2M132%2060l1.0%20-2.3M132%2060l2.0%201.5M75%2077l9.3%20-0.7M75%2077l-1.5%209.2M79%2082l8.2%20-0.6M79%2082l-1.4%208.1M84%2087l7.1%20-0.5M84%2087l-1.2%207.0M89%2093l5.9%20-0.4M89%2093l-1.1%205.8M94%2098l4.8%20-0.3M94%2098l-0.9%204.7M98%20104l3.6%20-0.2M98%20104l-0.7%203.6M103%20109l2.5%20-0.1M103%20109l-0.5%202.5M7%202l17.2%20-11.2M7%202l6.7%2019.4M13%204l16.1%20-10.9M13%204l6.7%2018.3M20%207l15.0%20-10.5M20%207l6.6%2017.1M27%208l13.9%20-10.2M27%208l6.5%2015.9M34%2010l12.8%20-9.7M34%2010l6.3%2014.7M41%207l1.7%20-8.4M41%207l7.8%203.6M47%203l1.2%20-7.3M47%203l6.8%202.9M54%20-1l0.8%20-6.1M54%20-1l5.7%202.3M60%20-5l0.5%20-4.9M60%20-5l4.6%201.7M67%20-9l0.3%20-3.7M67%20-9l3.5%201.2M73%20-13l0.1%20-2.5M73%20-13l2.4%200.7M41%2012l11.7%20-9.3M41%2012l6.2%2013.6M48%2013l10.7%20-8.8M48%2013l5.9%2012.5M54%2015l9.6%20-8.2M54%2015l5.6%2011.3M61%2016l8.6%20-7.6M61%2016l5.3%2010.2M68%2017l7.7%20-7.0M68%2017l5.0%209.1M75%2018l6.7%20-6.4M75%2018l4.6%208.1M81%2013l-0.5%20-7.4M81%2013l7.3%201.3M87%208l-0.6%20-6.2M87%208l6.1%200.9M92%202l-0.7%20-4.9M92%202l4.9%200.5M97%20-4l-0.7%20-3.7M97%20-4l3.7%200.2M102%20-10l-0.6%20-2.4M102%20-10l2.5%200.1M82%2019l5.8%20-5.7M82%2019l4.2%207.0M89%2020l4.9%20-5.0M89%2020l3.7%206.0M96%2021l4.0%20-4.3M96%2021l3.2%204.9M103%2021l3.2%20-3.5M103%2021l2.7%204.0M110%2021l2.4%20-2.7M110%2021l2.1%203.0M118%2022l1.6%20-1.9M118%2022l1.5%202.0M3%207l19.8%205.5M3%207l-10.1%2017.9M5%2013l18.8%205.0M5%2013l-9.4%2017.0M8%2019l17.7%204.6M8%2019l-8.7%2016.1M11%2026l16.7%204.1M11%2026l-8.0%2015.2M14%2032l15.6%203.7M14%2032l-7.4%2014.3M12%2039l5.8%207.5M12%2039l-8.7%203.8M11%2046l5.3%206.4M11%2046l-7.5%203.6M10%2054l4.8%205.3M10%2054l-6.3%203.4M9%2061l4.2%204.3M9%2061l-5.2%203.0M8%2068l3.5%203.3M8%2068l-4.1%202.6M7%2075l2.7%202.4M7%2075l-3.0%202.1M7%2083l1.9%201.6M7%2083l-2.0%201.5M17%2039l14.5%203.3M17%2039l-6.7%2013.3M20%2045l13.5%203.0M20%2045l-6.1%2012.4M23%2051l12.4%202.6M23%2051l-5.5%2011.4M26%2058l11.3%202.3M26%2058l-4.9%2010.4M30%2064l10.2%201.9M30%2064l-4.4%209.4M33%2070l9.1%201.7M33%2070l-3.8%208.5M31%2078l4.4%206.0M31%2078l-6.8%202.8M28%2085l3.4%205.2M28%2085l-5.8%202.1M26%2092l2.5%204.3M26%2092l-4.8%201.4M23%2099l1.7%203.3M23%2099l-3.6%200.9M19%20106l1.0%202.3M19%20106l-2.5%200.5M36%2076l8.0%201.4M36%2076l-3.3%207.5M40%2083l6.9%201.1M40%2083l-2.8%206.4M43%2089l5.8%200.9M43%2089l-2.3%205.4M47%2095l4.7%200.7M47%2095l-1.8%204.4M50%20101l3.6%200.5M50%20101l-1.3%203.4M54%20107l2.5%200.3M54%20107l-0.9%202.3M33%207l13.3%204.2M33%207l-7.3%2011.9M35%2014l12.1%204.3M35%2014l-7.1%2010.7M37%2020l10.9%204.2M37%2020l-6.7%209.6M43%2024l6.5%20-2.6M43%2024l0.9%206.9M49%2028l5.5%20-2.1M49%2028l0.7%205.8M55%2031l4.4%20-1.7M55%2031l0.6%204.7M61%2035l3.4%20-1.3M61%2035l0.4%203.6M67%2039l2.3%20-0.9M67%2039l0.3%202.5M39%2027l9.7%204.1M39%2027l-6.3%208.4M40%2034l8.5%203.9M40%2034l-5.9%207.3M42%2041l7.4%203.7M42%2041l-5.4%206.3M43%2048l6.3%203.4M43%2048l-4.8%205.3M49%2053l6.8%20-1.9M49%2053l0.2%207.0M55%2057l5.6%20-1.8M55%2057l0.4%205.9M61%2060l4.5%20-1.6M61%2060l0.5%204.7M67%2064l3.3%20-1.4M67%2064l0.5%203.6M73%2067l2.3%20-1.1M73%2067l0.5%202.5M44%2056l5.2%203.0M44%2056l-4.1%204.3M45%2063l4.1%202.5M45%2063l-3.4%203.4M45%2070l3.0%202.0M45%2070l-2.7%202.5M46%2077l2.0%201.4M46%2077l-1.9%201.6M64%207l11.7%202.5M64%207l-5.2%2010.7M67%2013l10.5%202.2M67%2013l-4.6%209.7M70%2020l9.4%201.9M70%2020l-4.1%208.7M76%2022l4.8%20-2.5M76%2022l1.3%205.2M81%2025l4.0%20-1.9M81%2025l0.8%204.3M86%2028l3.2%20-1.3M86%2028l0.5%203.4M91%2031l2.4%20-0.8M91%2031l0.2%202.5M74%2026l8.2%201.6M74%2026l-3.5%207.6M77%2033l7.1%201.3M77%2033l-3.0%206.6M80%2039l5.9%201.1M80%2039l-2.5%205.5M87%2041l4.3%20-3.9M87%2041l2.7%205.1M94%2041l3.2%20-3.4M94%2041l2.5%203.9M101%2041l2.3%20-2.8M101%2041l2.2%202.9M108%2041l1.4%20-2.1M108%2041l1.7%201.9M84%2046l4.8%200.8M84%2046l-2.0%204.4M87%2052l3.6%200.6M87%2052l-1.5%203.4M91%2059l2.5%200.4M91%2059l-1.0%202.3M89%207l8.8%203.7M89%207l-5.7%207.6M91%2014l7.8%203.0M91%2014l-4.8%206.9M89%2017l1.1%204.4M89%2017l-4.5%200.0M86%2020l0.6%203.8M86%2020l-3.8%20-0.3M83%2023l0.3%203.2M83%2023l-3.1%20-0.5M80%2026l0.0%202.5M80%2026l-2.4%20-0.6M94%2021l6.8%202.4M94%2021l-3.9%206.0M96%2028l5.7%201.8M96%2028l-3.1%205.1M101%2029l3.8%20-2.9M101%2029l1.9%204.4M106%2030l3.1%20-2.5M106%2030l1.7%203.6M110%2031l2.5%20-2.1M110%2031l1.4%202.9M115%2032l1.9%20-1.6M115%2032l1.1%202.2M99%2035l4.7%201.3M99%2035l-2.4%204.2M102%2041l3.6%200.9M102%2041l-1.7%203.3M105%2048l2.4%200.5M105%2048l-1.1%202.2M123%207l6.8%202.7M123%207l-4.2%205.9M125%2014l5.6%202.5M125%2014l-3.8%204.8M126%2022l4.4%202.2M126%2022l-3.2%203.7M127%2029l3.2%201.8M127%2029l-2.6%202.7M128%2037l2.1%201.3M128%2037l-1.8%201.7M158%206l4.9%202.6M158%206l-3.7%204.1M158%2012l3.8%202.4M158%2012l-3.2%203.1M158%2019l2.8%202.1M158%2019l-2.7%202.2M158%2025l1.9%201.7M158%2025l-2.1%201.4M7%2031l10.7%20-9.3M7%2031l6.4%2012.6M14%2033l9.8%20-8.5M14%2033l5.9%2011.6M21%2034l8.9%20-7.8M21%2034l5.4%2010.5M25%2040l5.8%201.2M25%2040l-2.5%205.3M28%2047l4.7%200.9M28%2047l-2.0%204.3M31%2053l3.6%200.7M31%2053l-1.5%203.3M34%2059l2.5%200.5M34%2059l-1.0%202.3M29%2036l8.0%20-7.0M29%2036l4.9%209.5M36%2037l7.1%20-6.3M36%2037l4.4%208.4M43%2038l6.2%20-5.5M43%2038l3.9%207.4M50%2039l5.3%20-4.8M50%2039l3.3%206.3M53%2045l5.4%201.5M53%2045l-2.8%204.9M55%2052l4.3%201.6M55%2052l-2.5%203.8M56%2058l3.2%201.5M56%2058l-2.2%202.8M57%2064l2.2%201.2M57%2064l-1.7%201.8M57%2041l4.5%20-4.0M57%2041l2.8%205.3M64%2042l3.6%20-3.2M64%2042l2.3%204.3M72%2043l2.7%20-2.5M72%2043l1.7%203.2M79%2044l1.9%20-1.7M79%2044l1.2%202.2M7%2052l10.4%20-7.4M7%2052l4.6%2011.9M14%2054l9.7%20-6.4M14%2054l3.9%2010.9M20%2057l8.9%20-5.5M20%2057l3.2%2010.0M24%2063l6.0%200.7M24%2063l-2.1%205.6M28%2069l4.8%200.2M28%2069l-1.4%204.6M33%2075l3.7%20-0.1M33%2075l-0.8%203.6M38%2080l2.5%20-0.2M38%2080l-0.4%202.5M27%2059l8.1%20-4.7M27%2059l2.6%208.9M33%2062l7.2%20-3.9M33%2062l2.1%207.9M40%2065l6.3%20-3.2M40%2065l1.6%206.9M42%2072l5.8%201.8M42%2072l-3.2%205.2M45%2079l4.6%201.6M45%2079l-2.7%204.1M47%2087l3.5%201.3M47%2087l-2.1%203.1M49%2094l2.3%200.9M49%2094l-1.4%202.0M46%2068l5.3%20-2.5M46%2068l1.2%205.8M52%2072l4.4%20-1.9M52%2072l0.8%204.7M59%2075l3.4%20-1.4M59%2075l0.5%203.6M65%2079l2.3%20-0.9M65%2079l0.3%202.5M7%2083l8.3%20-5.5M7%2083l3.3%209.4M15%2086l7.4%20-4.7M15%2086l2.7%208.3M19%2083l0.2%20-5.0M19%2083l4.9%201.4M23%2079l0.1%20-4.2M23%2079l4.1%201.1M28%2076l0.0%20-3.4M28%2076l3.2%200.8M32%2073l-0.0%20-2.5M32%2073l2.4%200.6M22%2088l6.4%20-3.9M22%2088l2.2%207.2M29%2091l5.4%20-3.1M29%2091l1.7%206.0M34%2089l0.6%20-4.9M34%2089l4.6%201.8M38%2086l0.3%20-4.1M38%2086l3.9%201.3M42%2083l0.1%20-3.3M42%2083l3.2%200.9M46%2080l-0.0%20-2.5M46%2080l2.4%200.6M36%2095l4.4%20-2.4M36%2095l1.2%204.8M43%2098l3.3%20-1.7M43%2098l0.9%203.7M50%20101l2.2%20-1.1M50%20101l0.5%202.4M7%20116l5.4%20-5.0M7%20116l3.5%206.4M15%20117l4.6%20-4.1M15%20117l2.8%205.4M22%20119l3.7%20-3.2M22%20119l2.2%204.4M30%20120l2.9%20-2.3M30%20120l1.6%203.4M37%20122l2.0%20-1.5M37%20122l1.0%202.3M5%20158l4.9%20-2.3M5%20158l1.0%205.3M11%20162l4.2%20-1.5M11%20162l0.5%204.4M15%20165l3.3%20-0.9M15%20165l0.1%203.5M20%20169l2.5%20-0.5M20%20169l-0.2%202.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --wi-flake: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-12%20-12%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20transform%3D%22rotate%280%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%2860%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28120%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28180%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28240%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28300%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3C%2Fg%3E%3Ccircle%20r%3D%221.3%22%20fill%3D%22%23FFFFFF%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* ---------- Карточки: ледяное стекло ---------- */
+.div_message {
+  color: #EAF6FF;
+  background:
+    linear-gradient(160deg, rgba(214, 240, 255, 0.18), rgba(120, 175, 230, 0.06) 55%, rgba(214, 240, 255, 0.12)),
+    var(--bg, rgba(14, 28, 51, 0.7));
+  border: var(--borderw, 1px) solid rgba(200, 235, 255, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 18px rgba(170, 220, 255, 0.12),
+    0 6px 18px rgba(2, 10, 26, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* Снежная шапка сверху карточки */
+.wi-caps .div_message,
+.wi-icicles .div_message {
+  margin-top: 16px;
+}
+
+.wi-caps .div_message::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: -8px;
+  height: 13px;
+  border-radius: 9px 9px 4px 4px;
+  background:
+    radial-gradient(15px 8px at 15px 9px, #F7FBFF 96%, rgba(247, 251, 255, 0) 100%) 0 0 / 41px 13px repeat-x,
+    radial-gradient(11px 6px at 11px 9px, #F7FBFF 96%, rgba(247, 251, 255, 0) 100%) 23px 2px / 57px 13px repeat-x,
+    radial-gradient(7px 5px at 7px 9px, #F7FBFF 96%, rgba(247, 251, 255, 0) 100%) 12px 3px / 29px 13px repeat-x,
+    linear-gradient(#F7FBFF, #D5E9FF) 0 8px / 100% 5px no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 90, 150, 0.55));
+}
+
+/* Сосульки снизу карточки */
+.wi-icicles .div_message::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  width: min(70%, 280px);
+  bottom: -9px;
+  height: 9px;
+  background: linear-gradient(rgba(235, 248, 255, 0.95), rgba(170, 220, 255, 0.35));
+  clip-path: polygon(0% 0%, 0.0% 0%, 2.2% 45%, 4.5% 0%, 5.4% 0%, 9.0% 100%, 12.6% 0%, 15.3% 0%, 17.1% 35%, 19.0% 0%, 22.7% 0%, 25.4% 45%, 28.1% 0%, 29.4% 0%, 33.1% 100%, 36.9% 0%, 39.3% 0%, 42.1% 100%, 45.0% 0%, 47.7% 0%, 49.8% 85%, 51.8% 0%, 52.8% 0%, 56.4% 100%, 60.0% 0%, 63.1% 0%, 66.2% 35%, 69.3% 0%, 70.4% 0%, 74.1% 35%, 77.7% 0%, 79.3% 0%, 81.1% 70%, 82.9% 0%, 85.1% 0%, 88.2% 100%, 91.4% 0%, 94.4% 0%, 98.0% 100%, 100.0% 0%, 100% 0%);
+}
+
+.wi-icicles .display_message:nth-child(even) .div_message::after {
+  left: auto;
+  right: 14px;
+  width: min(55%, 220px);
+  clip-path: polygon(0% 0%, 0.0% 0%, 2.7% 45%, 5.3% 0%, 8.8% 0%, 12.1% 100%, 15.4% 0%, 17.7% 0%, 20.6% 55%, 23.6% 0%, 26.9% 0%, 29.6% 45%, 32.3% 0%, 35.6% 0%, 37.5% 70%, 39.4% 0%, 40.4% 0%, 43.3% 85%, 46.1% 0%, 48.8% 0%, 51.7% 100%, 54.7% 0%, 58.6% 0%, 61.6% 45%, 64.7% 0%, 67.4% 0%, 70.4% 45%, 73.4% 0%, 74.2% 0%, 76.0% 55%, 77.8% 0%, 80.4% 0%, 83.7% 70%, 87.0% 0%, 89.1% 0%, 92.5% 45%, 95.9% 0%, 100% 0%);
+}
+
+.username {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 1.08em;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 8px rgba(160, 215, 255, 0.55);
+}
+
+.timestamp {
+  color: rgba(214, 240, 255, 0.55);
+}
+
+.avatar img {
+  border: 2px solid #CFEAFF;
+  box-shadow: 0 0 6px rgba(160, 215, 255, 0.6);
+}
+
+.text-message.reply {
+  color: #A9DCFF !important;
+  font-style: italic;
+}
+
+/* Донат: иней с бегущим бликом */
+.text-message.highlighted {
+  color: #0B2340 !important;
+  font-weight: 700;
+  text-shadow: none;
+  background: linear-gradient(100deg, #9BD4FF 0%, #E9F7FF 35%, #FFFFFF 50%, #E9F7FF 65%, #9BD4FF 100%) 0 0 / 250% 100%;
+  padding: 0.05em 0.45em;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(170, 225, 255, 0.7);
+  animation: wi-sheen 3s linear infinite;
+}
+
+@keyframes wi-sheen {
+  from { background-position: 100% 0; }
+  to   { background-position: -150% 0; }
+}
+
+.text-message.deleted {
+  color: rgba(214, 240, 255, 0.45) !important;
+}
+
+.message-image {
+  border: 2px solid rgba(200, 235, 255, 0.6);
+}
+
+/* Live-события: снежная табличка */
+.live_event {
+  color: #0E2747;
+  font-family: var(--font-title);
+  font-weight: 700;
+  padding-left: calc(var(--pad, 12px) + 1.4em);
+  background: linear-gradient(180deg, #FFFFFF, #D9EDFF);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 0 14px rgba(170, 220, 255, 0.55), 0 6px 16px rgba(2, 10, 26, 0.45);
+  margin-top: 14px;
+}
+
+.live_event::before {
+  content: "";
+  position: absolute;
+  left: var(--pad, 12px);
+  top: 50%;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: -0.525em;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-12%20-12%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%232B5A8C%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20transform%3D%22rotate%280%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%2860%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28120%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28180%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28240%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3Cpath%20transform%3D%22rotate%28300%29%22%20d%3D%22M0%200V-10M0%20-4.6L-3%20-7.4M0%20-4.6L3%20-7.4M0%20-7.4L-1.8%20-9.2M0%20-7.4L1.8%20-9.2%22%2F%3E%3C%2Fg%3E%3Ccircle%20r%3D%221.3%22%20fill%3D%22%232B5A8C%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  animation: wi-spin 9s linear infinite;
+}
+
+@keyframes wi-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Снегопад с ветром ---------- */
+.wi-snow {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.wi-flake {
+  position: absolute;
+  top: -24px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  will-change: transform;
+  animation-name: wi-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.wi-flake.far  { opacity: 0.45; filter: blur(1px); }
+.wi-flake.mid  { opacity: 0.8; box-shadow: 0 0 4px rgba(255, 255, 255, 0.8); }
+.wi-flake.near {
+  border-radius: 0;
+  background: var(--wi-flake) center / contain no-repeat;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 3px rgba(190, 230, 255, 0.9));
+}
+
+@keyframes wi-fall {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  6%   { opacity: 1; }
+  25%  { transform: translate3d(calc(var(--wind, 0px) * 0.25 + var(--sway, 20px)), 27vh, 0) rotate(90deg); }
+  50%  { transform: translate3d(calc(var(--wind, 0px) * 0.5 - var(--sway, 20px)), 54vh, 0) rotate(180deg); }
+  75%  { transform: translate3d(calc(var(--wind, 0px) * 0.75 + var(--sway, 20px)), 81vh, 0) rotate(270deg); }
+  94%  { opacity: 1; }
+  100% { transform: translate3d(var(--wind, 0px), 108vh, 0) rotate(360deg); opacity: 0; }
+}
+
+/* ---------- Луна и морозное сияние ---------- */
+.wi-moon {
+  top: 5vh;
+  right: 7vw;
+  width: 15vmin;
+  height: 15vmin;
+  z-index: 0;
+  border-radius: 50%;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22m%22%20cx%3D%220.4%22%20cy%3D%220.35%22%20r%3D%220.7%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFFF6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23D9E4F0%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22url%28%23m%29%22%2F%3E%3Cg%20fill%3D%22%23B9C8D9%22%20opacity%3D%220.45%22%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2238%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2262%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%2230%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2270%22%20r%3D%224.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  box-shadow: 0 0 40px 12px rgba(200, 225, 255, 0.35), 0 0 120px 50px rgba(120, 170, 255, 0.18);
+  animation: wi-moon 8s ease-in-out infinite alternate;
+}
+
+.wi-moon::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(190, 220, 255, 0) 52%, rgba(190, 220, 255, 0.16) 58%, rgba(190, 220, 255, 0) 68%);
+}
+
+@keyframes wi-moon {
+  from { opacity: 0.82; }
+  to   { opacity: 1; }
+}
+
+/* ---------- Морозные узоры по углам ---------- */
+.wi-frost i {
+  position: fixed;
+  width: 38vmin;
+  height: 38vmin;
+  z-index: 0;
+  background: var(--wi-frost) 0 0 / contain no-repeat;
+  opacity: 0.55;
+  animation: wi-frost 7s ease-in-out infinite alternate;
+}
+
+.wi-frost .tl { top: 0; left: 0; }
+.wi-frost .tr { top: 0; right: 0; transform: scaleX(-1); animation-delay: -2s; }
+.wi-frost .bl { bottom: 0; left: 0; transform: scaleY(-1); animation-delay: -4s; width: 30vmin; height: 30vmin; }
+.wi-frost .br { bottom: 0; right: 0; transform: scale(-1, -1); animation-delay: -6s; width: 30vmin; height: 30vmin; }
+
+@keyframes wi-frost {
+  from { opacity: 0.35; }
+  to   { opacity: 0.65; }
+}
+
+/* ---------- Сугробы внизу ---------- */
+.wi-drift {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 13vh;
+  z-index: 0;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20140%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23DCEEFF%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239DBFE3%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFFFF%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23C9E0F7%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url%28%23a%29%22%20opacity%3D%220.7%22%20d%3D%22M0%2070C120%2030%20230%2060%20340%2048S560%2018%20690%2046%20920%2030%201030%2050%201150%2040%201200%2046V140H0Z%22%2F%3E%3Cpath%20fill%3D%22url%28%23b%29%22%20d%3D%22M0%2096C140%2062%20260%20100%20400%2084S640%2058%20780%2086%201010%2066%201120%2088%201180%2080%201200%2082V140H0Z%22%2F%3E%3C%2Fsvg%3E") center bottom / 100% 100% no-repeat;
+  filter: drop-shadow(0 -2px 8px rgba(180, 220, 255, 0.35));
+}
+
+/* ---------- Морозная вспышка при донате ---------- */
+.wi-flash {
+  inset: 0;
+  z-index: 50;
+  animation: wi-flash 2s ease-out forwards;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 38%, rgba(205, 235, 255, 0.55) 100%);
+  box-shadow: inset 0 0 60px 10px rgba(225, 245, 255, 0.75);
+}
+
+.wi-flash i {
+  position: absolute;
+  width: 20vmin;
+  height: 20vmin;
+  background: var(--wi-frost) 0 0 / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(225, 245, 255, 1)) brightness(1.4);
+  animation: wi-grow 2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.wi-flash .tl { top: 0; left: 0; }
+.wi-flash .tr { top: 0; right: 0; transform: scaleX(-1); }
+.wi-flash .bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.wi-flash .br { bottom: 0; right: 0; transform: scale(-1, -1); }
+
+@keyframes wi-grow {
+  from { width: 20vmin; height: 20vmin; }
+  to   { width: 70vmin; height: 70vmin; }
+}
+
+@keyframes wi-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  65%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}

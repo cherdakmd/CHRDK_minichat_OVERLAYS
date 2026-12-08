@@ -1,0 +1,240 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Montserrat Alternates', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #FBEFD9;
+  background: linear-gradient(135deg, rgba(255, 179, 138, 0.13), rgba(155, 120, 200, 0.1)), var(--bg, rgba(46, 34, 48, 0.72));
+  border: var(--borderw, 1px) solid rgba(255, 214, 180, 0.25);
+  box-shadow: 0 8px 22px rgba(20, 10, 25, 0.45);
+}
+
+.lf-grain .div_message::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22140%22%20height%3D%22140%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23n%29%22%2F%3E%3C%2Fsvg%3E");
+  mix-blend-mode: overlay;
+}
+
+.username {
+  font-weight: 700;
+}
+
+.timestamp {
+  color: rgba(251, 239, 217, 0.55);
+}
+
+.avatar img {
+  box-shadow: 0 0 0 2px rgba(255, 179, 138, 0.7);
+}
+
+.text-message.reply {
+  color: #C9B6FF !important;
+}
+
+.text-message.highlighted {
+  background: linear-gradient(90deg, rgba(255, 179, 138, 0.38), rgba(255, 140, 170, 0.32));
+  padding: 0.05em 0.45em;
+  border-radius: 10px;
+}
+
+.text-message.deleted {
+  color: rgba(251, 239, 217, 0.4) !important;
+}
+
+.message-image {
+  border: 1px solid rgba(255, 214, 180, 0.35);
+}
+
+.live_event {
+  color: #2E2230;
+  font-weight: 700;
+  background: linear-gradient(90deg, #FFD9BA, #FFB38A);
+  box-shadow: 0 8px 22px rgba(20, 10, 25, 0.45);
+}
+
+.live_event::before {
+  content: "\266A  ";
+}
+
+/* ---------- Дождь ---------- */
+.lf-rain {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.lf-drop {
+  position: absolute;
+  top: -20vh;
+  width: 1px;
+  background: linear-gradient(to bottom, rgba(200, 210, 255, 0), rgba(200, 210, 255, 0.7));
+  animation-name: lf-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes lf-fall {
+  to { transform: translateY(130vh); }
+}
+
+/* ---------- Пластинка ---------- */
+.lf-player {
+  top: 10px;
+  right: 10px;
+  z-index: 0;
+  width: 170px;
+  text-align: center;
+}
+
+.lf-vinyl {
+  width: 92px;
+  height: 92px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #1A1A1A 0 3px, var(--label, #FFB38A) 4px 19px, #111 20px, rgba(0, 0, 0, 0) 21px),
+    conic-gradient(from 30deg, rgba(255, 255, 255, 0) 0 10%, rgba(255, 255, 255, 0.12) 15%, rgba(255, 255, 255, 0) 22% 60%, rgba(255, 255, 255, 0.1) 65%, rgba(255, 255, 255, 0) 72%),
+    repeating-radial-gradient(circle, #141414 0 2px, #232323 2px 3px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  animation: lf-spin 3.6s linear infinite;
+}
+
+@keyframes lf-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lf-caption {
+  margin-top: 6px;
+  font-family: var(--font);
+  font-size: 12px;
+  color: #FBEFD9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}

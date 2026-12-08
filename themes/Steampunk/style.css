@@ -1,0 +1,253 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Old Standard TT', Georgia, 'Times New Roman', serif;
+  --font-weight: 400;
+  --brass: #C9A04E;
+  --brass-dark: #5A3A12;
+}
+
+.div_message {
+  color: #F3E3C3;
+  background: linear-gradient(180deg, rgba(255, 240, 200, 0.08), rgba(0, 0, 0, 0.3)), var(--bg, rgba(43, 26, 16, 0.92));
+  border: var(--borderw, 3px) solid var(--brass);
+  box-shadow: inset 0 0 0 2px rgba(60, 35, 12, 0.9), inset 0 0 18px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.sp-rivets .div_message {
+  padding-left: calc(var(--pad, 12px) + 6px);
+  padding-right: calc(var(--pad, 12px) + 6px);
+}
+
+.sp-rivets .div_message::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #FFE8A8 0 1.4px, #C9A04E 2px 2.8px, #4A3010 3.3px, transparent 3.8px) left top / 8px 8px no-repeat,
+    radial-gradient(circle, #FFE8A8 0 1.4px, #C9A04E 2px 2.8px, #4A3010 3.3px, transparent 3.8px) right top / 8px 8px no-repeat,
+    radial-gradient(circle, #FFE8A8 0 1.4px, #C9A04E 2px 2.8px, #4A3010 3.3px, transparent 3.8px) left bottom / 8px 8px no-repeat,
+    radial-gradient(circle, #FFE8A8 0 1.4px, #C9A04E 2px 2.8px, #4A3010 3.3px, transparent 3.8px) right bottom / 8px 8px no-repeat;
+}
+
+.username {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.timestamp {
+  color: #2B1A10;
+  background: linear-gradient(180deg, #F1D58C, #B8893A);
+  border: 1px solid var(--brass-dark);
+  border-radius: 3px;
+  padding: 0 0.3em;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.avatar img {
+  border: 2px solid var(--brass);
+  box-shadow: 0 0 0 1px #3B2410;
+}
+
+.text-message.reply {
+  color: #E8B26A !important;
+  font-style: italic;
+}
+
+.text-message.highlighted {
+  color: #FFF4DA !important;
+  background: linear-gradient(90deg, rgba(184, 100, 47, 0.6), rgba(201, 160, 78, 0.35));
+  box-shadow: inset 0 0 0 1px var(--brass);
+  padding: 0.05em 0.35em;
+  border-radius: 3px;
+}
+
+.text-message.deleted {
+  color: rgba(243, 227, 195, 0.45) !important;
+}
+
+.message-image {
+  border: 2px solid var(--brass);
+}
+
+.live_event {
+  color: #2B1A10;
+  font-weight: 700;
+  background: linear-gradient(180deg, #F6DE9A, #C9A04E 55%, #9C7430);
+  border: 2px solid var(--brass-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.live_event::before {
+  content: "\2726  ";
+}
+
+/* ---------- Шестерёнки ---------- */
+.sp-gears {
+  top: 6px;
+  right: 6px;
+  width: 170px;
+  height: 140px;
+  z-index: 0;
+  opacity: 0.88;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+}
+
+.sp-gear {
+  position: absolute;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  animation: sp-spin var(--gear-dur, 12s) linear infinite;
+}
+
+.sp-gear.g1 {
+  width: 100px;
+  height: 100px;
+  right: 0;
+  top: 0;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23F3D58A%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239C7430%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22%234A3010%22%20stroke-width%3D%222%22%20d%3D%22M88.00%2050.00%20L97.85%2053.77%20L96.67%2061.21%20L86.14%2061.74%20L82.91%2069.00%20L89.56%2077.19%20L84.82%2083.04%20L75.43%2078.24%20L69.00%2082.91%20L70.66%2093.32%20L63.63%2096.02%20L57.90%2087.17%20L50.00%2088.00%20L46.23%2097.85%20L38.79%2096.67%20L38.26%2086.14%20L31.00%2082.91%20L22.81%2089.56%20L16.96%2084.82%20L21.76%2075.43%20L17.09%2069.00%20L6.68%2070.66%20L3.98%2063.63%20L12.83%2057.90%20L12.00%2050.00%20L2.15%2046.23%20L3.33%2038.79%20L13.86%2038.26%20L17.09%2031.00%20L10.44%2022.81%20L15.18%2016.96%20L24.57%2021.76%20L31.00%2017.09%20L29.34%206.68%20L36.37%203.98%20L42.10%2012.83%20L50.00%2012.00%20L53.77%202.15%20L61.21%203.33%20L61.74%2013.86%20L69.00%2017.09%20L77.19%2010.44%20L83.04%2015.18%20L78.24%2024.57%20L82.91%2031.00%20L93.32%2029.34%20L96.02%2036.37%20L87.17%2042.10%20Z%20M38.00%2050.00%20a12.00%2012.00%200%201%200%2024.00%200%20a12.00%2012.00%200%201%200%20-24.00%200%20Z%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2227%22%20fill%3D%22none%22%20stroke%3D%22%234A3010%22%20stroke-width%3D%223%22%20opacity%3D%220.6%22%2F%3E%3C%2Fsvg%3E");
+}
+
+.sp-gear.g2 {
+  width: 66px;
+  height: 66px;
+  right: 86px;
+  top: 62px;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23E8975C%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238A4520%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22%233E1E0C%22%20stroke-width%3D%222%22%20d%3D%22M88.00%2050.00%20L97.67%2055.64%20L95.03%2066.61%20L83.86%2067.25%20L76.87%2076.87%20L79.72%2087.70%20L70.10%2093.59%20L61.74%2086.14%20L50.00%2088.00%20L44.36%2097.67%20L33.39%2095.03%20L32.75%2083.86%20L23.13%2076.87%20L12.30%2079.72%20L6.41%2070.10%20L13.86%2061.74%20L12.00%2050.00%20L2.33%2044.36%20L4.97%2033.39%20L16.14%2032.75%20L23.13%2023.13%20L20.28%2012.30%20L29.90%206.41%20L38.26%2013.86%20L50.00%2012.00%20L55.64%202.33%20L66.61%204.97%20L67.25%2016.14%20L76.87%2023.13%20L87.70%2020.28%20L93.59%2029.90%20L86.14%2038.26%20Z%20M38.00%2050.00%20a12.00%2012.00%200%201%200%2024.00%200%20a12.00%2012.00%200%201%200%20-24.00%200%20Z%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2227%22%20fill%3D%22none%22%20stroke%3D%22%233E1E0C%22%20stroke-width%3D%223%22%20opacity%3D%220.6%22%2F%3E%3C%2Fsvg%3E");
+  animation-direction: reverse;
+  animation-duration: calc(var(--gear-dur, 12s) * 0.667);
+}
+
+.sp-gear.g3 {
+  width: 46px;
+  height: 46px;
+  right: 104px;
+  top: 6px;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23B7B2A8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235E5A54%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22%232A2826%22%20stroke-width%3D%222%22%20d%3D%22M88.00%2050.00%20L97.79%2054.52%20L96.09%2063.39%20L85.33%2063.99%20L80.74%2072.34%20L86.01%2081.74%20L79.42%2087.93%20L70.36%2082.08%20L61.74%2086.14%20L60.47%2096.84%20L51.51%2097.98%20L47.61%2087.93%20L38.26%2086.14%20L30.94%2094.05%20L23.02%2089.70%20L25.78%2079.28%20L19.26%2072.34%20L8.68%2074.43%20L4.84%2066.26%20L13.19%2059.45%20L12.00%2050.00%20L2.21%2045.48%20L3.91%2036.61%20L14.67%2036.01%20L19.26%2027.66%20L13.99%2018.26%20L20.58%2012.07%20L29.64%2017.92%20L38.26%2013.86%20L39.53%203.16%20L48.49%202.02%20L52.39%2012.07%20L61.74%2013.86%20L69.06%205.95%20L76.98%2010.30%20L74.22%2020.72%20L80.74%2027.66%20L91.32%2025.57%20L95.16%2033.74%20L86.81%2040.55%20Z%20M38.00%2050.00%20a12.00%2012.00%200%201%200%2024.00%200%20a12.00%2012.00%200%201%200%20-24.00%200%20Z%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2227%22%20fill%3D%22none%22%20stroke%3D%22%232A2826%22%20stroke-width%3D%223%22%20opacity%3D%220.6%22%2F%3E%3C%2Fsvg%3E");
+  animation-duration: calc(var(--gear-dur, 12s) * 0.833);
+}
+
+@keyframes sp-spin {
+  to { transform: rotate(360deg); }
+}

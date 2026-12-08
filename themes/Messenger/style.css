@@ -1,0 +1,233 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Inter', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.display_message {
+  text-align: left;
+  padding: 0 10px;
+}
+
+.div_message {
+  color: #111111;
+  text-align: left;
+  min-width: 5em;
+  margin-top: 6px;
+  background: var(--bg, #FFFFFF);
+  border: var(--borderw, 0px) solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.ms-tail .div_message {
+  border-bottom-left-radius: 4px;
+}
+
+.ms-tail .div_message::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--bg, #FFFFFF);
+  -webkit-clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.ms-alt .display_message:nth-child(even) {
+  text-align: right;
+}
+
+.ms-alt .display_message:nth-child(even) .div_message {
+  background: var(--own, #E3FBD3);
+}
+
+.ms-alt.ms-tail .display_message:nth-child(even) .div_message {
+  border-bottom-left-radius: var(--radius, 16px);
+  border-bottom-right-radius: 4px;
+}
+
+.ms-alt.ms-tail .display_message:nth-child(even) .div_message::before {
+  left: auto;
+  right: -7px;
+  background: var(--own, #E3FBD3);
+  -webkit-clip-path: polygon(0 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.username {
+  font-weight: 700;
+  font-size: 0.86em;
+}
+
+.timestamp {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.msg-meta {
+  float: right;
+  margin: 0.2em 0 0 0.9em;
+  font-size: 0.66em;
+  color: rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.msg-meta .ticks {
+  color: #4FAE4E;
+  margin-left: 0.3em;
+  letter-spacing: -0.3em;
+}
+
+.text-message {
+  display: block;
+  margin-top: 0.15em;
+  line-height: 1.35;
+}
+
+.text-message.reply {
+  color: #3390EC !important;
+  border-left: 3px solid #3390EC;
+  padding-left: 0.5em;
+}
+
+.text-message.highlighted {
+  background: linear-gradient(90deg, #FFE8A3, #FFD36B);
+  padding: 0.15em 0.45em;
+  border-radius: 8px;
+}
+
+.text-message.deleted {
+  color: rgba(0, 0, 0, 0.4) !important;
+  font-style: italic;
+  text-decoration: none;
+}
+
+.live-events {
+  text-align: center;
+}
+
+.live_event {
+  display: inline-block;
+  color: #FFFFFF;
+  font-size: 0.8em;
+  font-weight: 700;
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+}

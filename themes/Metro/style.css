@@ -1,0 +1,267 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Golos Text', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #1A1A1A;
+  background: var(--bg, rgba(255, 255, 255, 0.96));
+  border: var(--borderw, 0px) solid #D0D0D0;
+  padding-left: calc(var(--pad, 10px) + 10px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* цветная полоса линии слева */
+.div_message::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  border-radius: var(--radius, 8px) 0 0 var(--radius, 8px);
+  background: var(--line, #0078BE);
+}
+
+.mt-badge {
+  display: inline-block;
+  min-width: 1.35em;
+  height: 1.35em;
+  margin-right: 0.3em;
+  line-height: 1.35em;
+  text-align: center;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: #FFFFFF;
+  border-radius: 50%;
+  background: var(--line, #0078BE);
+  vertical-align: 0.05em;
+}
+
+.username {
+  font-weight: 700;
+}
+
+.timestamp {
+  color: #8A8A8A;
+}
+
+.avatar img {
+  box-shadow: 0 0 0 2px var(--line, #0078BE);
+}
+
+.text-message.reply {
+  color: #0078BE !important;
+}
+
+.text-message.highlighted {
+  color: #1A1A1A !important;
+  background: #FFD702;
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.text-message.deleted {
+  color: #9A9A9A !important;
+}
+
+.message-image {
+  border: 1px solid #D0D0D0;
+}
+
+/* Live-событие — как объявление «Следующая станция» */
+.live_event {
+  color: #FFFFFF;
+  font-weight: 700;
+  background: var(--accent, #0078BE);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.live_event::before {
+  content: "\25B6  ";
+}
+
+/* ---------- Табло станции ---------- */
+.mt-board {
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-family: 'Golos Text', 'Segoe UI', sans-serif;
+  color: #FFFFFF;
+  background: #1F2A44;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.mt-logo {
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+  color: #FFFFFF;
+  background: #EF161E;
+  border-radius: 50%;
+}
+
+.mt-station {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mt-dots {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 4px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  justify-content: space-around;
+}
+
+.mt-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1F2A44;
+  border: 2px solid #FFFFFF;
+}
+
+.mt-dots i:first-child {
+  background: #FFD702;
+  animation: mt-pulse 1.6s ease-in-out infinite;
+}
+
+.mt-clock {
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFD702;
+}
+
+@keyframes mt-pulse {
+  50% { box-shadow: 0 0 0 5px rgba(255, 215, 2, 0.35); }
+}

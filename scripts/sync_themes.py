@@ -180,10 +180,15 @@ def sync(source: Path, theme_ids: list[str], target_root: Path = THEMES_OUT,
 
 
 def _available(source: Path) -> list[str]:
-    return sorted(
+    available = sorted(
         path.name for path in source.iterdir()
         if path.is_dir() and _safe_id(path.name) and (path / "manifest.json").is_file()
     )
+    # Keep the six first-phase themes at the front of the full catalog so
+    # expanding it never changes the default theme or the initial test set.
+    first_phase = [theme_id for theme_id in DEFAULT_THEMES if theme_id in available]
+    first_phase_set = set(first_phase)
+    return first_phase + [theme_id for theme_id in available if theme_id not in first_phase_set]
 
 
 def main(argv: list[str] | None = None) -> int:

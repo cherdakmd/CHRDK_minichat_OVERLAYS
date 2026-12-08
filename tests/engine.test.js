@@ -27,6 +27,28 @@ test('normalizes direct Donation and keeps the amount, currency and message', ()
   assert.equal(event.id, 'don-1');
 });
 
+test('normalizes direct-provider donations for alerts and matching-currency fundraiser counting', () => {
+  const rubleDonation = Engine.normalizeEvent({
+    provider: 'donatepay', id: 'donatepay:123', kind: 'donation', name: 'Ника', amount: 125.5, currency: 'RUB', message: 'На сбор',
+  }, { currency: '₽' });
+  assert.equal(rubleDonation.kind, 'donation');
+  assert.equal(rubleDonation.currency, '₽');
+  assert.equal(rubleDonation.amount, 125.5);
+  assert.equal(rubleDonation.name, 'Ника');
+
+  const fundraiser = new Engine.FundraiserProgress({ current: 10, currency: '₽' });
+  assert.equal(fundraiser.countDonation(rubleDonation), true);
+  assert.equal(fundraiser.current, 135.5);
+  assert.equal(fundraiser.countDonation(rubleDonation), false);
+
+  const euroDonation = Engine.normalizeEvent({
+    provider: 'donationalerts', id: 'donationalerts:124', kind: 'donation', name: 'Оля', amount: 50, currency: 'EUR', message: 'Спасибо',
+  }, { currency: '₽' });
+  assert.equal(euroDonation.currency, '€');
+  assert.equal(fundraiser.countDonation(euroDonation), false);
+  assert.equal(fundraiser.current, 135.5);
+});
+
 test('normalizes Live subtypes from common Minichat envelope shapes', () => {
   const cases = [
     [{ Type: 'Live', EventType: 'Subscription', UserName: 'Иван' }, 'subscription'],
@@ -79,6 +101,137 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(config.sound, false);
   assert.equal(config.confetti, false);
   assert.equal(config.wsUrl, Engine.DEFAULT_WS);
+  const defaults = Engine.readConfig('', catalog);
+  assert.equal(defaults.status, true);
+  assert.equal(defaults.ignoreMinichatDonations, false);
+  assert.equal(Engine.readConfig('?ignoreMinichatDonations=1', catalog).ignoreMinichatDonations, true);
+  assert.equal(Engine.readConfig('?ignoreMinichatDonations=0', catalog).ignoreMinichatDonations, false);
+  assert.equal(defaults.durationMs, 6000);
+  assert.equal(defaults.soundVolume, 70);
+  assert.equal(defaults.maxQueue, 20);
+  assert.equal(defaults.exitMs, 380);
+  assert.equal(defaults.alertScale, 1);
+  assert.equal(defaults.alertPosition, 'bottom');
+  assert.equal(defaults.alertAlign, 'center');
+  assert.equal(defaults.widgetType, 'alerts');
+  assert.equal(defaults.fundraiserTarget, 10000);
+  assert.equal(defaults.fundraiserCurrent, 0);
+  assert.equal(defaults.fundraiserCurrency, '₽');
+  assert.equal(defaults.fundraiserAuto, true);
+  assert.equal(defaults.fundraiserDesign, 'theme');
+  assert.equal(defaults.fundraiserLayout, 'horizontal');
+  assert.equal(defaults.fundraiserWidth, 740);
+  assert.equal(defaults.fundraiserTitlePosition, 'top');
+  assert.equal(defaults.fundraiserProgressPosition, 'below');
+  assert.equal(defaults.fundraiserValueFormat, 'amount-target');
+  assert.equal(defaults.fundraiserCountdownMode, 'hidden');
+  assert.equal(defaults.fundraiserPanel, true);
+  assert.equal(defaults.fundraiserIndicatorHeight, 14);
+  const fundraiser = Engine.readConfig('?type=fundraiser&goalTitle=%D0%9D%D0%B0%20%D0%BC%D0%B8%D0%BA%D1%80%D0%BE%D1%84%D0%BE%D0%BD&goalTarget=50000&goalCurrent=1200&goalCurrency=USD&goalAuto=0', catalog);
+  assert.equal(fundraiser.widgetType, 'fundraiser');
+  assert.equal(fundraiser.fundraiserTitle, 'На микрофон');
+  assert.equal(fundraiser.fundraiserTarget, 50000);
+  assert.equal(fundraiser.fundraiserCurrent, 1200);
+  assert.equal(fundraiser.fundraiserCurrency, '$');
+  assert.equal(fundraiser.fundraiserCurrencyInput, 'USD');
+  assert.equal(fundraiser.fundraiserAuto, false);
+  assert.equal(Engine.readConfig('?goalCurrency=RUB&goalCurrencyDisplay=code', catalog).fundraiserCurrencyDisplay, 'code');
+  const styledGoal = Engine.readConfig('?goalDesign=custom&goalLayout=vertical&goalWidth=1200&goalTitlePosition=bottom&goalTitleAlign=right&goalProgressPosition=inside&goalValueFormat=amount-target-percent&goalCountdownMode=deadline&goalDeadline=1800000000000&goalCardBorder=0&goalCardBorderWidth=12&goalCardRadius=72&goalPanel=0&goalPanelColor=%23abcdef&goalPanelOpacity=-10&goalIndicatorHeight=2&goalIndicatorRadius=60&goalIndicatorBorder=0&goalIndicatorBorderWidth=11&goalTrackColor=%23abcdef&goalGradient=0&goalFillColor=%23010203&goalFillEndColor=%23040506&goalGradientAngle=450&goalTitleFont=mono&goalTitleSize=100&goalTitleWeight=200&goalTitleColor=%23000000&goalValueFont=system&goalValueSize=5&goalValueWeight=950&goalValueColor=%23fff&goalShowNote=0', catalog);
+  assert.equal(styledGoal.fundraiserDesign, 'custom');
+  assert.equal(styledGoal.fundraiserLayout, 'vertical');
+  assert.equal(styledGoal.fundraiserWidth, 1000);
+  assert.equal(styledGoal.fundraiserTitlePosition, 'bottom');
+  assert.equal(styledGoal.fundraiserTitleAlign, 'right');
+  assert.equal(styledGoal.fundraiserProgressPosition, 'inside');
+  assert.equal(styledGoal.fundraiserValueFormat, 'amount-target-percent');
+  assert.equal(styledGoal.fundraiserDeadline, 1800000000000);
+  assert.equal(styledGoal.fundraiserCardBorder, false);
+  assert.equal(styledGoal.fundraiserCardBorderWidth, 10);
+  assert.equal(styledGoal.fundraiserCardRadius, 64);
+  assert.equal(styledGoal.fundraiserPanel, false);
+  assert.equal(styledGoal.fundraiserPanelOpacity, 0);
+  assert.equal(styledGoal.fundraiserIndicatorHeight, 4);
+  assert.equal(styledGoal.fundraiserIndicatorRadius, 48);
+  assert.equal(styledGoal.fundraiserIndicatorBorder, false);
+  assert.equal(styledGoal.fundraiserIndicatorBorderWidth, 10);
+  assert.equal(styledGoal.fundraiserGradientAngle, 360);
+  assert.equal(styledGoal.fundraiserTitleFont, 'mono');
+  assert.equal(styledGoal.fundraiserTitleSize, 72);
+  assert.equal(styledGoal.fundraiserTitleWeight, 300);
+  assert.equal(styledGoal.fundraiserValueFont, 'system');
+  assert.equal(styledGoal.fundraiserValueSize, 8);
+  assert.equal(styledGoal.fundraiserValueWeight, 900);
+  assert.equal(styledGoal.fundraiserShowNote, false);
+  assert.equal(Engine.readConfig('?type=untrusted&goalTarget=-1&goalCurrent=100000000000', catalog).widgetType, 'alerts');
+  assert.equal(Engine.readConfig('?type=untrusted&goalTarget=-1&goalCurrent=100000000000', catalog).fundraiserTarget, 1);
+  assert.equal(Engine.readConfig('?type=untrusted&goalTarget=-1&goalCurrent=100000000000', catalog).fundraiserCurrent, 1000000000);
+  assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).soundVolume, 0);
+  assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).alertScale, 1.45);
+  assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).alertPosition, 'top');
+  assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).alertAlign, 'right');
+  assert.equal(Engine.readConfig('?status=0', catalog).status, false);
+});
+
+test('fundraiser progress counts only matching donations and deduplicates replayed IDs', () => {
+  const progress = new Engine.FundraiserProgress({ current: 100, currency: 'RUB', auto: true });
+  const donation = Engine.normalizeEvent({ Type: 'Live', EventType: 'Donation', GUID: 'don-1', UserName: 'Алиса', Amount: '250,50', Currency: 'RUB' });
+  assert.equal(progress.countDonation(donation, 1000), true);
+  assert.equal(progress.current, 350.5);
+  assert.equal(progress.lastDonor, 'Алиса');
+  assert.equal(progress.countDonation(donation, 1001), false);
+  assert.equal(progress.current, 350.5);
+
+  const wrongCurrency = Engine.normalizeEvent({ Type: 'Live', EventType: 'Donation', GUID: 'don-usd', UserName: 'Bob', Amount: 500, Currency: 'USD' });
+  assert.equal(progress.countDonation(wrongCurrency, 1002), false);
+  assert.equal(progress.current, 350.5);
+  assert.equal(progress.countDonation(Object.assign({}, wrongCurrency, { currency: '₽' }), 1003), true);
+  assert.equal(progress.current, 850.5);
+  assert.equal(progress.countDonation({ kind: 'follow', amount: 99, currency: '₽' }, 1004), false);
+  assert.equal(progress.countDonation({ kind: 'donation', amount: -5, currency: '₽' }, 1005), false);
+
+  const noCurrency = { kind: 'donation', id: 'don-default', name: 'Вика', amount: 10 };
+  assert.equal(progress.countDonation(noCurrency, 1006), true);
+  assert.equal(progress.current, 860.5);
+});
+
+test('fundraiser progress restores its seed, amount, donor and dedupe window', () => {
+  const original = new Engine.FundraiserProgress({ current: 200, currency: '₽' });
+  assert.equal(original.countDonation({ kind: 'donation', id: 'persistent-donation', amount: 75, currency: '₽', name: 'Лев' }, 1000), true);
+  const snapshot = original.snapshot();
+
+  const restored = new Engine.FundraiserProgress({ current: 200, currency: 'RUB' });
+  assert.equal(restored.restore(snapshot, 1001), true);
+  assert.equal(restored.current, 275);
+  assert.equal(restored.lastDonor, 'Лев');
+  assert.equal(restored.countDonation({ kind: 'donation', id: 'persistent-donation', amount: 75, currency: '₽' }, 1002), false);
+
+  const newSeed = new Engine.FundraiserProgress({ current: 500, currency: '₽' });
+  assert.equal(newSeed.restore(snapshot, 1001), false);
+  assert.equal(newSeed.current, 500);
+  assert.equal(newSeed.lastDonor, '');
+
+  const newCurrency = new Engine.FundraiserProgress({ current: 200, currency: 'USD' });
+  assert.equal(newCurrency.restore(snapshot, 1001), false);
+  assert.equal(newCurrency.current, 200);
+
+  const expired = new Engine.FundraiserProgress({ current: 200, currency: '₽' });
+  assert.equal(expired.restore(snapshot, 1000 + 86400001), true);
+  assert.equal(expired.countDonation({ kind: 'donation', id: 'persistent-donation', amount: 75, currency: '₽' }, 1000 + 86400002), true);
+});
+
+test('fundraiser progress clamps manual adjustments and respects disabled auto-counting', () => {
+  const progress = new Engine.FundraiserProgress({ current: 50, currency: '₽', auto: false });
+  assert.equal(progress.countDonation({ kind: 'donation', id: 'don-off', amount: 20, currency: '₽' }), false);
+  assert.equal(progress.current, 50);
+  assert.equal(progress.adjust(-100), true);
+  assert.equal(progress.current, 0);
+  assert.equal(progress.setCurrent(150, 'Ручная правка'), true);
+  assert.equal(progress.current, 150);
+  assert.equal(progress.lastDonor, 'Ручная правка');
+  assert.equal(progress.adjust(2000000000), true);
+  assert.equal(progress.current, 1000000000);
+  assert.equal(progress.setCurrent('', ''), false);
+  assert.equal(progress.adjust(Number.NaN), false);
 });
 
 test('alert queue filters by minimum amount and enabled types, then serializes alerts', async () => {
@@ -110,6 +263,31 @@ test('alert queue filters by minimum amount and enabled types, then serializes a
   assert.equal(shown[1].kind, 'follow');
   await delay(25);
   assert.equal(hidden.length, 2);
+  assert.equal(queue.active, null);
+  assert.equal(queue.pending.length, 0);
+  queue.destroy();
+});
+
+test('clear dismisses the active alert and discards pending test notifications', async () => {
+  const shown = [];
+  const hidden = [];
+  const queue = new Engine.AlertQueue({
+    config: { enabledTypes: new Set(Engine.TYPE_ORDER), durationMs: 5000, exitMs: 10, maxQueue: 5, theme: catalog[0] },
+    onShow: (event) => shown.push(event),
+    onHide: (event) => hidden.push(event),
+  });
+
+  queue.enqueue({ Type: 'Live', EventType: 'Follow', UserName: 'Активный тест' });
+  queue.enqueue({ Type: 'Live', EventType: 'Raid', UserName: 'Тест в очереди' });
+  queue.clear();
+  assert.equal(queue.pending.length, 0);
+  assert.equal(shown.length, 1);
+  assert.equal(hidden.length, 1);
+  assert.equal(queue.active.kind, 'follow');
+
+  await delay(20);
+  assert.equal(queue.active, null);
+  assert.equal(shown.length, 1);
   queue.destroy();
 });
 
@@ -195,4 +373,46 @@ test('accepts only ws/wss endpoints and normalizes URL defaults', () => {
   assert.equal(Engine.validSocketUrl('https://example.com'), Engine.DEFAULT_WS);
   assert.equal(Engine.validSocketUrl('ws://127.0.0.1:4848/Chat'), 'ws://127.0.0.1:4848/Chat');
   assert.equal(Engine.validSocketUrl('wss://chat.example/Chat'), 'wss://chat.example/Chat');
+});
+
+test('accepts only loopback control-bridge URLs and validates the source ID', () => {
+  const id = '9ac17c25-ef8a-4be1-9131-4c9234d2f1a8';
+  const config = Engine.readConfig(`?controlId=${id}&controlUrl=${encodeURIComponent('http://localhost:8765/')}`, catalog);
+  assert.equal(config.controlId, id);
+  assert.equal(config.controlUrl, 'http://localhost:8765');
+  assert.equal(Engine.readConfig('?controlUrl=https%3A%2F%2Fevil.example', catalog).controlUrl, '');
+  assert.equal(Engine.readConfig('?controlUrl=javascript%3Aalert(1)', catalog).controlUrl, '');
+  assert.equal(Engine.readConfig('?controlId=short', catalog).controlId, '');
+});
+
+test('manual reconnect replaces a live WebSocket and clears a scheduled retry', () => {
+  class FakeSocket {
+    static instances = [];
+    constructor(url) { this.url = url; this.closed = false; FakeSocket.instances.push(this); }
+    close() { this.closed = true; if (this.onclose) this.onclose(); }
+  }
+  FakeSocket.instances = [];
+  const timers = [];
+  const states = [];
+  const client = new Engine.ReconnectingSocket({
+    url: 'ws://localhost:4848/Chat',
+    WebSocketImpl: FakeSocket,
+    setTimeout: (fn, ms) => { const timer = { fn, ms, cleared: false }; timers.push(timer); return timer; },
+    clearTimeout: (timer) => { timer.cleared = true; },
+    onState: (state) => states.push(state),
+  });
+
+  client.start();
+  const first = FakeSocket.instances[0];
+  first.onopen();
+  client.reconnect();
+  assert.equal(first.closed, true);
+  assert.equal(FakeSocket.instances.length, 2);
+  assert.equal(states.at(-1), 'connecting');
+  FakeSocket.instances[1].onclose();
+  assert.equal(timers.length, 1);
+  client.reconnect();
+  assert.equal(timers[0].cleared, true);
+  assert.equal(FakeSocket.instances.length, 3);
+  client.stop();
 });

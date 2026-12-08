@@ -234,6 +234,7 @@
   }
 
   function clampNumber(value, fallback, min, max) {
+    if (value === null || value === undefined || value === '') return fallback;
     const number = Number(value);
     if (!Number.isFinite(number)) return fallback;
     return Math.max(min, Math.min(max, number));
@@ -242,6 +243,11 @@
   function boolParam(params, key, fallback) {
     if (!params.has(key)) return fallback;
     return !['0', 'false', 'off', 'no'].includes(String(params.get(key)).toLowerCase());
+  }
+
+  function enumParam(params, key, values, fallback) {
+    const value = params.get(key);
+    return values.includes(value) ? value : fallback;
   }
 
   function validColor(value) {
@@ -256,6 +262,19 @@
       return url.href;
     } catch (_) {
       return DEFAULT_WS;
+    }
+  }
+
+  function validControlUrl(value) {
+    try {
+      const url = new URL(String(value || ''));
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+      if (url.username || url.password) return '';
+      const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      if (!['localhost', '127.0.0.1', '::1'].includes(hostname)) return '';
+      return url.origin;
+    } catch (_) {
+      return '';
     }
   }
 
@@ -299,11 +318,61 @@
       sound: boolParam(params, 'sound', true),
       soundVolume: clampNumber(params.get('volume'), 70, 0, 100),
       soundScheme: scheme,
+      alertScale: clampNumber(params.get('alertScale'), 100, 50, 150) / 100,
+      alertPosition: ['top', 'center', 'bottom'].includes(params.get('alertPosition')) ? params.get('alertPosition') : 'bottom',
+      alertAlign: ['left', 'center', 'right'].includes(params.get('alertAlign')) ? params.get('alertAlign') : 'center',
+      widgetType: ['alerts', 'fundraiser'].includes(params.get('type')) ? params.get('type') : 'alerts',
+      fundraiserTitle: String(params.get('goalTitle') || 'Цель стрима').trim().slice(0, 80) || 'Цель стрима',
+      fundraiserTarget: clampNumber(params.get('goalTarget'), 10000, 1, 1000000000),
+      fundraiserCurrent: clampNumber(params.get('goalCurrent'), 0, 0, 1000000000),
+      fundraiserCurrency: toCurrency(params.get('goalCurrency'), toCurrency(params.get('currency'), '₽')).slice(0, 8) || '₽',
+      fundraiserCurrencyInput: String(params.get('goalCurrency') || params.get('currency') || '₽').trim().slice(0, 8) || '₽',
+      fundraiserCurrencyDisplay: enumParam(params, 'goalCurrencyDisplay', ['symbol', 'code'], 'symbol'),
+      fundraiserAuto: boolParam(params, 'goalAuto', true),
+      fundraiserDesign: enumParam(params, 'goalDesign', ['theme', 'custom'], 'theme'),
+      fundraiserLayout: enumParam(params, 'goalLayout', ['horizontal', 'vertical'], 'horizontal'),
+      fundraiserWidth: clampNumber(params.get('goalWidth'), 740, 240, 1000),
+      fundraiserTitlePosition: enumParam(params, 'goalTitlePosition', ['top', 'bottom', 'hidden'], 'top'),
+      fundraiserTitleAlign: enumParam(params, 'goalTitleAlign', ['left', 'center', 'right'], 'center'),
+      fundraiserProgressPosition: enumParam(params, 'goalProgressPosition', ['inside', 'below'], 'below'),
+      fundraiserValueFormat: enumParam(params, 'goalValueFormat', ['amount-target', 'amount', 'percent', 'amount-target-percent'], 'amount-target'),
+      fundraiserCountdownMode: enumParam(params, 'goalCountdownMode', ['hidden', 'deadline'], 'hidden'),
+      fundraiserDeadline: clampNumber(params.get('goalDeadline'), 0, 0, 4102444800000),
+      fundraiserCardBorder: boolParam(params, 'goalCardBorder', true),
+      fundraiserCardBorderWidth: clampNumber(params.get('goalCardBorderWidth'), 1, 0, 10),
+      fundraiserCardBorderColor: validColor(params.get('goalCardBorderColor')) || validColor(theme.accentColor) || '#FF3EF0',
+      fundraiserCardRadius: clampNumber(params.get('goalCardRadius'), 14, 0, 64),
+      fundraiserPanel: boolParam(params, 'goalPanel', true),
+      fundraiserPanelColor: validColor(params.get('goalPanelColor')) || validColor(theme.backgroundColor) || '#151820',
+      fundraiserPanelOpacity: clampNumber(params.get('goalPanelOpacity'), 90, 0, 100),
+      fundraiserIndicatorHeight: clampNumber(params.get('goalIndicatorHeight'), 14, 4, 48),
+      fundraiserIndicatorRadius: clampNumber(params.get('goalIndicatorRadius'), 14, 0, 48),
+      fundraiserIndicatorBorder: boolParam(params, 'goalIndicatorBorder', true),
+      fundraiserIndicatorBorderWidth: clampNumber(params.get('goalIndicatorBorderWidth'), 1, 0, 10),
+      fundraiserIndicatorBorderColor: validColor(params.get('goalIndicatorBorderColor')) || validColor(theme.accentColor) || '#FF3EF0',
+      fundraiserTrackColor: validColor(params.get('goalTrackColor')) || '#151820',
+      fundraiserTrackOpacity: clampNumber(params.get('goalTrackOpacity'), 100, 0, 100),
+      fundraiserGradient: boolParam(params, 'goalGradient', true),
+      fundraiserFillColor: validColor(params.get('goalFillColor')) || validColor(theme.accentColor) || '#FF3EF0',
+      fundraiserFillEndColor: validColor(params.get('goalFillEndColor')) || '#FFFFFF',
+      fundraiserGradientAngle: clampNumber(params.get('goalGradientAngle'), 90, 0, 360),
+      fundraiserTitleFont: enumParam(params, 'goalTitleFont', ['theme', 'system', 'arial', 'georgia', 'mono', 'trebuchet'], 'theme'),
+      fundraiserTitleSize: clampNumber(params.get('goalTitleSize'), 34, 10, 72),
+      fundraiserTitleWeight: clampNumber(params.get('goalTitleWeight'), 800, 300, 900),
+      fundraiserTitleColor: validColor(params.get('goalTitleColor')) || validColor(theme.textColor) || '#FFFFFF',
+      fundraiserValueFont: enumParam(params, 'goalValueFont', ['theme', 'system', 'arial', 'georgia', 'mono', 'trebuchet'], 'theme'),
+      fundraiserValueSize: clampNumber(params.get('goalValueSize'), 22, 8, 60),
+      fundraiserValueWeight: clampNumber(params.get('goalValueWeight'), 800, 300, 900),
+      fundraiserValueColor: validColor(params.get('goalValueColor')) || validColor(theme.textColor) || '#FFFFFF',
+      fundraiserShowNote: boolParam(params, 'goalShowNote', true),
       confetti: boolParam(params, 'confetti', true),
       currency: toCurrency(params.get('currency'), '₽'),
       maxQueue: Math.round(clampNumber(params.get('queue'), 20, 1, 50)),
       exitMs: Math.round(clampNumber(params.get('exit'), 380, 0, 2000)),
-      status: boolParam(params, 'status', false),
+      status: boolParam(params, 'status', true),
+      ignoreMinichatDonations: boolParam(params, 'ignoreMinichatDonations', false),
+      controlId: /^[A-Za-z0-9_-]{8,64}$/.test(params.get('controlId') || '') ? params.get('controlId') : '',
+      controlUrl: validControlUrl(params.get('controlUrl')),
       ambient: boolParam(params, 'fx', false),
     };
   }
@@ -384,7 +453,7 @@
     }
 
     dismiss() {
-      if (!this.active || this.destroyed) return;
+      if (!this.active || this.destroyed || this.exitTimer !== null) return;
       if (this.timer !== null) this.clearTimer(this.timer);
       this.timer = null;
       const event = this.active;
@@ -400,7 +469,12 @@
 
     clear() {
       this.pending = [];
-      this.onChange(0, this.active);
+      if (this.active) {
+        this.dismiss();
+        this.onChange(0, this.active);
+        return;
+      }
+      this.onChange(0, null);
     }
 
     destroy() {
@@ -411,6 +485,69 @@
       this.pending = [];
       if (this.active) this.onHide(this.active);
       this.active = null;
+    }
+  }
+
+  class FundraiserProgress {
+    constructor(options) {
+      const opts = options || {};
+      this.seed = clampNumber(opts.current, 0, 0, 1000000000);
+      this.current = this.seed;
+      this.currency = toCurrency(opts.currency, '₽');
+      this.auto = opts.auto !== false;
+      this.lastDonor = '';
+      this.seenDonationIds = new Map();
+    }
+
+    restore(snapshot, now = Date.now()) {
+      if (!snapshot || Number(snapshot.seed) !== this.seed || !Number.isFinite(Number(snapshot.current))) return false;
+      if (snapshot.currency !== undefined && toCurrency(snapshot.currency, this.currency) !== this.currency) return false;
+      this.current = clampNumber(snapshot.current, this.seed, 0, 1000000000);
+      this.lastDonor = String(snapshot.lastDonor || '').slice(0, 80);
+      this.seenDonationIds.clear();
+      if (Array.isArray(snapshot.recentIds)) {
+        snapshot.recentIds.slice(-500).forEach((entry) => {
+          if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !Number.isFinite(Number(entry[1]))) return;
+          if (now - Number(entry[1]) > 86400000) return;
+          this.seenDonationIds.set(entry[0].slice(0, 256), Number(entry[1]));
+        });
+      }
+      return true;
+    }
+
+    snapshot() {
+      return {
+        seed: this.seed,
+        currency: this.currency,
+        current: this.current,
+        lastDonor: this.lastDonor,
+        recentIds: Array.from(this.seenDonationIds.entries()).slice(-500),
+      };
+    }
+
+    setCurrent(value, donor) {
+      if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return false;
+      this.current = clampNumber(value, this.current, 0, 1000000000);
+      this.lastDonor = String(donor || '').slice(0, 80);
+      return true;
+    }
+
+    adjust(amount, donor) {
+      if (amount === null || amount === undefined || amount === '' || !Number.isFinite(Number(amount))) return false;
+      return this.setCurrent(this.current + Number(amount), donor);
+    }
+
+    countDonation(event, now = Date.now()) {
+      if (!this.auto || !event || event.kind !== 'donation' || !Number.isFinite(Number(event.amount)) || Number(event.amount) <= 0) return false;
+      if (toCurrency(event.currency, this.currency) !== this.currency) return false;
+      for (const [id, time] of this.seenDonationIds) if (now - time > 86400000) this.seenDonationIds.delete(id);
+      const id = String(event.id || '').trim().slice(0, 256);
+      if (id) {
+        if (this.seenDonationIds.has(id)) return false;
+        this.seenDonationIds.set(id, now);
+        while (this.seenDonationIds.size > 500) this.seenDonationIds.delete(this.seenDonationIds.keys().next().value);
+      }
+      return this.adjust(Number(event.amount), event.name);
     }
   }
 
@@ -500,6 +637,25 @@
       }, delay);
     }
 
+    reconnect() {
+      if (!this.started) {
+        this.start();
+        return;
+      }
+      if (this.retryTimer !== null) this.clearTimer(this.retryTimer);
+      this.retryTimer = null;
+      this.attempt = 0;
+      const socket = this.socket;
+      this.socket = null;
+      if (socket) {
+        socket.onclose = null;
+        socket.onerror = null;
+        socket.onmessage = null;
+        try { socket.close(1000, 'manual reconnect'); } catch (_) {}
+      }
+      this._connect();
+    }
+
     stop() {
       this.started = false;
       if (this.retryTimer !== null) this.clearTimer(this.retryTimer);
@@ -539,9 +695,11 @@
     parseFrame,
     readConfig,
     validSocketUrl,
+    validControlUrl,
     validColor,
     eventColor,
     AlertQueue,
+    FundraiserProgress,
     ReconnectingSocket,
     makeDemoEvent,
   });

@@ -1,0 +1,255 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Unbounded', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #0B4F6C;
+  background: var(--bg, rgba(255, 255, 255, 0.9));
+  border: var(--borderw, 3px) solid #FFD23F;
+  box-shadow: 0 5px 0 #F4C95D, 0 8px 16px rgba(0, 80, 120, 0.25);
+}
+
+.username {
+  font-weight: 700;
+}
+
+.timestamp {
+  color: rgba(11, 79, 108, 0.55);
+}
+
+.avatar img {
+  border: 2px solid #FFD23F;
+}
+
+.text-message.reply {
+  color: #00B4D8 !important;
+}
+
+.text-message.highlighted {
+  color: #FFFFFF !important;
+  background: linear-gradient(90deg, #FF5D73, #FF8FA3);
+  box-shadow: inset 0 -3px 0 #2DC653;
+  padding: 0.05em 0.45em 0.12em;
+  border-radius: 10px;
+}
+
+.text-message.deleted {
+  color: rgba(11, 79, 108, 0.45) !important;
+}
+
+.message-image {
+  border: 3px solid #FFD23F;
+}
+
+.live_event {
+  color: #FFFFFF;
+  font-weight: 700;
+  background: linear-gradient(90deg, #00B4D8, #48CAE4);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 6px 14px rgba(0, 80, 120, 0.35);
+}
+
+.live_event::before {
+  content: "\1F334  ";
+}
+
+/* ---------- Солнце ---------- */
+.sm-sun {
+  top: -30px;
+  right: -30px;
+  width: 190px;
+  height: 190px;
+  z-index: 0;
+}
+
+.sm-rays {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 210, 63, 0.55) 0 8deg, rgba(255, 210, 63, 0) 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: sm-spin 30s linear infinite;
+}
+
+.sm-disc {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #FFF3B0, #FFD23F 55%, #FFB703);
+  box-shadow: 0 0 30px rgba(255, 200, 50, 0.8);
+}
+
+.sm-glasses {
+  position: absolute;
+  top: 30px;
+  left: 14px;
+  width: 56px;
+  height: 16px;
+  background:
+    radial-gradient(ellipse at 25% 50%, #1B1B1B 0 11px, transparent 12px),
+    radial-gradient(ellipse at 75% 50%, #1B1B1B 0 11px, transparent 12px),
+    linear-gradient(#1B1B1B, #1B1B1B) center 4px / 14px 2px no-repeat;
+}
+
+@keyframes sm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Волны ---------- */
+.sm-waves {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  z-index: 0;
+}
+
+.sm-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 100%;
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+}
+
+.sm-wave.w1 {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2020%20Q25%204%2050%2020%20T100%2020%20T150%2020%20T200%2020%20V40%20H0%20Z%22%20fill%3D%22%2300B4D8%22%20fill-opacity%3D%220.55%22%2F%3E%3C%2Fsvg%3E");
+  animation: sm-wave 9s linear infinite;
+}
+
+.sm-wave.w2 {
+  height: 75%;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2022%20Q25%2034%2050%2022%20T100%2022%20T150%2022%20T200%2022%20V40%20H0%20Z%22%20fill%3D%22%230096C7%22%20fill-opacity%3D%220.6%22%2F%3E%3Cpath%20d%3D%22M0%2022%20Q25%2034%2050%2022%20T100%2022%20T150%2022%20T200%2022%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-opacity%3D%220.7%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E");
+  animation: sm-wave 6s linear infinite reverse;
+}
+
+@keyframes sm-wave {
+  to { transform: translateX(-50%); }
+}

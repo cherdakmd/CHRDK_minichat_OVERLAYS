@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Конструктор прозрачных OBS-алертов для Minichat — демо, темы и готовая ссылка Browser Source.">
-  <title>Minichat Overlays — конструктор алертов</title>
+  <meta name="description" content="Конструктор OBS-уведомлений и отдельного виджета сбора средств для MiniChat. Демо-предпросмотр, оформление всех 39 тем и OBS Dock.">
+  <title>Minichat Overlays — уведомления и сбор</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="assets/builder.css">
 </head>
@@ -17,7 +17,7 @@
         <span class="brand-name">minichat<span>/</span>overlays</span>
       </a>
       <div class="topbar-meta">
-        <span class="build-pill"><span class="status-pulse"></span> ALERT ENGINE · 01</span>
+        <span class="build-pill"><span class="status-pulse"></span> ALERTS + FUNDRAISER · 01</span>
         <a class="top-link" href="README.md">Документация <span aria-hidden="true">↗</span></a>
       </div>
     </header>
@@ -27,7 +27,7 @@
         <div class="intro-block">
           <p class="eyebrow"><span>01</span> OBS OVERLAY BUILDER</p>
           <h1>Пусть каждый<br><em>ивент</em> будет заметен.</h1>
-          <p class="intro-copy">Соберите свой алерт для Minichat: выберите тему, настройте события и сразу проверьте, как плашка выглядит в эфире.</p>
+          <p class="intro-copy">Настройте уведомления или отдельный сбор средств: выберите тему и посмотрите оба виджета в демо-предпросмотре без подключения к MiniChat.</p>
         </div>
 
         <section class="control-card theme-card-section" aria-labelledby="theme-heading">
@@ -35,9 +35,12 @@
             <span class="section-index">01 / 03</span>
             <div>
               <h2 id="theme-heading">Тема оформления</h2>
-              <p>6 контрастных стилей из minichat_THEMES</p>
+              <p><span id="theme-count">39</span> стилей из minichat_THEMES</p>
             </div>
           </div>
+          <label class="theme-search-label" for="theme-search">Найти тему</label>
+          <input id="theme-search" class="theme-search" type="search" placeholder="Например, Matrix" autocomplete="off" aria-controls="theme-grid">
+          <p id="theme-search-status" class="theme-search-status" role="status" aria-live="polite" hidden></p>
           <div id="theme-grid" class="theme-grid" role="listbox" aria-label="Выберите тему"></div>
         </section>
 
@@ -130,13 +133,13 @@
           <div class="link-card-top">
             <div>
               <p class="eyebrow">ГОТОВО ДЛЯ BROWSER SOURCE</p>
-              <h2 id="link-heading">Ссылка для OBS</h2>
+              <h2 id="link-heading">Ссылка для уведомлений</h2>
             </div>
             <span class="obs-mark">OBS</span>
           </div>
           <div class="url-box"><code id="obs-url" aria-label="Готовая ссылка OBS"></code></div>
           <button id="copy-url" class="primary-button" type="button"><span class="button-icon">↗</span><span>Скопировать ссылку</span></button>
-          <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite">Размер Browser Source: 1920 × 1080 · фон прозрачный</p>
+          <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite">Ссылка для уведомлений · 1920 × 1080. Сбор средств добавляется отдельным Browser Source через Dock.</p>
         </section>
       </aside>
 
@@ -147,6 +150,12 @@
             <h2>Так это будет смотреться в эфире</h2>
           </div>
           <div class="preview-theme"><span class="preview-swatch" id="preview-swatch"></span><span id="preview-theme-name">Neon</span></div>
+        </div>
+
+        <div class="preview-mode-switch" role="group" aria-label="Тип виджета предпросмотра">
+          <button class="preview-mode-button is-active" type="button" data-preview-mode="alerts" aria-pressed="true">Уведомления</button>
+          <button class="preview-mode-button" type="button" data-preview-mode="fundraiser" aria-pressed="false">Сбор средств</button>
+          <span class="preview-mode-hint">Виджеты остаются отдельными Browser Source</span>
         </div>
 
         <div class="preview-stage" id="preview-stage">
@@ -170,10 +179,10 @@
         <div class="test-panel">
           <div class="test-panel-heading">
             <div>
-              <p class="eyebrow">INTERACTION TEST</p>
-              <h3>Отправить тестовый алерт</h3>
+              <p class="eyebrow" id="preview-action-eyebrow">INTERACTION TEST</p>
+              <h3 id="preview-action-title">Отправить тестовый алерт</h3>
             </div>
-            <span class="test-note">без подключения к Minichat</span>
+            <span class="test-note" id="preview-mode-note">без подключения к Minichat</span>
           </div>
           <div class="test-buttons" id="test-buttons">
             <button class="test-button test-button--donation" type="button" data-test-kind="donation"><span>✦</span> Донат</button>
@@ -183,10 +192,25 @@
             <button class="test-button test-button--gift" type="button" data-test-kind="giftSubscription"><span>🎁</span> Подарок</button>
             <button class="test-button" type="button" data-test-kind="reward"><span>◇</span> Награда</button>
           </div>
+          <div class="fundraiser-preview-fields" id="fundraiser-preview-fields" hidden>
+            <label class="goal-preview-field goal-preview-field--title" for="preview-goal-title">Название цели
+              <input id="preview-goal-title" type="text" maxlength="80" value="Новый микрофон">
+            </label>
+            <label class="goal-preview-field" for="preview-goal-current">Собрано
+              <input id="preview-goal-current" type="number" min="0" max="1000000000" step="100" value="37500">
+            </label>
+            <label class="goal-preview-field" for="preview-goal-target">Цель
+              <input id="preview-goal-target" type="number" min="1" max="1000000000" step="100" value="100000">
+            </label>
+            <label class="goal-preview-field" for="preview-goal-currency">Валюта
+              <input id="preview-goal-currency" type="text" maxlength="8" value="₽">
+            </label>
+            <p class="goal-preview-hint">Демо-пример без подключения к MiniChat. В OBS сбор добавляется отдельным Browser Source.</p>
+          </div>
           <div class="preview-bottomline">
             <span class="connection-indicator" id="preview-status-dot"></span>
             <span id="preview-status">Загружаем предпросмотр…</span>
-            <a id="open-preview" href="overlay.html?theme=Neon&amp;demo=1&amp;preview=1" target="_blank" rel="noopener">Открыть оверлей отдельно <span aria-hidden="true">↗</span></a>
+            <a id="open-preview" href="overlay.html?theme=Neon&amp;demo=1&amp;preview=1" target="_blank" rel="noopener"><span id="open-preview-label">Открыть оверлей отдельно</span> <span aria-hidden="true">↗</span></a>
           </div>
         </div>
 
@@ -194,7 +218,7 @@
           <summary><span>Что входит в первую версию</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
           <div class="phase-note-content">
             <div class="phase-number">01</div>
-            <div><strong>Движок + алерты</strong><p>Подключение с переподключением, фильтр минимального доната, очередь событий, звук и конфетти ThemeFX. Остальные оверлеи и ещё 33 темы — следующий этап.</p></div>
+            <div><strong>Оповещения и сбор средств</strong><p>Алерты и прогресс сбора доступны как отдельные Browser Source. Обе карточки оформлены для всех 39 тем; переключи режим предпросмотра и проверь пример цели без подключения к MiniChat. Реальную проверку обоих источников в OBS ещё нужно провести.</p></div>
           </div>
         </details>
       </section>
@@ -209,6 +233,7 @@
 
   <script src="assets/themes.generated.js"></script>
   <script src="assets/engine.js"></script>
+  <script src="assets/theme-catalog.js"></script>
   <script src="assets/builder.js"></script>
 </body>
 </html>

@@ -1,0 +1,1366 @@
+(function () {
+  'use strict';
+
+  const Engine = window.MinichatOverlayEngine;
+  const GoalPresetStore = window.MinichatGoalPresets;
+  const themes = Array.isArray(window.MINICHAT_OVERLAY_THEMES) ? window.MINICHAT_OVERLAY_THEMES : [];
+  const EVENT_LABELS = {
+    donation: 'Донат', subscription: 'Подписка', giftSubscription: 'Подарок',
+    follow: 'Фоллоу', raid: 'Рейд', reward: 'Награда', other: 'Другие Live-события',
+  };
+  const GOAL_DESIGN_FIELDS = [
+    { id: 'goal-design', param: 'goalDesign', config: 'fundraiserDesign' },
+    { id: 'goal-layout', param: 'goalLayout', config: 'fundraiserLayout' },
+    { id: 'goal-width', param: 'goalWidth', config: 'fundraiserWidth' },
+    { id: 'goal-title-position', param: 'goalTitlePosition', config: 'fundraiserTitlePosition' },
+    { id: 'goal-title-align', param: 'goalTitleAlign', config: 'fundraiserTitleAlign' },
+    { id: 'goal-progress-position', param: 'goalProgressPosition', config: 'fundraiserProgressPosition' },
+    { id: 'goal-value-format', param: 'goalValueFormat', config: 'fundraiserValueFormat' },
+    { id: 'goal-countdown-mode', param: 'goalCountdownMode', config: 'fundraiserCountdownMode' },
+    { id: 'goal-deadline', param: 'goalDeadline', config: 'fundraiserDeadline', type: 'timestamp' },
+    { id: 'goal-card-border', param: 'goalCardBorder', config: 'fundraiserCardBorder', type: 'checkbox' },
+    { id: 'goal-card-border-width', param: 'goalCardBorderWidth', config: 'fundraiserCardBorderWidth' },
+    { id: 'goal-card-border-color', param: 'goalCardBorderColor', config: 'fundraiserCardBorderColor' },
+    { id: 'goal-card-radius', param: 'goalCardRadius', config: 'fundraiserCardRadius' },
+    { id: 'goal-panel-enabled', param: 'goalPanel', config: 'fundraiserPanel', type: 'checkbox' },
+    { id: 'goal-panel-color', param: 'goalPanelColor', config: 'fundraiserPanelColor' },
+    { id: 'goal-panel-opacity', param: 'goalPanelOpacity', config: 'fundraiserPanelOpacity' },
+    { id: 'goal-indicator-height', param: 'goalIndicatorHeight', config: 'fundraiserIndicatorHeight' },
+    { id: 'goal-indicator-radius', param: 'goalIndicatorRadius', config: 'fundraiserIndicatorRadius' },
+    { id: 'goal-indicator-border', param: 'goalIndicatorBorder', config: 'fundraiserIndicatorBorder', type: 'checkbox' },
+    { id: 'goal-indicator-border-width', param: 'goalIndicatorBorderWidth', config: 'fundraiserIndicatorBorderWidth' },
+    { id: 'goal-indicator-border-color', param: 'goalIndicatorBorderColor', config: 'fundraiserIndicatorBorderColor' },
+    { id: 'goal-track-color', param: 'goalTrackColor', config: 'fundraiserTrackColor' },
+    { id: 'goal-track-opacity', param: 'goalTrackOpacity', config: 'fundraiserTrackOpacity' },
+    { id: 'goal-gradient-enabled', param: 'goalGradient', config: 'fundraiserGradient', type: 'checkbox' },
+    { id: 'goal-fill-color', param: 'goalFillColor', config: 'fundraiserFillColor' },
+    { id: 'goal-fill-color-end', param: 'goalFillEndColor', config: 'fundraiserFillEndColor' },
+    { id: 'goal-gradient-angle', param: 'goalGradientAngle', config: 'fundraiserGradientAngle' },
+    { id: 'goal-title-font', param: 'goalTitleFont', config: 'fundraiserTitleFont' },
+    { id: 'goal-title-size', param: 'goalTitleSize', config: 'fundraiserTitleSize' },
+    { id: 'goal-title-weight', param: 'goalTitleWeight', config: 'fundraiserTitleWeight' },
+    { id: 'goal-title-color', param: 'goalTitleColor', config: 'fundraiserTitleColor' },
+    { id: 'goal-value-font', param: 'goalValueFont', config: 'fundraiserValueFont' },
+    { id: 'goal-value-size', param: 'goalValueSize', config: 'fundraiserValueSize' },
+    { id: 'goal-value-weight', param: 'goalValueWeight', config: 'fundraiserValueWeight' },
+    { id: 'goal-value-color', param: 'goalValueColor', config: 'fundraiserValueColor' },
+    { id: 'goal-show-note', param: 'goalShowNote', config: 'fundraiserShowNote', type: 'checkbox' },
+  ];
+  const GOAL_CUSTOM_FIELD_IDS = new Set([
+    'goal-card-border', 'goal-card-border-width', 'goal-card-border-color', 'goal-card-radius', 'goal-panel-enabled',
+    'goal-panel-color', 'goal-panel-opacity', 'goal-indicator-height', 'goal-indicator-radius', 'goal-indicator-border',
+    'goal-indicator-border-width', 'goal-indicator-border-color', 'goal-track-color', 'goal-track-opacity',
+    'goal-gradient-enabled', 'goal-fill-color', 'goal-fill-color-end', 'goal-gradient-angle', 'goal-title-font',
+    'goal-title-size', 'goal-title-weight', 'goal-title-color', 'goal-value-font', 'goal-value-size',
+    'goal-value-weight', 'goal-value-color',
+  ]);
+  const GOAL_PRESET_LIMIT = GoalPresetStore.LIMIT;
+  const MAX_GOAL_PRESET_IMPORT_BYTES = 256 * 1024;
+
+  function builtInGoalPreset(id, name, layout, overrides) {
+    const settings = {
+      goalDesign: 'custom', goalLayout: layout, goalWidth: layout === 'horizontal' ? 760 : 400,
+      goalTitlePosition: 'top', goalTitleAlign: 'center', goalProgressPosition: 'below',
+      goalValueFormat: 'amount-target', goalCountdownMode: 'hidden', goalDeadline: 0,
+      goalCardBorder: 1, goalCardBorderWidth: 1, goalCardBorderColor: '#ff9a08', goalCardRadius: 16,
+      goalPanel: 1, goalPanelColor: '#11151d', goalPanelOpacity: 94,
+      goalIndicatorHeight: 16, goalIndicatorRadius: 12, goalIndicatorBorder: 1,
+      goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#ffffff', goalTrackColor: '#20242d', goalTrackOpacity: 100,
+      goalGradient: 1, goalFillColor: '#ff9a08', goalFillEndColor: '#ffcf66', goalGradientAngle: 0,
+      goalTitleFont: 'theme', goalTitleSize: layout === 'horizontal' ? 32 : 28, goalTitleWeight: 800, goalTitleColor: '#ffffff',
+      goalValueFont: 'system', goalValueSize: 18, goalValueWeight: 800, goalValueColor: '#ffffff', goalShowNote: 1,
+    };
+    return { id, name, layout, settings: { ...settings, ...(overrides || {}) } };
+  }
+
+  const GOAL_PRESETS = [
+    { id: 'ember-wide', name: 'Янтарь · горизонтальный', layout: 'horizontal', settings: { goalDesign: 'custom', goalLayout: 'horizontal', goalWidth: 760, goalTitlePosition: 'top', goalTitleAlign: 'center', goalProgressPosition: 'inside', goalValueFormat: 'amount-target', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 1, goalCardBorderColor: '#ff9a08', goalCardRadius: 18, goalPanel: 1, goalPanelColor: '#17130f', goalPanelOpacity: 94, goalIndicatorHeight: 18, goalIndicatorRadius: 14, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#ffbb55', goalTrackColor: '#28221c', goalTrackOpacity: 100, goalGradient: 1, goalFillColor: '#d15b00', goalFillEndColor: '#ffb800', goalGradientAngle: 0, goalTitleFont: 'theme', goalTitleSize: 34, goalTitleWeight: 800, goalTitleColor: '#fff5e8', goalValueFont: 'system', goalValueSize: 18, goalValueWeight: 800, goalValueColor: '#ffffff', goalShowNote: 1 } },
+    { id: 'neon-wide', name: 'Неон · горизонтальный', layout: 'horizontal', settings: { goalDesign: 'custom', goalLayout: 'horizontal', goalWidth: 820, goalTitlePosition: 'top', goalTitleAlign: 'left', goalProgressPosition: 'inside', goalValueFormat: 'amount-target-percent', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 2, goalCardBorderColor: '#00e5ff', goalCardRadius: 8, goalPanel: 1, goalPanelColor: '#07131d', goalPanelOpacity: 94, goalIndicatorHeight: 20, goalIndicatorRadius: 4, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#31eaff', goalTrackColor: '#08101a', goalTrackOpacity: 100, goalGradient: 1, goalFillColor: '#00b7ff', goalFillEndColor: '#f52fbd', goalGradientAngle: 0, goalTitleFont: 'mono', goalTitleSize: 30, goalTitleWeight: 800, goalTitleColor: '#e8fbff', goalValueFont: 'mono', goalValueSize: 16, goalValueWeight: 800, goalValueColor: '#ffffff', goalShowNote: 0 } },
+    { id: 'paper-wide', name: 'Бумага · горизонтальный', layout: 'horizontal', settings: { goalDesign: 'custom', goalLayout: 'horizontal', goalWidth: 700, goalTitlePosition: 'top', goalTitleAlign: 'left', goalProgressPosition: 'below', goalValueFormat: 'amount-target', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 1, goalCardBorderColor: '#273447', goalCardRadius: 4, goalPanel: 1, goalPanelColor: '#f3eee2', goalPanelOpacity: 100, goalIndicatorHeight: 16, goalIndicatorRadius: 2, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#6b7280', goalTrackColor: '#d8d3c8', goalTrackOpacity: 100, goalGradient: 0, goalFillColor: '#4879aa', goalFillEndColor: '#8ab5db', goalGradientAngle: 0, goalTitleFont: 'georgia', goalTitleSize: 32, goalTitleWeight: 700, goalTitleColor: '#1d2937', goalValueFont: 'georgia', goalValueSize: 20, goalValueWeight: 700, goalValueColor: '#243449', goalShowNote: 0 } },
+    { id: 'mint-vertical', name: 'Мята · вертикальный', layout: 'vertical', settings: { goalDesign: 'custom', goalLayout: 'vertical', goalWidth: 390, goalTitlePosition: 'top', goalTitleAlign: 'center', goalProgressPosition: 'inside', goalValueFormat: 'percent', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 2, goalCardBorderColor: '#a4ffd7', goalCardRadius: 24, goalPanel: 1, goalPanelColor: '#10261f', goalPanelOpacity: 96, goalIndicatorHeight: 22, goalIndicatorRadius: 18, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#a4ffd7', goalTrackColor: '#071510', goalTrackOpacity: 100, goalGradient: 1, goalFillColor: '#33bb82', goalFillEndColor: '#a4ffd7', goalGradientAngle: 0, goalTitleFont: 'system', goalTitleSize: 30, goalTitleWeight: 800, goalTitleColor: '#eafff4', goalValueFont: 'system', goalValueSize: 18, goalValueWeight: 800, goalValueColor: '#ffffff', goalShowNote: 1 } },
+    { id: 'violet-vertical', name: 'Орхидея · вертикальный', layout: 'vertical', settings: { goalDesign: 'custom', goalLayout: 'vertical', goalWidth: 420, goalTitlePosition: 'top', goalTitleAlign: 'center', goalProgressPosition: 'below', goalValueFormat: 'amount-target-percent', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 1, goalCardBorderColor: '#d49bff', goalCardRadius: 28, goalPanel: 1, goalPanelColor: '#1a1028', goalPanelOpacity: 95, goalIndicatorHeight: 20, goalIndicatorRadius: 15, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#e6c5ff', goalTrackColor: '#10091a', goalTrackOpacity: 100, goalGradient: 1, goalFillColor: '#8b4dff', goalFillEndColor: '#ff6bc5', goalGradientAngle: 0, goalTitleFont: 'trebuchet', goalTitleSize: 31, goalTitleWeight: 800, goalTitleColor: '#ffffff', goalValueFont: 'system', goalValueSize: 16, goalValueWeight: 750, goalValueColor: '#f8eaff', goalShowNote: 1 } },
+    { id: 'ocean-vertical', name: 'Океан · вертикальный', layout: 'vertical', settings: { goalDesign: 'custom', goalLayout: 'vertical', goalWidth: 400, goalTitlePosition: 'bottom', goalTitleAlign: 'center', goalProgressPosition: 'inside', goalValueFormat: 'amount-target', goalCountdownMode: 'hidden', goalCardBorder: 1, goalCardBorderWidth: 1, goalCardBorderColor: '#85dfff', goalCardRadius: 10, goalPanel: 1, goalPanelColor: '#071b2b', goalPanelOpacity: 96, goalIndicatorHeight: 24, goalIndicatorRadius: 3, goalIndicatorBorder: 1, goalIndicatorBorderWidth: 1, goalIndicatorBorderColor: '#85dfff', goalTrackColor: '#06121e', goalTrackOpacity: 100, goalGradient: 1, goalFillColor: '#0a9ac2', goalFillEndColor: '#68e0da', goalGradientAngle: 0, goalTitleFont: 'georgia', goalTitleSize: 28, goalTitleWeight: 700, goalTitleColor: '#e8fbff', goalValueFont: 'mono', goalValueSize: 15, goalValueWeight: 700, goalValueColor: '#ffffff', goalShowNote: 0 } },
+    builtInGoalPreset('sunset-wide', 'Закат · горизонтальный', 'horizontal', {
+      goalWidth: 790, goalProgressPosition: 'inside', goalValueFormat: 'amount-target-percent',
+      goalCardBorderColor: '#ff7b91', goalCardRadius: 24, goalPanelColor: '#25111d', goalPanelOpacity: 95,
+      goalIndicatorHeight: 20, goalIndicatorRadius: 16, goalIndicatorBorderColor: '#ffd5bb', goalTrackColor: '#321624',
+      goalFillColor: '#ff653e', goalFillEndColor: '#ff53aa', goalTitleFont: 'trebuchet', goalTitleSize: 33,
+      goalTitleColor: '#fff1e8', goalValueSize: 20, goalShowNote: 1,
+    }),
+    builtInGoalPreset('cyber-wide', 'Кибер · горизонтальный', 'horizontal', {
+      goalWidth: 850, goalTitleAlign: 'left', goalProgressPosition: 'inside', goalValueFormat: 'amount-target-percent',
+      goalCardBorderWidth: 2, goalCardBorderColor: '#5af59a', goalCardRadius: 2, goalPanelColor: '#07130f', goalPanelOpacity: 97,
+      goalIndicatorHeight: 17, goalIndicatorRadius: 1, goalIndicatorBorderColor: '#8aff64', goalTrackColor: '#101b16',
+      goalFillColor: '#b7ff39', goalFillEndColor: '#20d9c5', goalTitleFont: 'mono', goalTitleSize: 30,
+      goalTitleColor: '#e4ffe8', goalValueFont: 'mono', goalValueSize: 16, goalShowNote: 0,
+    }),
+    builtInGoalPreset('gold-wide', 'Золото · горизонтальный', 'horizontal', {
+      goalWidth: 760, goalValueFormat: 'amount-target-percent', goalCardBorderColor: '#d7b86a', goalCardRadius: 12,
+      goalPanelColor: '#1f1910', goalPanelOpacity: 96, goalIndicatorHeight: 16, goalIndicatorRadius: 999,
+      goalIndicatorBorderColor: '#e4ca83', goalTrackColor: '#3a3020', goalFillColor: '#b67c2d', goalFillEndColor: '#f6dd91',
+      goalGradientAngle: 90, goalTitleFont: 'georgia', goalTitleSize: 32, goalTitleWeight: 700,
+      goalTitleColor: '#fff1cb', goalValueFont: 'georgia', goalValueSize: 20, goalValueWeight: 700, goalShowNote: 1,
+    }),
+    builtInGoalPreset('ice-wide', 'Лёд · горизонтальный', 'horizontal', {
+      goalWidth: 760, goalValueFormat: 'amount-target-percent', goalCardBorderColor: '#98ddff', goalCardRadius: 20,
+      goalPanelColor: '#0d1d2b', goalPanelOpacity: 93, goalIndicatorHeight: 18, goalIndicatorRadius: 14,
+      goalIndicatorBorderColor: '#d6f8ff', goalTrackColor: '#122939', goalFillColor: '#36b8e8', goalFillEndColor: '#d8fbff',
+      goalTitleFont: 'system', goalTitleSize: 31, goalTitleColor: '#eefbff', goalValueSize: 18, goalValueColor: '#ffffff', goalShowNote: 0,
+    }),
+    builtInGoalPreset('candy-wide', 'Карамель · горизонтальный', 'horizontal', {
+      goalWidth: 800, goalProgressPosition: 'inside', goalValueFormat: 'percent', goalCardBorderColor: '#ffb8dc',
+      goalCardRadius: 30, goalPanelColor: '#2b1429', goalPanelOpacity: 95, goalIndicatorHeight: 22,
+      goalIndicatorRadius: 18, goalIndicatorBorderColor: '#ffe0f0', goalTrackColor: '#3a1d34',
+      goalFillColor: '#ff55a9', goalFillEndColor: '#ffc45a', goalTitleFont: 'trebuchet', goalTitleSize: 34,
+      goalTitleColor: '#fff0f8', goalValueSize: 20, goalValueColor: '#ffffff', goalShowNote: 1,
+    }),
+    builtInGoalPreset('minimal-wide', 'Минимал · горизонтальный', 'horizontal', {
+      goalWidth: 720, goalTitleAlign: 'left', goalValueFormat: 'amount-target', goalCardBorder: 0,
+      goalCardRadius: 4, goalPanelColor: '#101216', goalPanelOpacity: 88, goalIndicatorHeight: 12,
+      goalIndicatorRadius: 999, goalIndicatorBorder: 0, goalTrackColor: '#262a30',
+      goalGradient: 0, goalFillColor: '#d9e0e8', goalFillEndColor: '#d9e0e8', goalTitleFont: 'system',
+      goalTitleSize: 28, goalTitleWeight: 700, goalTitleColor: '#f1f3f5', goalValueFont: 'mono',
+      goalValueSize: 16, goalValueWeight: 700, goalValueColor: '#d1d5db', goalShowNote: 0,
+    }),
+    builtInGoalPreset('ruby-vertical', 'Рубин · вертикальный', 'vertical', {
+      goalWidth: 390, goalProgressPosition: 'inside', goalValueFormat: 'percent', goalCardBorderColor: '#ff4757',
+      goalCardRadius: 10, goalPanelColor: '#190a10', goalPanelOpacity: 96, goalIndicatorHeight: 22,
+      goalIndicatorRadius: 6, goalIndicatorBorderColor: '#ff8c96', goalTrackColor: '#2b1118',
+      goalFillColor: '#c1121f', goalFillEndColor: '#ff6b6b', goalGradientAngle: 90, goalTitleFont: 'arial',
+      goalTitleSize: 29, goalTitleColor: '#fff4f4', goalValueFont: 'system', goalValueSize: 18, goalShowNote: 1,
+    }),
+    builtInGoalPreset('gold-vertical', 'Золото · вертикальный', 'vertical', {
+      goalWidth: 390, goalValueFormat: 'amount-target', goalCardBorderColor: '#f6d37d', goalCardRadius: 18,
+      goalPanelColor: '#211a0b', goalPanelOpacity: 97, goalIndicatorHeight: 24, goalIndicatorRadius: 16,
+      goalIndicatorBorderColor: '#ffdf8a', goalTrackColor: '#362b12', goalFillColor: '#b77e23',
+      goalFillEndColor: '#fff0a8', goalGradientAngle: 90, goalTitleFont: 'georgia', goalTitleSize: 29,
+      goalTitleWeight: 700, goalTitleColor: '#fff4d0', goalValueFont: 'georgia', goalValueSize: 18, goalValueWeight: 700,
+    }),
+    builtInGoalPreset('terminal-vertical', 'Терминал · вертикальный', 'vertical', {
+      goalWidth: 350, goalProgressPosition: 'inside', goalValueFormat: 'percent', goalCardBorderColor: '#39ff74',
+      goalCardRadius: 0, goalPanelColor: '#020b04', goalPanelOpacity: 97, goalIndicatorHeight: 18,
+      goalIndicatorRadius: 0, goalIndicatorBorderColor: '#2bdc61', goalTrackColor: '#06120a',
+      goalFillColor: '#08a03a', goalFillEndColor: '#6dff8c', goalTitleFont: 'mono', goalTitleSize: 27,
+      goalTitleColor: '#c7ffd2', goalValueFont: 'mono', goalValueSize: 16, goalShowNote: 0,
+    }),
+    builtInGoalPreset('rose-vertical', 'Роза · вертикальный', 'vertical', {
+      goalWidth: 410, goalValueFormat: 'amount-target-percent', goalCardBorderColor: '#e8a2b3',
+      goalCardRadius: 24, goalPanelColor: '#27151f', goalPanelOpacity: 95, goalIndicatorHeight: 20,
+      goalIndicatorRadius: 20, goalIndicatorBorderColor: '#f0bdcb', goalTrackColor: '#3a202d',
+      goalFillColor: '#bc6688', goalFillEndColor: '#ffd0dc', goalTitleFont: 'trebuchet', goalTitleSize: 29,
+      goalTitleColor: '#fff2f5', goalValueSize: 17, goalShowNote: 1,
+    }),
+    builtInGoalPreset('arcade-vertical', 'Аркада · вертикальный', 'vertical', {
+      goalWidth: 370, goalProgressPosition: 'inside', goalValueFormat: 'percent', goalCardBorderWidth: 3,
+      goalCardBorderColor: '#f9dc55', goalCardRadius: 0, goalPanelColor: '#15102a', goalPanelOpacity: 98,
+      goalIndicatorHeight: 23, goalIndicatorRadius: 0, goalIndicatorBorder: 0, goalTrackColor: '#2b2450',
+      goalFillColor: '#ff8e3c', goalFillEndColor: '#ffe05c', goalTitleFont: 'mono', goalTitleSize: 27,
+      goalTitleColor: '#fff5c9', goalValueFont: 'mono', goalValueSize: 15, goalShowNote: 0,
+    }),
+    builtInGoalPreset('lilac-vertical', 'Лаванда · вертикальный', 'vertical', {
+      goalWidth: 390, goalTitlePosition: 'bottom', goalValueFormat: 'amount-target', goalCardBorderColor: '#b8a2ff',
+      goalCardRadius: 20, goalPanelColor: '#18132b', goalPanelOpacity: 95, goalIndicatorHeight: 21,
+      goalIndicatorRadius: 18, goalIndicatorBorderColor: '#d9ceff', goalTrackColor: '#241e3e',
+      goalFillColor: '#7653ff', goalFillEndColor: '#ed74ff', goalTitleFont: 'georgia', goalTitleSize: 28,
+      goalTitleWeight: 700, goalTitleColor: '#f4eeff', goalValueSize: 17, goalValueColor: '#fffaff', goalShowNote: 1,
+    }),
+  ];
+  const byId = (id) => document.getElementById(id);
+  const state = { connected: false, sourceName: '', sourceUrl: '', controlId: '', pollTimer: null, providerPollTimer: null, providerApiAvailable: false, sourceLoadSequence: 0, sources: [], moduleStatus: null, goalPreviewTimer: null, goalPresetFilter: 'all', activeGoalPreset: 'current', savedGoalPresets: [] };
+  const hostIsLocal = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname.replace(/^\[|\]$/g, '').toLowerCase());
+  const designPreviewMode = new URLSearchParams(window.location.search).get('designPreview') === '1';
+
+  function setMessage(element, text, kind) {
+    element.textContent = text;
+    element.dataset.state = kind || '';
+  }
+
+  function setPill(element, stateName, label) {
+    element.dataset.state = stateName;
+    element.querySelector('span').textContent = label;
+  }
+
+  async function api(path, options) {
+    const config = Object.assign({ method: 'GET', cache: 'no-store', credentials: 'same-origin' }, options || {});
+    if (config.body && typeof config.body !== 'string') {
+      config.headers = Object.assign({}, config.headers || {}, { 'Content-Type': 'application/json' });
+      config.body = JSON.stringify(config.body);
+    }
+    const response = await fetch(path, config);
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok) throw new Error(data.error || `Запрос не выполнен (${response.status}).`);
+    return data;
+  }
+
+  const providerStatusLabels = {
+    disconnected: ['offline', 'Не подключено'],
+    connecting: ['connecting', 'Подключается…'],
+    connected: ['connected', 'Подключено'],
+    reconnecting: ['reconnecting', 'Переподключение…'],
+    error: ['error', 'Ошибка подключения'],
+  };
+
+  function setProviderButtonStates(provider, status) {
+    const active = status && ['connected', 'connecting', 'reconnecting'].includes(status.state);
+    byId(`connect-${provider}`).disabled = !state.providerApiAvailable || Boolean(active);
+    byId(`disconnect-${provider}`).hidden = !active && !(status && status.state === 'error');
+    byId(`disconnect-${provider}`).disabled = !state.providerApiAvailable;
+  }
+
+  function renderDonationProviderStatus(result) {
+    const providers = result && result.providers || {};
+    const entries = ['donationalerts', 'donatepay'].map((provider) => {
+      const status = providers[provider] || { state: 'disconnected', detail: '' };
+      const [stateName, label] = providerStatusLabels[status.state] || providerStatusLabels.disconnected;
+      setPill(byId(`${provider}-state-pill`), stateName, label);
+      const detail = status.detail || (provider === 'donationalerts'
+        ? 'Нужны scopes oauth-user-show и oauth-donation-subscribe.'
+        : 'Используй API-токен из кабинета DonatePay. Секрет не записывается на диск.');
+      setMessage(byId(`${provider}-detail`), detail, status.state === 'error' ? 'error' : status.state === 'connected' ? 'success' : '');
+      setProviderButtonStates(provider, status);
+      return status;
+    });
+    const active = entries.filter((entry) => entry.state === 'connected').length;
+    const transitional = entries.some((entry) => ['connecting', 'reconnecting'].includes(entry.state));
+    const failed = entries.some((entry) => entry.state === 'error');
+    const globalState = active ? 'connected' : transitional ? 'connecting' : failed ? 'error' : 'offline';
+    const globalLabel = active === 2 ? '2 подключены' : active === 1 ? '1 подключён' : transitional ? 'Подключаются…' : failed ? 'Нужна проверка' : 'Не подключено';
+    setPill(byId('providers-state-pill'), globalState, globalLabel);
+  }
+
+  async function pollDonationProviderStatus() {
+    if (!hostIsLocal || designPreviewMode) return;
+    try {
+      const result = await api('/api/donations/status');
+      state.providerApiAvailable = true;
+      renderDonationProviderStatus(result);
+      if (!state.providerPollTimer) state.providerPollTimer = window.setInterval(pollDonationProviderStatus, 3000);
+    } catch (_) {
+      state.providerApiAvailable = false;
+      setPill(byId('providers-state-pill'), 'offline', 'Локальный мост не найден');
+      ['donationalerts', 'donatepay'].forEach((provider) => {
+        setProviderButtonStates(provider, { state: 'disconnected' });
+      });
+      setMessage(byId('donation-providers-message'), 'Для подключения сервисов запусти npm run obs-panel и открой Dock на http://127.0.0.1:8765/obs-panel.html. Секреты не вводи в демо/предпросмотр.', 'error');
+      if (!state.providerPollTimer) state.providerPollTimer = window.setInterval(pollDonationProviderStatus, 5000);
+    }
+  }
+
+  async function connectDonationAlerts() {
+    const clientId = byId('da-client-id').value.trim();
+    const clientSecret = byId('da-client-secret').value;
+    if (!clientId || !clientSecret) {
+      setMessage(byId('donation-providers-message'), 'Введи Client ID и Client Secret своего OAuth-приложения DonationAlerts.', 'error');
+      return;
+    }
+    const popup = window.open('about:blank', 'donationalerts-oauth', 'popup,width=660,height=760');
+    if (!popup) {
+      setMessage(byId('donation-providers-message'), 'Разреши всплывающее окно для авторизации DonationAlerts и повтори попытку.', 'error');
+      return;
+    }
+    try { popup.opener = null; } catch (_) {}
+    try {
+      const result = await api('/api/donations/donationalerts/authorize', {
+        method: 'POST',
+        body: { clientId, clientSecret },
+      });
+      const authorizeUrl = new URL(result.authorizationUrl);
+      if (authorizeUrl.origin !== 'https://www.donationalerts.com') throw new Error('Получена некорректная ссылка авторизации.');
+      byId('da-redirect-uri').textContent = result.redirectUri;
+      byId('da-client-id').value = '';
+      byId('da-client-secret').value = '';
+      popup.location.href = authorizeUrl.href;
+      setMessage(byId('donation-providers-message'), 'Открой окно DonationAlerts и подтверди доступ. Dock обновит статус после возврата.', 'success');
+      pollDonationProviderStatus();
+    } catch (error) {
+      popup.close();
+      byId('da-client-secret').value = '';
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось начать авторизацию DonationAlerts.', 'error');
+    }
+  }
+
+  async function connectDonatePay() {
+    const tokenInput = byId('donatepay-api-token');
+    const apiToken = tokenInput.value.trim();
+    if (!apiToken) {
+      setMessage(byId('donation-providers-message'), 'Введи API-токен DonatePay. Не используй пароль от аккаунта.', 'error');
+      return;
+    }
+    byId('connect-donatepay').disabled = true;
+    try {
+      await api('/api/donations/donatepay/connect', { method: 'POST', body: { apiToken } });
+      setMessage(byId('donation-providers-message'), 'DonatePay проверяет соединение. Секрет остаётся только в памяти локального моста.', 'success');
+    } catch (error) {
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось подключить DonatePay.', 'error');
+    } finally {
+      tokenInput.value = '';
+      if (state.providerApiAvailable) await pollDonationProviderStatus();
+    }
+  }
+
+  async function disconnectDonationProvider(provider) {
+    try {
+      await api(`/api/donations/${provider}/disconnect`, { method: 'POST', body: {} });
+      setMessage(byId('donation-providers-message'), `${provider === 'donationalerts' ? 'DonationAlerts' : 'DonatePay'} отключён.`, '');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось отключить сервис.', 'error');
+    }
+  }
+
+  function setObsConnected(connected, detail) {
+    state.connected = Boolean(connected);
+    const pill = byId('obs-state-pill');
+    setPill(pill, state.connected ? 'connected' : (detail ? 'error' : 'disconnected'), state.connected ? 'OBS подключён' : 'Не подключено');
+    byId('obs-connect').hidden = state.connected;
+    byId('obs-disconnect').hidden = !state.connected;
+    byId('overlay-source').disabled = !state.connected;
+    byId('refresh-sources').disabled = !state.connected;
+    if (!state.connected) {
+      state.sourceLoadSequence += 1;
+      byId('overlay-controls').hidden = true;
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = null;
+      byId('overlay-source').replaceChildren(new Option('Сначала подключите OBS', ''));
+      state.sourceName = '';
+      state.sourceUrl = '';
+      state.controlId = '';
+      state.sources = [];
+      state.moduleStatus = null;
+      setPill(byId('module-state-pill'), 'offline', 'Нет источника');
+      setMessage(byId('module-detail'), 'Подключите OBS и выберите Browser Source с overlay.html.', '');
+    }
+    if (detail) setMessage(byId('obs-message'), detail, 'error');
+  }
+
+  function validateSocketUrl(value) {
+    try {
+      const url = new URL(String(value || '').trim());
+      return (url.protocol === 'ws:' || url.protocol === 'wss:') && !url.username && !url.password;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function makeControlId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    return `mc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+
+  function getSourceControlId(sourceName, suggested) {
+    const storageKey = `minichat-overlay-control:${encodeURIComponent(sourceName)}`;
+    const valid = (value) => /^[A-Za-z0-9_-]{8,64}$/.test(String(value || ''));
+    const isUsedByAnotherSource = (controlId) => state.sources.some((source) => {
+      if (!source || source.inputName === sourceName) return false;
+      try { return new URL(source.url).searchParams.get('controlId') === controlId; }
+      catch (_) { return false; }
+    });
+    let stored = '';
+    try { stored = window.localStorage.getItem(storageKey) || ''; } catch (_) {}
+    const candidates = [suggested, stored].filter((value) => valid(value));
+    let controlId = candidates.find((value) => !isUsedByAnotherSource(value)) || '';
+    for (let attempt = 0; !controlId && attempt < 8; attempt += 1) {
+      const candidate = makeControlId();
+      if (!isUsedByAnotherSource(candidate)) controlId = candidate;
+    }
+    if (!controlId) controlId = makeControlId();
+    try { window.localStorage.setItem(storageKey, controlId); } catch (_) {}
+    return controlId;
+  }
+
+  function booleanParam(params, name, fallback) {
+    if (!params.has(name)) return fallback;
+    return !['0', 'false', 'off', 'no'].includes(String(params.get(name)).toLowerCase());
+  }
+
+  function updateOverlayMode() {
+    const fundraiser = byId('overlay-mode').value === 'fundraiser';
+    byId('alerts-settings').hidden = fundraiser;
+    byId('fundraiser-settings').hidden = !fundraiser;
+  }
+
+  function formatFundraiserValue(value, currency) {
+    const amount = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Math.max(0, Number(value) || 0));
+    const rawCurrency = byId('goal-currency') ? byId('goal-currency').value.trim() : '';
+    const visibleCurrency = byId('goal-currency-display') && byId('goal-currency-display').value === 'code' && /^[a-z]{3}$/i.test(rawCurrency)
+      ? rawCurrency.toUpperCase()
+      : currency || '₽';
+    return `${amount} ${visibleCurrency}`;
+  }
+
+  function updateGoalCurrencySuffix() {
+    const raw = byId('goal-currency').value.trim().slice(0, 8) || '₽';
+    const currency = Engine.readConfig(new URLSearchParams({ goalCurrency: raw }), themes).fundraiserCurrency;
+    document.querySelectorAll('.goal-currency-suffix').forEach((suffix) => { suffix.textContent = currency; });
+  }
+
+  function timestampToInput(timestamp) {
+    const value = Number(timestamp);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  function goalFieldValue(field) {
+    const input = byId(field.id);
+    if (field.type === 'checkbox') return input.checked ? '1' : '0';
+    if (field.type === 'timestamp') {
+      const timestamp = input.value ? new Date(input.value).getTime() : 0;
+      return String(Number.isFinite(timestamp) ? timestamp : 0);
+    }
+    return input.value;
+  }
+
+  function readGoalDesignSettings() {
+    return Object.fromEntries(GOAL_DESIGN_FIELDS.map((field) => [field.param, goalFieldValue(field)]));
+  }
+
+  function applyGoalDesignSettings(settings, activePreset) {
+    const values = settings || {};
+    GOAL_DESIGN_FIELDS.forEach((field) => {
+      if (!Object.prototype.hasOwnProperty.call(values, field.param)) return;
+      const input = byId(field.id);
+      const value = values[field.param];
+      if (field.type === 'checkbox') input.checked = value === true || ['1', 'true', 'on'].includes(String(value).toLowerCase());
+      else if (field.type === 'timestamp') input.value = timestampToInput(value);
+      else input.value = String(value);
+    });
+    if (activePreset) state.activeGoalPreset = activePreset;
+    refreshGoalOutputs();
+    updateGoalCurrencySuffix();
+    renderGoalPresets();
+    scheduleGoalPreview();
+  }
+
+  function refreshGoalOutputs() {
+    const outputs = {
+      'goal-width-output': `${byId('goal-width').value} px`,
+      'goal-panel-opacity-output': `${byId('goal-panel-opacity').value}%`,
+      'goal-card-border-width-output': `${byId('goal-card-border-width').value} px`,
+      'goal-card-radius-output': `${byId('goal-card-radius').value} px`,
+      'goal-indicator-height-output': `${byId('goal-indicator-height').value} px`,
+      'goal-indicator-radius-output': `${byId('goal-indicator-radius').value} px`,
+      'goal-indicator-border-width-output': `${byId('goal-indicator-border-width').value} px`,
+      'goal-track-opacity-output': `${byId('goal-track-opacity').value}%`,
+      'goal-gradient-angle-output': `${byId('goal-gradient-angle').value}°`,
+      'goal-title-size-output': `${byId('goal-title-size').value} px`,
+      'goal-title-weight-output': String(byId('goal-title-weight').value),
+      'goal-value-size-output': `${byId('goal-value-size').value} px`,
+      'goal-value-weight-output': String(byId('goal-value-weight').value),
+    };
+    Object.entries(outputs).forEach(([id, value]) => { byId(id).textContent = value; });
+  }
+
+  function goalPresetStorageKey() {
+    return `minichat-fundraiser-designs:${state.controlId || 'unbound'}`;
+  }
+
+  function normalizeGoalPresetName(value) {
+    return GoalPresetStore.normalizeName(value);
+  }
+
+  function makeGoalPresetId(presets) {
+    return GoalPresetStore.makeId(presets);
+  }
+
+  function normalizeSavedGoalPresets(values) {
+    return GoalPresetStore.normalizeList(values, GOAL_DESIGN_FIELDS, Engine, themes);
+  }
+
+  function loadSavedGoalPresets() {
+    try {
+      const values = JSON.parse(window.localStorage.getItem(goalPresetStorageKey()) || '[]');
+      return normalizeSavedGoalPresets(values);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function storeSavedGoalPresets(presets) {
+    const next = normalizeSavedGoalPresets(presets).slice(0, GOAL_PRESET_LIMIT);
+    try {
+      window.localStorage.setItem(goalPresetStorageKey(), JSON.stringify(next));
+    } catch (_) {
+      setMessage(byId('settings-message'), 'Не удалось сохранить пресеты в локальном хранилище браузера.', 'error');
+      return false;
+    }
+    state.savedGoalPresets = next;
+    renderGoalPresets();
+    return true;
+  }
+
+  function presetNameExists(name, presets, exceptId) {
+    return GoalPresetStore.nameExists(name, presets, exceptId);
+  }
+
+  function uniqueGoalPresetName(baseName, presets, copyLabel) {
+    return GoalPresetStore.uniqueName(baseName, presets, copyLabel);
+  }
+
+  function safePresetColor(value, fallback) {
+    return Engine.validColor(value) || fallback;
+  }
+
+  function colorWithAlpha(value, opacity) {
+    const color = safePresetColor(value, '#111111').slice(1);
+    const full = color.length === 3 ? color.split('').map((digit) => digit + digit).join('') : color;
+    const rgb = [0, 2, 4].map((index) => parseInt(full.slice(index, index + 2), 16));
+    return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.max(0, Math.min(100, Number(opacity) || 0)) / 100})`;
+  }
+
+  function renderGoalPresets() {
+    const list = byId('goal-preset-list');
+    if (!list) return;
+    const exportButton = byId('export-goal-presets');
+    if (exportButton) exportButton.disabled = state.savedGoalPresets.length === 0;
+    const currentSettings = readGoalDesignSettings();
+    const items = [
+      { id: 'current', name: 'Ваши настройки', layout: byId('goal-layout').value, settings: currentSettings },
+      ...GOAL_PRESETS,
+      ...state.savedGoalPresets.map((preset) => ({ ...preset, layout: preset.settings.goalLayout || 'horizontal', saved: true })),
+    ];
+    const filtered = items.filter((preset) => state.goalPresetFilter === 'all' || preset.layout === state.goalPresetFilter);
+    list.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('p');
+      empty.className = 'goal-preset__empty';
+      empty.textContent = 'Для этого расположения пока нет сохранённых пресетов.';
+      list.append(empty);
+      return;
+    }
+    filtered.forEach((preset) => {
+      const item = document.createElement('div');
+      item.className = 'goal-preset-wrap';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'goal-preset';
+      button.dataset.presetId = preset.id;
+      button.setAttribute('aria-pressed', state.activeGoalPreset === preset.id ? 'true' : 'false');
+      button.setAttribute('aria-label', `Применить пресет «${preset.name}»`);
+      const label = document.createElement('span');
+      label.className = 'goal-preset__label';
+      label.textContent = preset.name;
+      const mock = document.createElement('span');
+      mock.className = 'goal-preset__mock';
+      mock.dataset.layout = preset.layout || 'horizontal';
+      const panelColor = safePresetColor(preset.settings.goalPanelColor, '#11151d');
+      const panelOpacity = Number(preset.settings.goalPanelOpacity ?? 94);
+      mock.style.background = preset.settings.goalPanel === false || ['0', 'false'].includes(String(preset.settings.goalPanel).toLowerCase())
+        ? 'transparent'
+        : colorWithAlpha(panelColor, panelOpacity);
+      mock.style.borderColor = safePresetColor(preset.settings.goalCardBorderColor, '#ff9a08');
+      mock.style.borderWidth = preset.settings.goalCardBorder === false || ['0', 'false'].includes(String(preset.settings.goalCardBorder).toLowerCase())
+        ? '0'
+        : `${Math.max(0, Math.min(10, Number(preset.settings.goalCardBorderWidth) || 1))}px`;
+      mock.style.borderRadius = `${Math.max(0, Math.min(64, Number(preset.settings.goalCardRadius) || 0))}px`;
+      const title = document.createElement('span');
+      title.className = 'goal-preset__mock-title';
+      title.textContent = byId('goal-title').value.trim() || 'ЦЕЛЬ СТРИМА';
+      title.style.color = safePresetColor(preset.settings.goalTitleColor, '#ffffff');
+      title.style.textAlign = ['left', 'center', 'right'].includes(preset.settings.goalTitleAlign) ? preset.settings.goalTitleAlign : 'center';
+      const track = document.createElement('span');
+      track.className = 'goal-preset__mock-track';
+      track.style.height = `${Math.max(4, Math.min(32, Number(preset.settings.goalIndicatorHeight) || 14))}px`;
+      track.style.borderRadius = `${Math.max(0, Math.min(48, Number(preset.settings.goalIndicatorRadius) || 0))}px`;
+      track.style.background = colorWithAlpha(safePresetColor(preset.settings.goalTrackColor, '#151820'), Number(preset.settings.goalTrackOpacity ?? 100));
+      track.style.borderColor = safePresetColor(preset.settings.goalIndicatorBorderColor, '#ffffff');
+      track.style.borderWidth = preset.settings.goalIndicatorBorder === false || ['0', 'false'].includes(String(preset.settings.goalIndicatorBorder).toLowerCase())
+        ? '0'
+        : `${Math.max(0, Math.min(10, Number(preset.settings.goalIndicatorBorderWidth) || 1))}px`;
+      const fill = document.createElement('span');
+      fill.className = 'goal-preset__mock-fill';
+      const fillStart = safePresetColor(preset.settings.goalFillColor, '#ff9000');
+      const fillEnd = safePresetColor(preset.settings.goalFillEndColor, fillStart);
+      fill.style.background = preset.settings.goalGradient === false || ['0', 'false'].includes(String(preset.settings.goalGradient).toLowerCase())
+        ? fillStart
+        : `linear-gradient(${Math.max(0, Math.min(360, Number(preset.settings.goalGradientAngle) || 0))}deg, ${fillStart}, ${fillEnd})`;
+      track.append(fill);
+      const value = document.createElement('span');
+      value.className = 'goal-preset__mock-value';
+      value.textContent = '2 800 / 5 600 RUB';
+      value.style.color = safePresetColor(preset.settings.goalValueColor, '#ffffff');
+      mock.append(title, track, value);
+      button.append(label, mock);
+      button.addEventListener('click', () => {
+        if (preset.id === 'current') {
+          state.activeGoalPreset = 'current';
+          renderGoalPresets();
+          return;
+        }
+        applyGoalDesignSettings(preset.settings, preset.id);
+        if (preset.saved) byId('goal-design').value = 'custom';
+      });
+      item.append(button);
+      if (preset.saved) {
+        const actions = document.createElement('div');
+        actions.className = 'goal-preset__actions';
+        const addAction = (text, name, modifier, handler) => {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = `goal-preset__action${modifier ? ` goal-preset__action--${modifier}` : ''}`;
+          action.textContent = text;
+          action.title = name;
+          action.setAttribute('aria-label', `${name}: ${preset.name}`);
+          action.addEventListener('click', handler);
+          actions.append(action);
+        };
+        addAction('Переим.', 'Переименовать пресет', '', () => renameGoalPreset(preset.id));
+        addAction('Дубль', 'Дублировать пресет', '', () => duplicateGoalPreset(preset.id));
+        addAction('Удалить', 'Удалить пресет', 'delete', () => deleteGoalPreset(preset.id));
+        item.append(actions);
+      }
+      list.append(item);
+    });
+  }
+
+  function updateGoalPreview() {
+    const frame = byId('goal-preview-frame');
+    if (!frame) return;
+    const url = new URL('overlay.html', window.location.href);
+    const params = url.searchParams;
+    params.set('type', 'fundraiser');
+    params.set('theme', byId('theme-select').value || 'Neon');
+    params.set('demo', '1');
+    params.set('preview', '1');
+    params.set('status', '0');
+    params.set('goalTitle', byId('goal-title').value.trim().slice(0, 80) || 'Цель стрима');
+    params.set('goalTarget', String(Math.max(1, Math.min(1000000000, Number(byId('goal-target').value) || 10000))));
+    params.set('goalCurrent', String(Math.max(0, Math.min(1000000000, Number(byId('goal-current').value) || 0))));
+    params.set('goalCurrency', byId('goal-currency').value.trim().slice(0, 8) || '₽');
+    params.set('goalCurrencyDisplay', byId('goal-currency-display').value);
+    params.set('goalAuto', '0');
+    params.set('controlId', 'goal-dock-preview');
+    Object.entries(readGoalDesignSettings()).forEach(([key, value]) => params.set(key, value));
+    if (frame.src !== url.href) frame.src = url.href;
+  }
+
+  function scheduleGoalPreview() {
+    if (!byId('goal-preview-frame')) return;
+    if (state.goalPreviewTimer) window.clearTimeout(state.goalPreviewTimer);
+    state.goalPreviewTimer = window.setTimeout(updateGoalPreview, 180);
+  }
+
+  function setGoalPreviewGameBackground(enabled, persist) {
+    const stage = byId('goal-preview-stage');
+    if (!stage) return;
+    const visible = Boolean(enabled);
+    stage.dataset.gameBackground = visible ? 'on' : 'off';
+    const toggle = byId('goal-preview-game-background');
+    if (toggle && toggle.checked !== visible) toggle.checked = visible;
+    if (persist !== false) {
+      try { window.localStorage.setItem('minichat-goal-preview-game-background', visible ? '1' : '0'); } catch (_) {}
+    }
+  }
+
+  function saveCurrentGoalPreset() {
+    const enteredName = window.prompt('Название пресета:', 'Мой дизайн сбора');
+    const name = normalizeGoalPresetName(enteredName);
+    if (!name) return;
+    const saved = loadSavedGoalPresets();
+    const existing = saved.find((preset) => preset.name.toLowerCase() === name.toLowerCase());
+    const settings = readGoalDesignSettings();
+    if (existing) {
+      if (!window.confirm(`Пресет «${existing.name}» уже есть. Перезаписать его текущими настройками?`)) return;
+      const next = saved.map((preset) => preset.id === existing.id ? { ...preset, name, settings } : preset);
+      if (!storeSavedGoalPresets(next)) return;
+      state.activeGoalPreset = existing.id;
+      renderGoalPresets();
+      setMessage(byId('settings-message'), `Пресет «${name}» обновлён.`, 'success');
+      return;
+    }
+    if (saved.length >= GOAL_PRESET_LIMIT) {
+      setMessage(byId('settings-message'), `Достигнут лимит: не более ${GOAL_PRESET_LIMIT} пользовательских пресетов. Удали ненужный или экспортируй его.`, 'error');
+      return;
+    }
+    const preset = { id: makeGoalPresetId(saved), name, settings };
+    if (!storeSavedGoalPresets([preset, ...saved])) return;
+    state.activeGoalPreset = preset.id;
+    renderGoalPresets();
+    setMessage(byId('settings-message'), `Пресет «${preset.name}» сохранён в этом OBS Dock.`, 'success');
+  }
+
+  function renameGoalPreset(presetId) {
+    const preset = state.savedGoalPresets.find((item) => item.id === presetId);
+    if (!preset) return;
+    const enteredName = window.prompt('Новое название пресета:', preset.name);
+    const name = normalizeGoalPresetName(enteredName);
+    if (!name || name === preset.name) return;
+    if (presetNameExists(name, state.savedGoalPresets, preset.id)) {
+      setMessage(byId('settings-message'), 'Пресет с таким названием уже существует.', 'error');
+      return;
+    }
+    const next = state.savedGoalPresets.map((item) => item.id === preset.id ? { ...item, name } : item);
+    if (!storeSavedGoalPresets(next)) return;
+    setMessage(byId('settings-message'), `Пресет переименован в «${name}».`, 'success');
+  }
+
+  function duplicateGoalPreset(presetId) {
+    const preset = state.savedGoalPresets.find((item) => item.id === presetId);
+    if (!preset) return;
+    if (state.savedGoalPresets.length >= GOAL_PRESET_LIMIT) {
+      setMessage(byId('settings-message'), `Достигнут лимит: не более ${GOAL_PRESET_LIMIT} пользовательских пресетов.`, 'error');
+      return;
+    }
+    const copy = {
+      id: makeGoalPresetId(state.savedGoalPresets),
+      name: uniqueGoalPresetName(preset.name, state.savedGoalPresets, 'копия'),
+      settings: { ...preset.settings },
+    };
+    if (!storeSavedGoalPresets([copy, ...state.savedGoalPresets])) return;
+    setMessage(byId('settings-message'), `Создана копия «${copy.name}».`, 'success');
+  }
+
+  function deleteGoalPreset(presetId) {
+    const preset = state.savedGoalPresets.find((item) => item.id === presetId);
+    if (!preset || !window.confirm(`Удалить пресет «${preset.name}»?`)) return;
+    const next = state.savedGoalPresets.filter((item) => item.id !== preset.id);
+    if (!storeSavedGoalPresets(next)) return;
+    if (state.activeGoalPreset === preset.id) state.activeGoalPreset = 'current';
+    renderGoalPresets();
+    setMessage(byId('settings-message'), `Пресет «${preset.name}» удалён.`, 'success');
+  }
+
+  function exportGoalPresets() {
+    if (!state.savedGoalPresets.length) {
+      setMessage(byId('settings-message'), 'Нет пользовательских пресетов для экспорта.', 'error');
+      return;
+    }
+    try {
+      const payload = GoalPresetStore.exportPayload(state.savedGoalPresets);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const objectUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `minichat-goal-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+      setMessage(byId('settings-message'), `Экспортировано пресетов: ${state.savedGoalPresets.length}.`, 'success');
+    } catch (_) {
+      setMessage(byId('settings-message'), 'Не удалось подготовить JSON-файл для скачивания.', 'error');
+    }
+  }
+
+  async function importGoalPresetFile(file) {
+    const input = byId('goal-preset-file');
+    if (!file) return;
+    try {
+      if (Number(file.size) > MAX_GOAL_PRESET_IMPORT_BYTES) {
+        throw new Error('Файл слишком большой. Максимальный размер — 256 КБ.');
+      }
+      const parsed = JSON.parse(await file.text());
+      const result = GoalPresetStore.mergeImport(parsed, state.savedGoalPresets, GOAL_DESIGN_FIELDS, Engine, themes);
+      if (!result.importedCount) {
+        throw new Error(`Уже сохранено максимальное число пресетов (${GOAL_PRESET_LIMIT}). Удали несколько перед импортом.`);
+      }
+      if (!storeSavedGoalPresets(result.presets)) return;
+      const invalidCount = result.invalidCount;
+      const fullCount = result.fullCount;
+      const details = [
+        invalidCount ? `некорректных: ${invalidCount}` : '',
+        fullCount ? `не поместилось из-за лимита: ${fullCount}` : '',
+      ].filter(Boolean).join('; ');
+      setMessage(byId('settings-message'), `Импортировано пресетов: ${result.importedCount}${details ? ` · пропущено ${details}` : ''}.`, 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message || 'Не удалось прочитать файл пресетов.', 'error');
+    } finally {
+      if (input) input.value = '';
+    }
+  }
+
+  function selectGoalTab(name) {
+    document.querySelectorAll('[data-goal-tab]').forEach((button) => {
+      const active = button.dataset.goalTab === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-goal-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.goalPanel !== name;
+    });
+  }
+
+  function renderFundraiserStatus(status) {
+    const live = byId('goal-live-status');
+    if (!live) return;
+    if (status && status.fundraiser && Date.now() - Number(status.updatedAt) <= 10000) {
+      const currency = state.sourceUrl ? Engine.readConfig(new URL(state.sourceUrl).search, themes).fundraiserCurrency : '₽';
+      const percent = Math.min(100, status.fundraiser.current / Math.max(1, status.fundraiser.target) * 100);
+      live.textContent = `В источнике: ${formatFundraiserValue(status.fundraiser.current, currency)} из ${formatFundraiserValue(status.fundraiser.target, currency)} (${Math.round(percent)}%).`;
+    } else if (byId('overlay-mode').value === 'fundraiser') {
+      live.textContent = 'Ожидаем состояние виджета. Убедитесь, что Browser Source включён и подключён к Dock.';
+    }
+  }
+
+  function fundraiserSettingsApplied() {
+    if (!state.sourceUrl) return false;
+    const params = new URL(state.sourceUrl).searchParams;
+    if (params.get('type') !== 'fundraiser') return false;
+    const applied = Engine.readConfig(params, themes);
+    const title = byId('goal-title').value.trim().slice(0, 80) || 'Цель стрима';
+    const target = Number(byId('goal-target').value);
+    const currency = byId('goal-currency').value.trim().slice(0, 8) || '₽';
+    const requestedCurrency = Engine.readConfig(new URLSearchParams({ goalCurrency: currency }), themes).fundraiserCurrency;
+    return applied.fundraiserTitle === title
+      && applied.fundraiserTarget === target
+      && applied.fundraiserCurrency === requestedCurrency
+      && applied.fundraiserAuto === byId('goal-auto').checked;
+  }
+
+  function fundraiserWidgetReady() {
+    if (!fundraiserSettingsApplied()) return false;
+    const status = state.moduleStatus;
+    const age = status ? Date.now() - Number(status.updatedAt) : Number.NaN;
+    if (!status || !status.fundraiser || !Number.isFinite(age) || age > 10000) return false;
+    const expected = Engine.readConfig(new URL(state.sourceUrl).search, themes);
+    const live = status.fundraiser;
+    return Number(live.target) === expected.fundraiserTarget
+      && Number(live.seed) === expected.fundraiserCurrent
+      && live.currency === expected.fundraiserCurrency
+      && live.auto === expected.fundraiserAuto;
+  }
+
+  function addThemeOptions() {
+    const select = byId('theme-select');
+    select.replaceChildren();
+    themes.forEach((theme) => {
+      const option = document.createElement('option');
+      option.value = theme.id;
+      option.textContent = theme.name || theme.id;
+      select.append(option);
+    });
+  }
+
+  function fillSettings(urlValue) {
+    const url = new URL(urlValue);
+    const params = url.searchParams;
+    const overlayConfig = Engine.readConfig(params, themes);
+    byId('overlay-mode').value = params.get('type') === 'fundraiser' ? 'fundraiser' : 'alerts';
+    updateOverlayMode();
+    const selectedTheme = themes.some((theme) => theme.id === params.get('theme')) ? params.get('theme') : (themes[0] && themes[0].id) || 'Neon';
+    byId('theme-select').value = selectedTheme;
+    byId('overlay-ws-url').value = params.get('ws') || Engine.DEFAULT_WS;
+    byId('ignore-minichat-donations').checked = booleanParam(params, 'ignoreMinichatDonations', false);
+    byId('minimum').value = String(Math.max(0, Number(params.get('min')) || 0));
+    const duration = Math.max(2, Math.min(30, Number(params.get('duration')) || 6));
+    byId('duration').value = String(duration);
+    byId('duration-output').textContent = `${duration} с`;
+    const enabled = params.has('types')
+      ? new Set(String(params.get('types')).split(',').map((kind) => kind.trim()))
+      : new Set(Engine.TYPE_ORDER);
+    document.querySelectorAll('.event-grid input[type="checkbox"]').forEach((input) => {
+      input.checked = enabled.has(input.value);
+    });
+    byId('sound-enabled').checked = booleanParam(params, 'sound', true);
+    const volume = params.has('volume') ? Math.max(0, Math.min(100, Number(params.get('volume')) || 0)) : 70;
+    byId('sound-volume').value = String(volume);
+    byId('sound-volume-output').textContent = `${volume}%`;
+    byId('sound-scheme').value = ['classic', 'retro', 'bubble', 'crystal', 'spooky'].includes(params.get('soundScheme')) ? params.get('soundScheme') : 'classic';
+    const alertScale = Math.max(50, Math.min(150, Number(params.get('alertScale')) || 100));
+    byId('alert-scale').value = String(alertScale);
+    byId('alert-scale-output').textContent = `${alertScale}%`;
+    byId('alert-position').value = ['top', 'center', 'bottom'].includes(params.get('alertPosition')) ? params.get('alertPosition') : 'bottom';
+    byId('alert-align').value = ['left', 'center', 'right'].includes(params.get('alertAlign')) ? params.get('alertAlign') : 'center';
+    byId('confetti-enabled').checked = booleanParam(params, 'confetti', true);
+    byId('ambient-enabled').checked = booleanParam(params, 'fx', false);
+    byId('status-enabled').checked = booleanParam(params, 'status', booleanParam(params, 'debug', true));
+    byId('demo-enabled').checked = booleanParam(params, 'demo', false);
+    byId('goal-title').value = overlayConfig.fundraiserTitle;
+    byId('goal-target').value = String(overlayConfig.fundraiserTarget);
+    byId('goal-current').value = String(overlayConfig.fundraiserCurrent);
+    byId('goal-currency').value = overlayConfig.fundraiserCurrencyInput;
+    byId('goal-currency-display').value = overlayConfig.fundraiserCurrencyDisplay;
+    updateGoalCurrencySuffix();
+    byId('goal-auto').checked = overlayConfig.fundraiserAuto;
+    const goalDesignSettings = Object.fromEntries(GOAL_DESIGN_FIELDS.map((field) => [field.param, overlayConfig[field.config]]));
+    state.activeGoalPreset = 'current';
+    state.savedGoalPresets = loadSavedGoalPresets();
+    applyGoalDesignSettings(goalDesignSettings, 'current');
+  }
+
+  function renderModuleStatus(result) {
+    const now = Date.now();
+    const status = result && result.status;
+    state.moduleStatus = status || null;
+    renderFundraiserStatus(status);
+    const fresh = status && now - Number(status.updatedAt) <= 10000;
+    const pill = byId('module-state-pill');
+    if (!fresh) {
+      setPill(pill, 'offline', 'Нет связи с модулем');
+      setMessage(byId('module-detail'), 'Источник выбран, но он пока не передал статус. Убедитесь, что Browser Source включён и не закрыт в OBS.', '');
+      return;
+    }
+    const labels = {
+      demo: ['demo', 'Демо-режим'],
+      connecting: ['connecting', 'Подключается…'],
+      connected: ['connected', 'Модуль подключён'],
+      reconnecting: ['reconnecting', 'Переподключение…'],
+      error: ['error', 'Нет соединения'],
+      unsupported: ['error', 'WebSocket недоступен'],
+      stopped: ['offline', 'Остановлен'],
+    };
+    const [stateName, label] = labels[status.state] || ['offline', 'Неизвестный статус'];
+    setPill(pill, stateName, label);
+    const age = Math.max(0, Math.floor((now - Number(status.updatedAt)) / 1000));
+    const retry = status.retryMs ? ` · повтор через ${Math.ceil(status.retryMs / 1000)} с` : '';
+    setMessage(byId('module-detail'), `Источник «${state.sourceName}» · обновлено ${age} с назад${retry}`, status.state === 'error' ? 'error' : '');
+  }
+
+  async function pollModuleStatus() {
+    const controlId = state.controlId;
+    if (!controlId || !state.connected) return;
+    try {
+      const result = await api(`/api/control/status?controlId=${encodeURIComponent(controlId)}`);
+      if (controlId !== state.controlId) return;
+      renderModuleStatus(result);
+    } catch (_) {
+      setPill(byId('module-state-pill'), 'offline', 'Статус недоступен');
+      setMessage(byId('module-detail'), 'Локальный мост недоступен. Перезапустите obs-panel-server.', 'error');
+    }
+  }
+
+  function startModulePolling() {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    if (!state.controlId) return;
+    pollModuleStatus();
+    state.pollTimer = setInterval(pollModuleStatus, 2000);
+  }
+
+  async function applyUrl(urlValue, successMessage, targetName) {
+    const inputName = targetName || state.sourceName;
+    if (!inputName) throw new Error('Сначала выберите Browser Source.');
+    const body = { inputName, url: urlValue };
+    const width = Number(byId('source-width').value);
+    const height = Number(byId('source-height').value);
+    if (!Number.isInteger(width) || width < 320 || width > 7680 || !Number.isInteger(height) || height < 180 || height > 4320) {
+      throw new Error('Размер Browser Source должен быть целым числом: 320–7680 × 180–4320 px.');
+    }
+    body.width = width;
+    body.height = height;
+    const result = await api('/api/obs/source/apply', {
+      method: 'POST',
+      body,
+    });
+    const selectedSource = state.sources.find((source) => source.inputName === inputName);
+    if (selectedSource) selectedSource.url = result.url;
+    if (inputName === state.sourceName) {
+      state.sourceUrl = result.url;
+      setMessage(byId('settings-message'), successMessage || 'Настройки применены к Browser Source.', 'success');
+      window.setTimeout(pollModuleStatus, 900);
+    }
+    return result;
+  }
+
+  async function loadSource(inputName) {
+    const sequence = ++state.sourceLoadSequence;
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = null;
+    state.sourceName = '';
+    state.sourceUrl = '';
+    state.controlId = '';
+    state.moduleStatus = null;
+    byId('overlay-controls').hidden = true;
+    if (!inputName) {
+      setPill(byId('module-state-pill'), 'offline', 'Нет источника');
+      return;
+    }
+    setPill(byId('module-state-pill'), 'connecting', 'Читаем источник…');
+    try {
+      const source = await api(`/api/obs/source?name=${encodeURIComponent(inputName)}`);
+      if (sequence !== state.sourceLoadSequence) return;
+      byId('source-width').value = String(Math.round(Number(source.width) || 1920));
+      byId('source-height').value = String(Math.round(Number(source.height) || 1080));
+      state.sourceName = source.inputName;
+      let url = new URL(source.url);
+      const originalControlId = url.searchParams.get('controlId');
+      const controlId = getSourceControlId(source.inputName, originalControlId);
+      const localControlUrl = window.location.origin;
+      const needsBridgeUpdate = originalControlId !== controlId
+        || url.searchParams.get('controlUrl') !== localControlUrl
+        || (!url.searchParams.has('status') && !url.searchParams.has('debug'));
+      url.searchParams.set('controlId', controlId);
+      if (needsBridgeUpdate) {
+        url.searchParams.set('controlUrl', localControlUrl);
+        if (!url.searchParams.has('status') && !url.searchParams.has('debug')) url.searchParams.set('status', '1');
+        const applied = await applyUrl(url.href, 'Оверлей подключён к локальному мосту OBS Dock.', source.inputName);
+        url = new URL(applied.url);
+      }
+      if (sequence !== state.sourceLoadSequence) return;
+      state.sourceUrl = url.href;
+      state.controlId = controlId;
+      fillSettings(state.sourceUrl);
+      byId('overlay-controls').hidden = false;
+      setMessage(byId('settings-message'), 'Выберите настройки и примените их в OBS.', '');
+      setPill(byId('module-state-pill'), 'connecting', 'Ждём ответ оверлея…');
+      setMessage(byId('module-detail'), `Источник «${state.sourceName}» выбран.`, '');
+      startModulePolling();
+    } catch (error) {
+      if (sequence !== state.sourceLoadSequence) return;
+      state.sourceName = '';
+      state.sourceUrl = '';
+      state.controlId = '';
+      state.moduleStatus = null;
+      byId('overlay-controls').hidden = true;
+      setPill(byId('module-state-pill'), 'error', 'Не удалось открыть источник');
+      setMessage(byId('module-detail'), error.message, 'error');
+    }
+  }
+
+  async function refreshSources(preferredName) {
+    if (!state.connected) return;
+    const select = byId('overlay-source');
+    const previous = preferredName || select.value || state.sourceName;
+    try {
+      const result = await api('/api/obs/sources');
+      const sources = Array.isArray(result.sources) ? result.sources : [];
+      state.sources = sources;
+      select.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = sources.length ? 'Выберите Browser Source…' : 'Оверлеи не найдены';
+      select.append(placeholder);
+      sources.forEach((source) => {
+        const option = document.createElement('option');
+        option.value = source.inputName;
+        option.textContent = source.inputName;
+        select.append(option);
+      });
+      select.disabled = false;
+      byId('refresh-sources').disabled = false;
+      if (!sources.length) {
+        state.sourceLoadSequence += 1;
+        state.sourceName = '';
+        state.sourceUrl = '';
+        state.controlId = '';
+        state.moduleStatus = null;
+        byId('overlay-controls').hidden = true;
+        setPill(byId('module-state-pill'), 'offline', 'Нет источника');
+        if (state.pollTimer) clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        setMessage(byId('module-detail'), 'Не найден Browser Source с overlay.html. Добавьте источник вручную в OBS и нажмите «Обновить список Browser Source».', '');
+        return;
+      }
+      const selected = sources.find((source) => source.inputName === previous) || sources[0];
+      select.value = selected.inputName;
+      await loadSource(selected.inputName);
+    } catch (error) {
+      setMessage(byId('obs-message'), error.message, 'error');
+    }
+  }
+
+  function buildSettingsUrl() {
+    if (!state.sourceUrl || !state.controlId) throw new Error('Сначала выберите Browser Source.');
+    if (!validateSocketUrl(byId('overlay-ws-url').value)) throw new Error('Укажите корректный ws:// или wss:// адрес MiniChat.');
+    const url = new URL(state.sourceUrl);
+    const params = url.searchParams;
+    const min = Math.max(0, Math.min(1000000000, Number(byId('minimum').value) || 0));
+    const duration = Math.max(2, Math.min(30, Number(byId('duration').value) || 6));
+    const widgetType = byId('overlay-mode').value === 'fundraiser' ? 'fundraiser' : 'alerts';
+    params.set('type', widgetType);
+    params.set('theme', byId('theme-select').value || 'Neon');
+    params.set('ws', byId('overlay-ws-url').value.trim());
+    params.set('ignoreMinichatDonations', byId('ignore-minichat-donations').checked ? '1' : '0');
+    params.set('min', String(min));
+    params.set('duration', String(duration));
+    params.set('types', Array.from(document.querySelectorAll('.event-grid input[type="checkbox"]:checked')).map((input) => input.value).join(','));
+    params.set('sound', byId('sound-enabled').checked ? '1' : '0');
+    params.set('volume', String(Math.max(0, Math.min(100, Number(byId('sound-volume').value) || 0))));
+    params.set('soundScheme', byId('sound-scheme').value);
+    params.set('alertScale', String(Math.max(50, Math.min(150, Number(byId('alert-scale').value) || 100))));
+    params.set('alertPosition', byId('alert-position').value);
+    params.set('alertAlign', byId('alert-align').value);
+    if (widgetType === 'fundraiser') {
+      const target = Number(byId('goal-target').value);
+      const current = Number(byId('goal-current').value);
+      if (!Number.isFinite(target) || target < 1 || target > 1000000000) throw new Error('Цель сбора должна быть от 1 до 1 000 000 000.');
+      if (!Number.isFinite(current) || current < 0 || current > 1000000000) throw new Error('Стартовая сумма должна быть от 0 до 1 000 000 000.');
+      params.set('goalTitle', byId('goal-title').value.trim().slice(0, 80) || 'Цель стрима');
+      params.set('goalTarget', String(target));
+      params.set('goalCurrent', String(current));
+      params.set('goalCurrency', byId('goal-currency').value.trim().slice(0, 8) || '₽');
+      params.set('goalCurrencyDisplay', byId('goal-currency-display').value);
+      params.set('goalAuto', byId('goal-auto').checked ? '1' : '0');
+      const goalDesignSettings = readGoalDesignSettings();
+      if (byId('goal-countdown-mode').value === 'deadline' && Number(goalDesignSettings.goalDeadline) <= Date.now()) {
+        throw new Error('Укажи дату окончания сбора в будущем или отключи таймер.');
+      }
+      Object.entries(goalDesignSettings).forEach(([key, value]) => params.set(key, value));
+    }
+    params.set('confetti', byId('confetti-enabled').checked ? '1' : '0');
+    params.set('fx', byId('ambient-enabled').checked ? '1' : '0');
+    params.set('status', byId('status-enabled').checked ? '1' : '0');
+    params.delete('debug');
+    params.set('demo', byId('demo-enabled').checked ? '1' : '0');
+    params.set('controlId', state.controlId);
+    params.set('controlUrl', window.location.origin);
+    return url.href;
+  }
+
+  async function applySettings() {
+    const button = byId('apply-settings');
+    button.disabled = true;
+    try {
+      await applyUrl(buildSettingsUrl(), 'Настройки применены; Browser Source обновлён.');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function sendCommand(command) {
+    if (!state.controlId) throw new Error('У источника ещё нет ID управления.');
+    await api('/api/control/command', { method: 'POST', body: { controlId: state.controlId, command } });
+  }
+
+  async function sendFundraiserCommand(type, amount, successMessage) {
+    if (byId('overlay-mode').value !== 'fundraiser' || !fundraiserWidgetReady()) {
+      throw new Error('Примени настройки сбора и дождись свежего статуса виджета в Dock перед корректировкой.');
+    }
+    const command = { type };
+    if (amount !== undefined) command.amount = amount;
+    await sendCommand(command);
+    setMessage(byId('settings-message'), successMessage, 'success');
+  }
+
+  async function refreshObsStatus() {
+    try {
+      const status = await api('/api/obs/status');
+      if (status.connected !== state.connected) {
+        setObsConnected(status.connected);
+        if (status.connected) await refreshSources();
+      }
+      if (!status.connected && status.state === 'error' && status.error) setMessage(byId('obs-message'), status.error, 'error');
+    } catch (_) {
+      setObsConnected(false, 'Локальная панель недоступна. Запустите npm run obs-panel.');
+    }
+  }
+
+  addThemeOptions();
+  byId('overlay-mode').addEventListener('change', updateOverlayMode);
+  byId('goal-currency').addEventListener('input', () => {
+    updateGoalCurrencySuffix();
+    scheduleGoalPreview();
+  });
+  ['goal-title', 'goal-target', 'goal-current', 'goal-currency-display'].forEach((id) => {
+    byId(id).addEventListener('input', scheduleGoalPreview);
+    byId(id).addEventListener('change', scheduleGoalPreview);
+  });
+  GOAL_DESIGN_FIELDS.forEach((field) => {
+    const input = byId(field.id);
+    const handleDesignChange = () => {
+      if (GOAL_CUSTOM_FIELD_IDS.has(field.id)) byId('goal-design').value = 'custom';
+      refreshGoalOutputs();
+      state.activeGoalPreset = 'current';
+      renderGoalPresets();
+      scheduleGoalPreview();
+    };
+    input.addEventListener('input', handleDesignChange);
+    input.addEventListener('change', handleDesignChange);
+  });
+  document.querySelectorAll('[data-goal-tab]').forEach((button) => {
+    button.addEventListener('click', () => selectGoalTab(button.dataset.goalTab));
+  });
+  document.querySelectorAll('[data-goal-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.goalPresetFilter = button.dataset.goalFilter;
+      document.querySelectorAll('[data-goal-filter]').forEach((filter) => filter.classList.toggle('is-active', filter === button));
+      renderGoalPresets();
+    });
+  });
+  byId('save-goal-preset').addEventListener('click', saveCurrentGoalPreset);
+  byId('export-goal-presets').addEventListener('click', exportGoalPresets);
+  byId('import-goal-presets').addEventListener('click', () => byId('goal-preset-file').click());
+  byId('goal-preset-file').addEventListener('change', (event) => {
+    const file = event.currentTarget.files && event.currentTarget.files[0];
+    importGoalPresetFile(file);
+  });
+  byId('reset-goal-design').addEventListener('click', () => {
+    byId('goal-design').value = 'theme';
+    state.activeGoalPreset = 'current';
+    renderGoalPresets();
+    scheduleGoalPreview();
+  });
+  byId('theme-select').addEventListener('change', scheduleGoalPreview);
+  const savedGoalPreviewBackground = (() => {
+    try { return window.localStorage.getItem('minichat-goal-preview-game-background'); } catch (_) { return null; }
+  })();
+  setGoalPreviewGameBackground(savedGoalPreviewBackground === null ? true : savedGoalPreviewBackground === '1', false);
+  byId('goal-preview-game-background').addEventListener('change', (event) => {
+    setGoalPreviewGameBackground(event.currentTarget.checked);
+  });
+  refreshGoalOutputs();
+  state.savedGoalPresets = loadSavedGoalPresets();
+  renderGoalPresets();
+  scheduleGoalPreview();
+  updateOverlayMode();
+  updateGoalCurrencySuffix();
+  byId('da-redirect-uri').textContent = new URL('/api/donations/donationalerts/callback', window.location.origin).href;
+  byId('connect-donationalerts').addEventListener('click', connectDonationAlerts);
+  byId('disconnect-donationalerts').addEventListener('click', () => disconnectDonationProvider('donationalerts'));
+  byId('connect-donatepay').addEventListener('click', connectDonatePay);
+  byId('disconnect-donatepay').addEventListener('click', () => disconnectDonationProvider('donatepay'));
+  byId('duration').addEventListener('input', () => {
+    byId('duration-output').textContent = `${byId('duration').value} с`;
+  });
+  byId('sound-volume').addEventListener('input', () => {
+    byId('sound-volume-output').textContent = `${byId('sound-volume').value}%`;
+  });
+  byId('alert-scale').addEventListener('input', () => {
+    byId('alert-scale-output').textContent = `${byId('alert-scale').value}%`;
+  });
+  byId('obs-connect').addEventListener('click', async () => {
+    const button = byId('obs-connect');
+    button.disabled = true;
+    setPill(byId('obs-state-pill'), 'connecting', 'Подключаемся…');
+    setMessage(byId('obs-message'), 'Устанавливаем соединение с OBS WebSocket…', '');
+    try {
+      const result = await api('/api/obs/connect', {
+        method: 'POST',
+        body: { port: Number(byId('obs-port').value) || 4455, password: byId('obs-password').value },
+      });
+      byId('obs-password').value = '';
+      setObsConnected(true);
+      const version = result.obsVersion ? ` · OBS ${result.obsVersion}` : '';
+      setMessage(byId('obs-message'), `Подключено к OBS WebSocket${version}. Пароль не сохранён.`, 'success');
+      await refreshSources();
+    } catch (error) {
+      setObsConnected(false, error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  byId('obs-disconnect').addEventListener('click', async () => {
+    try { await api('/api/obs/disconnect', { method: 'POST', body: {} }); } catch (_) {}
+    setObsConnected(false);
+    setMessage(byId('obs-message'), 'Подключение к OBS закрыто.', '');
+  });
+  byId('overlay-source').addEventListener('change', () => loadSource(byId('overlay-source').value));
+  byId('refresh-sources').addEventListener('click', () => refreshSources());
+  byId('apply-settings').addEventListener('click', applySettings);
+  byId('test-buttons').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-test-kind]');
+    if (!button) return;
+    try {
+      await sendCommand({ type: 'test', kind: button.dataset.testKind });
+      setMessage(byId('settings-message'), `Тест «${EVENT_LABELS[button.dataset.testKind] || button.dataset.testKind}» отправлен в оверлей.`, 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('test-sound').addEventListener('click', async () => {
+    const volume = Number(byId('sound-volume').value);
+    if (!byId('sound-enabled').checked || volume <= 0) {
+      setMessage(byId('settings-message'), 'Включи звук и установи громкость больше нуля.', 'error');
+      return;
+    }
+    const params = state.sourceUrl ? new URL(state.sourceUrl).searchParams : null;
+    const appliedVolume = params && params.has('volume') ? Number(params.get('volume')) : 70;
+    const appliedScheme = params && params.get('soundScheme') || 'classic';
+    if (!params || !booleanParam(params, 'sound', true) || appliedVolume !== volume || appliedScheme !== byId('sound-scheme').value) {
+      setMessage(byId('settings-message'), 'Сначала примени текущие настройки звука в OBS.', 'error');
+      return;
+    }
+    try {
+      await sendCommand({ type: 'testSound' });
+      setMessage(byId('settings-message'), 'Тестовый звук отправлен. Если тишина — проверь уровень Browser Source в микшере OBS.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('goal-add').addEventListener('click', async () => {
+    const amount = Number(byId('goal-adjust').value);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+      setMessage(byId('settings-message'), 'Укажи положительную сумму корректировки.', 'error');
+      return;
+    }
+    try { await sendFundraiserCommand('fundraiser-adjust', amount, 'Сумма добавлена в сбор.'); }
+    catch (error) { setMessage(byId('settings-message'), error.message, 'error'); }
+  });
+  byId('goal-subtract').addEventListener('click', async () => {
+    const amount = Number(byId('goal-adjust').value);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+      setMessage(byId('settings-message'), 'Укажи положительную сумму корректировки.', 'error');
+      return;
+    }
+    try { await sendFundraiserCommand('fundraiser-adjust', -amount, 'Сумма вычтена из сбора.'); }
+    catch (error) { setMessage(byId('settings-message'), error.message, 'error'); }
+  });
+  byId('goal-set').addEventListener('click', async () => {
+    const rawAmount = byId('goal-current').value.trim();
+    const amount = Number(rawAmount);
+    if (!rawAmount || !Number.isFinite(amount) || amount < 0 || amount > 1000000000) {
+      setMessage(byId('settings-message'), 'Укажи сумму от 0 до 1 000 000 000.', 'error');
+      return;
+    }
+    try { await sendFundraiserCommand('fundraiser-set', amount, 'Текущая сумма сбора обновлена.'); }
+    catch (error) { setMessage(byId('settings-message'), error.message, 'error'); }
+  });
+  byId('goal-reset').addEventListener('click', async () => {
+    try { await sendFundraiserCommand('fundraiser-reset', undefined, 'Сбор сброшен к стартовой сумме.'); }
+    catch (error) { setMessage(byId('settings-message'), error.message, 'error'); }
+  });
+  byId('reconnect-overlay').addEventListener('click', async () => {
+    try {
+      await sendCommand({ type: 'reconnect' });
+      setMessage(byId('settings-message'), 'Команда переподключения отправлена.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('clear-queue').addEventListener('click', async () => {
+    try {
+      await sendCommand({ type: 'clear' });
+      setMessage(byId('settings-message'), 'Команда очистки очереди отправлена.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+
+  if (designPreviewMode) {
+    const sampleUrl = new URL('overlay.html', window.location.href);
+    sampleUrl.searchParams.set('type', 'fundraiser');
+    sampleUrl.searchParams.set('theme', 'Neon');
+    sampleUrl.searchParams.set('demo', '1');
+    sampleUrl.searchParams.set('goalTitle', 'КОРМ КОТАМ');
+    sampleUrl.searchParams.set('goalTarget', '5600');
+    sampleUrl.searchParams.set('goalCurrent', '2800');
+    sampleUrl.searchParams.set('goalCurrency', 'RUB');
+    sampleUrl.searchParams.set('goalCurrencyDisplay', 'code');
+    sampleUrl.searchParams.set('goalAuto', '0');
+    fillSettings(sampleUrl.href);
+    byId('goal-title').value = 'КОРМ КОТАМ';
+    byId('goal-target').value = '5600';
+    byId('goal-current').value = '2800';
+    byId('goal-currency').value = 'RUB';
+    byId('goal-currency-display').value = 'code';
+    byId('goal-auto').checked = false;
+    applyGoalDesignSettings(GOAL_PRESETS[0].settings, GOAL_PRESETS[0].id);
+    byId('overlay-controls').hidden = false;
+    byId('obs-connect').disabled = true;
+    byId('obs-port').disabled = true;
+    byId('obs-password').disabled = true;
+    byId('overlay-source').disabled = true;
+    byId('apply-settings').disabled = true;
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay'].forEach((id) => { byId(id).disabled = true; });
+    setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
+    setMessage(byId('donation-providers-message'), 'Демо-предпросмотр не подключается к сервисам и не принимает реальные донаты.', '');
+    ['goal-add', 'goal-subtract', 'goal-set', 'goal-reset'].forEach((id) => { byId(id).disabled = true; });
+    setMessage(byId('obs-message'), 'Режим предпросмотра дизайна: настройки можно менять и смотреть, но OBS не подключён.', 'success');
+    setMessage(byId('settings-message'), 'Демо-редактор: изменения видны только в предпросмотре. Открой локальный Dock с OBS, чтобы применить их к Browser Source.', '');
+  } else if (!hostIsLocal) {
+    byId('obs-connect').disabled = true;
+    byId('obs-port').disabled = true;
+    byId('obs-password').disabled = true;
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay'].forEach((id) => { byId(id).disabled = true; });
+    setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
+    setMessage(byId('donation-providers-message'), 'Предпросмотр не получает доступ к донатным сервисам. Открой локальный OBS Dock; не вводи сюда секреты.', 'error');
+    setMessage(byId('obs-message'), 'Предпросмотр не может подключиться к твоему OBS. Запусти npm run obs-panel на компьютере с OBS и открой локальный Dock URL.', 'error');
+  } else {
+    pollDonationProviderStatus();
+    refreshObsStatus();
+    setInterval(refreshObsStatus, 2500);
+  }
+})();

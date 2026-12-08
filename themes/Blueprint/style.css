@@ -1,0 +1,246 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --font-weight: 400;
+  --line: rgba(255, 255, 255, 0.88);
+}
+
+.div_message {
+  color: #FFFFFF;
+  background-color: var(--bg, rgba(13, 71, 161, 0.88));
+  border: var(--borderw, 2px) solid var(--line);
+  box-shadow: 0 0 0 1px rgba(13, 71, 161, 0.6), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.bp-grid .div_message {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+}
+
+.bp-corners .div_message::before,
+.bp-corners .div_message::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--accent, #FFD54F);
+}
+
+.bp-corners .div_message::before {
+  top: -7px;
+  left: -7px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.bp-corners .div_message::after {
+  bottom: -7px;
+  right: -7px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.username {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.timestamp {
+  color: #90CAF9;
+}
+
+.timestamp::before {
+  content: "[";
+}
+
+.timestamp::after {
+  content: "]";
+}
+
+.avatar img {
+  border: 1px dashed #FFFFFF;
+  padding: 1px;
+}
+
+.text-message.reply {
+  color: #90CAF9 !important;
+}
+
+.text-message.highlighted {
+  color: #FFF8E1 !important;
+  outline: 2px dashed var(--accent, #FFD54F);
+  outline-offset: 2px;
+  padding: 0 0.3em;
+}
+
+.text-message.deleted {
+  color: rgba(255, 255, 255, 0.45) !important;
+  text-decoration-color: #FF5252;
+}
+
+.message-image {
+  border: 1px solid #FFFFFF;
+}
+
+.live_event {
+  color: #0D47A1;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #FFD54F;
+  border: 2px solid #FFFFFF;
+  border-radius: 0;
+}
+
+.live_event::before {
+  content: "\25B2  ";
+}
+
+/* ---------- Штамп ---------- */
+.bp-stamp {
+  top: 10px;
+  right: 10px;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 12px;
+  color: #FFFFFF;
+  background: rgba(13, 71, 161, 0.85);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.bp-stamp span {
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.bp-stamp .bp-title {
+  grid-column: 1 / 3;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #FFD54F;
+}

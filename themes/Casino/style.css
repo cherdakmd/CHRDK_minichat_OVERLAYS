@@ -1,0 +1,249 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-weight: 400;
+  --gold: #D4AF37;
+}
+
+.div_message {
+  color: #F5F1E3;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 65%),
+    var(--bg, rgba(15, 81, 50, 0.95));
+  border: var(--borderw, 3px) solid var(--gold);
+  box-shadow: inset 0 0 0 2px #0A3A23, inset 0 0 0 3px rgba(212, 175, 55, 0.6), inset 0 0 22px rgba(0, 0, 0, 0.45), 0 5px 14px rgba(0, 0, 0, 0.55);
+}
+
+.cs-suit {
+  display: inline-block;
+  width: 0.95em;
+  height: 1.25em;
+  margin-right: 0.3em;
+  vertical-align: -0.2em;
+  border-radius: 3px;
+  background: #FAF7EE center / 72% no-repeat;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.cs-suit.spade { background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23111111%22%20d%3D%22M12%202C8.5%206.5%203%209.8%203%2014a4.2%204.2%200%200%200%207.6%202.4L9.6%2022h4.8l-1-5.6A4.2%204.2%200%200%200%2021%2014c0-4.2-5.5-7.5-9-12z%22%2F%3E%3C%2Fsvg%3E"); }
+.cs-suit.heart { background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23C62828%22%20d%3D%22M12%2021.5C5.2%2015.9%202%2012.2%202%208.2A5%205%200%200%201%2012%206a5%205%200%200%201%2010%202.2c0%204-3.2%207.7-10%2013.3z%22%2F%3E%3C%2Fsvg%3E"); }
+.cs-suit.diamond { background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23C62828%22%20d%3D%22M12%201.5L20%2012l-8%2010.5L4%2012z%22%2F%3E%3C%2Fsvg%3E"); }
+.cs-suit.club { background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23111111%22%20d%3D%22M12%202.2a4.4%204.4%200%200%200-3.4%207.2A4.4%204.4%200%201%200%2010.8%2017L9.6%2022h4.8l-1.2-5a4.4%204.4%200%201%200%202.2-7.6A4.4%204.4%200%200%200%2012%202.2z%22%2F%3E%3C%2Fsvg%3E"); }
+
+.username {
+  font-weight: 700;
+  font-style: italic;
+}
+
+.timestamp {
+  color: rgba(245, 241, 227, 0.6);
+}
+
+.cs-chips .avatar img {
+  border: 3px dashed #FFFFFF;
+  box-shadow: 0 0 0 3px #C62828, 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.text-message.reply {
+  color: #A5D6A7 !important;
+  font-style: italic;
+}
+
+.text-message.highlighted {
+  color: #1A1200 !important;
+  text-shadow: none;
+  background: linear-gradient(180deg, #FCE7A2, #D4AF37 60%, #A8841E);
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.6);
+  font-weight: 700;
+}
+
+.text-message.deleted {
+  color: rgba(245, 241, 227, 0.45) !important;
+}
+
+.message-image {
+  border: 3px solid var(--gold);
+}
+
+.live_event {
+  color: #F3D27A;
+  text-align: center;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #1C1C1C, #050505);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+}
+
+.live_event::before,
+.live_event::after {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0 0.4em;
+  vertical-align: -0.05em;
+  background: center / contain no-repeat;
+}
+
+.live_event::before {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23C62828%22%20d%3D%22M12%201.5L20%2012l-8%2010.5L4%2012z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+.live_event::after {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23F5F1E3%22%20d%3D%22M12%202.2a4.4%204.4%200%200%200-3.4%207.2A4.4%204.4%200%201%200%2010.8%2017L9.6%2022h4.8l-1.2-5a4.4%204.4%200%201%200%202.2-7.6A4.4%204.4%200%200%200%2012%202.2z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* ---------- Джекпот ---------- */
+.cs-jackpot {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0) 60%);
+  animation: cs-out 1.8s ease forwards;
+}
+
+.cs-word {
+  font-family: var(--font);
+  font-size: 84px;
+  font-weight: 700;
+  font-style: italic;
+  color: #FCE7A2;
+  background: linear-gradient(180deg, #FFF6CF, #D4AF37 55%, #8A6A14);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 0 #3A2A00) drop-shadow(0 0 20px rgba(255, 220, 120, 0.8));
+  animation: cs-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes cs-pop {
+  from { transform: scale(0.2); }
+  to   { transform: scale(1); }
+}
+
+@keyframes cs-out {
+  0%, 72% { opacity: 1; }
+  100%    { opacity: 0; }
+}

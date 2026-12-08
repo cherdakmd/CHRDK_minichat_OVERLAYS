@@ -2,8 +2,12 @@
   'use strict';
 
   const Engine = window.MinichatOverlayEngine;
+  const ThemeCatalog = window.MinichatOverlayThemeCatalog;
   const themes = Array.isArray(window.MINICHAT_OVERLAY_THEMES) ? window.MINICHAT_OVERLAY_THEMES : [];
   const themeGrid = document.getElementById('theme-grid');
+  const themeSearch = document.getElementById('theme-search');
+  const themeCount = document.getElementById('theme-count');
+  const themeSearchStatus = document.getElementById('theme-search-status');
   const previewFrame = document.getElementById('preview-frame');
   const previewStage = document.getElementById('preview-stage');
   const obsUrlOutput = document.getElementById('obs-url');
@@ -12,6 +16,13 @@
   const previewStatus = document.getElementById('preview-status');
   const previewStatusDot = document.getElementById('preview-status-dot');
   const openPreview = document.getElementById('open-preview');
+  const openPreviewLabel = document.getElementById('open-preview-label');
+  const previewModeButtons = Array.from(document.querySelectorAll('[data-preview-mode]'));
+  const previewActionEyebrow = document.getElementById('preview-action-eyebrow');
+  const previewActionTitle = document.getElementById('preview-action-title');
+  const previewModeNote = document.getElementById('preview-mode-note');
+  const testButtons = document.getElementById('test-buttons');
+  const fundraiserPreviewFields = document.getElementById('fundraiser-preview-fields');
   const wsInput = document.getElementById('ws-url');
   const wsHint = document.getElementById('ws-hint');
   const customColors = new Set();
@@ -20,6 +31,8 @@
   let pendingTests = [];
   let previewTimer = null;
   let customSoundScheme = false;
+  let previewMode = 'alerts';
+  const previewFundraiserId = `preview-fundraiser-${Math.random().toString(36).slice(2, 12)}`;
 
   const soundByTheme = {
     Neon: 'crystal', CRT: 'spooky', Space: 'crystal', Cyberpunk: 'retro', Arcade: 'retro', Matrix: 'retro',
@@ -50,8 +63,24 @@
   }
 
   function renderThemes() {
+    const query = themeSearch.value.trim();
+    const filteredThemes = ThemeCatalog.search(themes, query);
+    themeCount.textContent = String(themes.length);
+    themeSearchStatus.hidden = !query && themes.length > 0;
+    if (!themes.length) {
+      themeSearchStatus.textContent = 'Каталог тем не загружен.';
+      themeSearchStatus.hidden = false;
+    } else if (query && filteredThemes.length === 0) {
+      themeSearchStatus.textContent = 'Ничего не найдено. Попробуйте другой запрос.';
+    } else if (query) {
+      themeSearchStatus.textContent = `Показано ${filteredThemes.length} из ${themes.length} тем.`;
+    } else {
+      themeSearchStatus.textContent = '';
+    }
+
     themeGrid.replaceChildren();
-    themes.forEach((theme, index) => {
+    filteredThemes.forEach((theme) => {
+      const index = themes.indexOf(theme);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'theme-option';
@@ -95,6 +124,7 @@
       button.addEventListener('click', () => selectTheme(theme.id));
       themeGrid.append(button);
     });
+    updateThemeButtons();
   }
 
   function renderTypeCustomizations() {
@@ -134,10 +164,13 @@
   }
 
   function updateThemeButtons() {
-    themeGrid.querySelectorAll('.theme-option').forEach((button) => {
+    const buttons = Array.from(themeGrid.querySelectorAll('.theme-option'));
+    const selected = buttons.find((button) => button.dataset.theme === selectedTheme.id);
+    const focusTarget = selected || buttons[0];
+    buttons.forEach((button) => {
       const active = button.dataset.theme === selectedTheme.id;
       button.setAttribute('aria-selected', active ? 'true' : 'false');
-      button.tabIndex = active ? 0 : -1;
+      button.tabIndex = button === focusTarget ? 0 : -1;
     });
   }
 
@@ -160,6 +193,25 @@
     scheduleUpdate();
   }
 
+  function setPreviewMode(mode) {
+    previewMode = mode === 'fundraiser' ? 'fundraiser' : 'alerts';
+    const isFundraiser = previewMode === 'fundraiser';
+    previewModeButtons.forEach((button) => {
+      const active = button.dataset.previewMode === previewMode;
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      button.classList.toggle('is-active', active);
+    });
+    testButtons.hidden = isFundraiser;
+    fundraiserPreviewFields.hidden = !isFundraiser;
+    previewActionEyebrow.textContent = isFundraiser ? 'FUNDRAISER PREVIEW' : 'INTERACTION TEST';
+    previewActionTitle.textContent = isFundraiser ? 'Проверить прогресс сбора' : 'Отправить тестовый алерт';
+    previewModeNote.textContent = isFundraiser ? 'отдельный Browser Source · без MiniChat' : 'без подключения к MiniChat';
+    openPreviewLabel.textContent = isFundraiser ? 'Открыть сбор отдельно' : 'Открыть оверлей отдельно';
+    pendingTests = [];
+    previewStatus.textContent = isFundraiser ? 'Загружаем демо-цель…' : 'Загружаем предпросмотр…';
+    scheduleUpdate();
+  }
+
   function socketInputValid(value) {
     try {
       const url = new URL(value.trim());
@@ -175,7 +227,8 @@
 
   function getParams(preview) {
     const params = new URLSearchParams();
-    params.set('type', 'alerts');
+    const fundraiserPreview = preview && previewMode === 'fundraiser';
+    params.set('type', fundraiserPreview ? 'fundraiser' : 'alerts');
     params.set('theme', selectedTheme.id);
     params.set('ws', Engine.validSocketUrl(wsInput.value.trim()));
     params.set('min', String(Math.max(0, Number(byId('minimum').value) || 0)));
@@ -188,7 +241,18 @@
     params.set('demo', preview || byId('demo-mode').checked ? '1' : '0');
     if (preview) {
       params.set('preview', '1');
-      params.set('debug', '1');
+      params.set('debug', fundraiserPreview ? '0' : '1');
+    }
+    if (fundraiserPreview) {
+      const targetValue = Number(byId('preview-goal-target').value);
+      const currentValue = Number(byId('preview-goal-current').value);
+      params.set('goalTitle', byId('preview-goal-title').value.trim() || 'Цель стрима');
+      params.set('goalTarget', String(Math.max(1, Math.min(1000000000, Number.isFinite(targetValue) ? targetValue : 100000))));
+      params.set('goalCurrent', String(Math.max(0, Math.min(1000000000, Number.isFinite(currentValue) ? currentValue : 0))));
+      params.set('goalCurrency', byId('preview-goal-currency').value.trim().slice(0, 8) || '₽');
+      params.set('goalAuto', '0');
+      params.set('controlId', previewFundraiserId);
+      params.set('status', '0');
     }
 
     document.querySelectorAll('[data-kind-color]').forEach((input) => {
@@ -245,6 +309,10 @@
   }
 
   function flushTests() {
+    if (previewMode !== 'alerts') {
+      pendingTests = [];
+      return;
+    }
     if (!previewReady || !previewFrame.contentWindow) return;
     const tests = pendingTests.slice();
     pendingTests = [];
@@ -254,7 +322,7 @@
   }
 
   function sendTest(kind) {
-    if (!Engine.TYPE_ORDER.includes(kind)) return;
+    if (previewMode !== 'alerts' || !Engine.TYPE_ORDER.includes(kind)) return;
     if (!previewReady || !previewFrame.contentWindow) {
       pendingTests.push(kind);
       previewStatus.textContent = 'Предпросмотр загружается, тест будет отправлен…';
@@ -263,9 +331,15 @@
     previewFrame.contentWindow.postMessage({ source: 'minichat-overlay-builder', type: 'test', kind }, '*');
   }
 
+  function previewReadyText() {
+    return previewMode === 'fundraiser'
+      ? 'Демо-сбор активен · MiniChat не подключается'
+      : 'Демо-режим · тестовые события доступны';
+  }
+
   function statusText(state) {
     const labels = {
-      demo: 'Демо-режим активен · API не нужен',
+      demo: previewMode === 'fundraiser' ? 'Демо-сбор активен · API не нужен' : 'Демо-режим активен · API не нужен',
       connecting: 'Проверяем соединение…',
       connected: 'Minichat подключён',
       reconnecting: 'Ожидаем Minichat и переподключаемся',
@@ -301,12 +375,13 @@
       feedback.dataset.state = 'error';
     }
     window.setTimeout(() => {
-      feedback.textContent = 'Размер Browser Source: 1920 × 1080 · фон прозрачный';
+      feedback.textContent = 'Уведомления: 1920 × 1080 · сбор средств добавляется отдельным Browser Source через Dock.';
       feedback.dataset.state = '';
     }, 3500);
   }
 
   renderThemes();
+  themeSearch.addEventListener('input', renderThemes);
   renderTypeCustomizations();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizePreviewFrame).observe(previewStage);
   window.addEventListener('resize', resizePreviewFrame);
@@ -322,6 +397,13 @@
     scheduleUpdate();
   });
   byId('copy-url').addEventListener('click', copyUrl);
+  previewModeButtons.forEach((button) => {
+    button.addEventListener('click', () => setPreviewMode(button.dataset.previewMode));
+  });
+  ['preview-goal-title', 'preview-goal-current', 'preview-goal-target', 'preview-goal-currency'].forEach((id) => {
+    byId(id).addEventListener('input', scheduleUpdate);
+    byId(id).addEventListener('change', scheduleUpdate);
+  });
   byId('test-buttons').addEventListener('click', (event) => {
     const button = event.target.closest('[data-test-kind]');
     if (button) sendTest(button.dataset.testKind);
@@ -335,7 +417,7 @@
 
   previewFrame.addEventListener('load', () => {
     previewReady = true;
-    previewStatus.textContent = 'Демо-режим · тестовые события доступны';
+    previewStatus.textContent = previewReadyText();
     flushTests();
   });
 
@@ -343,7 +425,7 @@
     if (event.source !== previewFrame.contentWindow || !event.data || event.data.source !== 'minichat-overlays') return;
     if (event.data.type === 'ready') {
       previewReady = true;
-      previewStatus.textContent = 'Демо-режим · тестовые события доступны';
+      previewStatus.textContent = previewReadyText();
       flushTests();
     }
     if (event.data.type === 'status') {

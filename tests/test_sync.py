@@ -60,6 +60,20 @@ class ThemeSyncParsingTests(unittest.TestCase):
         self.assertEqual(len(sync_themes.DEFAULT_THEMES), 6)
         self.assertEqual(len(set(sync_themes.DEFAULT_THEMES)), 6)
 
+    def test_all_catalog_keeps_first_phase_themes_in_front(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            theme_ids = ["Zulu", "Arcade", "Matrix", "Neon", "Alpha", "CRT", "Cyberpunk", "Space"]
+            for theme_id in theme_ids:
+                theme = root / theme_id
+                theme.mkdir()
+                (theme / "manifest.json").write_text("{}", encoding="utf-8")
+
+            ordered = sync_themes._available(root)
+            first_phase = [theme_id for theme_id in sync_themes.DEFAULT_THEMES if theme_id in theme_ids]
+            remaining = sorted(set(theme_ids) - set(first_phase))
+            self.assertEqual(ordered, first_phase + remaining)
+
 
 if __name__ == "__main__":
     unittest.main()
