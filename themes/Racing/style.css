@@ -1,0 +1,260 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Tektur', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #FFFFFF;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.045) 0 2px, rgba(0, 0, 0, 0) 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.25) 0 2px, rgba(0, 0, 0, 0) 2px 4px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 50%),
+    var(--bg, rgba(21, 23, 28, 0.92));
+  border: var(--borderw, 0px) solid var(--accent, #E10600);
+  border-bottom: 3px solid var(--accent, #E10600);
+}
+
+.rc-slant .div_message {
+  border-radius: 0;
+  padding-left: calc(var(--pad, 11px) + 14px);
+  padding-right: calc(var(--pad, 11px) + 14px);
+  -webkit-clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.rc-kerb .div_message {
+  padding-left: calc(var(--pad, 11px) + 14px);
+}
+
+.rc-kerb.rc-slant .div_message {
+  padding-left: calc(var(--pad, 11px) + 24px);
+}
+
+.rc-kerb .div_message::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 9px;
+  background: repeating-linear-gradient(180deg, #E10600 0 10px, #FFFFFF 10px 20px);
+}
+
+.rc-kerb.rc-slant .div_message::before {
+  left: 7px;
+  transform: skewX(-12deg);
+}
+
+.rc-pos {
+  display: inline-block;
+  min-width: 1.9em;
+  margin-right: 0.35em;
+  padding: 0 0.25em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85em;
+  color: #111111;
+  background: #FFFFFF;
+  border-radius: 2px;
+}
+
+.display_message:first-child .rc-pos {
+  background: #FFD400;
+}
+
+.username {
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.timestamp {
+  color: #9AA0A6;
+}
+
+.avatar img {
+  border: 2px solid #FFFFFF;
+}
+
+.text-message.reply {
+  color: #00D2BE !important;
+}
+
+/* донат = «быстрейший круг» (фиолетовый в F1) */
+.text-message.highlighted {
+  color: #FFFFFF !important;
+  background: linear-gradient(90deg, #8E24AA, #B620E0);
+  padding: 0.05em 0.45em;
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+.text-message.highlighted::before {
+  content: "\23F1  ";
+}
+
+.text-message.deleted {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+.message-image {
+  border: 2px solid #FFFFFF;
+}
+
+/* Live-события на «клетчатом флаге» */
+.live_event {
+  color: #FFFFFF;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+    conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 22px 22px;
+  border-left: 6px solid var(--accent, #E10600);
+  border-radius: 2px;
+}
+
+.live_event::before {
+  content: "\1F3C1  ";
+}
+
+/* ---------- Линии скорости ---------- */
+.rc-speed {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.rc-line {
+  position: absolute;
+  left: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9));
+  animation-name: rc-zoom;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes rc-zoom {
+  to { transform: translateX(calc(-100vw - 320px)); }
+}

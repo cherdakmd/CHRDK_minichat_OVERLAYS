@@ -1,0 +1,754 @@
+{
+  "Icon": "icon.svg",
+  "Language": {
+    "Culture": "ru-RU"
+  },
+  "Name": "Comic",
+  "Properties": {
+    "HideMessages": {
+      "Type": "Slider",
+      "Label": "Скрывать сообщения через (секунд)",
+      "Value": 30,
+      "Min": 0,
+      "Max": 120
+    },
+    "MaxMessages": {
+      "Type": "Slider",
+      "Label": "Максимум сообщений",
+      "Value": 8,
+      "Min": 1,
+      "Max": 50
+    },
+    "DeleteMessageText": {
+      "Type": "Text",
+      "Label": "Текст удаленного сообщения",
+      "Value": "[Сообщение удалено]"
+    },
+    "BorderRadius": {
+      "Type": "Slider",
+      "Label": "Скругление краёв (px)",
+      "Value": 16,
+      "Min": 0,
+      "Max": 30
+    },
+    "AccentColor": {
+      "Type": "Color",
+      "Label": "Акцентный цвет",
+      "Value": "#E63946"
+    },
+    "TextShadow": {
+      "Type": "Select",
+      "Label": "Тень текста",
+      "Value": "none",
+      "Enumerate": [
+        {
+          "Value": "none",
+          "Label": "Без тени"
+        },
+        {
+          "Value": "soft",
+          "Label": "Мягкая"
+        },
+        {
+          "Value": "hard",
+          "Label": "Жёсткая (пиксельная)"
+        },
+        {
+          "Value": "glow",
+          "Label": "Свечение"
+        },
+        {
+          "Value": "outline",
+          "Label": "Обводка"
+        }
+      ]
+    },
+    "TextShadowColor": {
+      "Type": "Color",
+      "Label": "Цвет тени текста",
+      "Value": "#111111"
+    },
+    "ShowTimestamps": {
+      "Type": "Toggle",
+      "Label": "Показывать время сообщения",
+      "Value": false
+    },
+    "Padding": {
+      "Type": "Slider",
+      "Label": "Отступ внутри сообщений (px)",
+      "Value": 10,
+      "Min": 0,
+      "Max": 24
+    },
+    "FontWeight": {
+      "Type": "Select",
+      "Label": "Насыщенность шрифта",
+      "Value": "bold",
+      "Enumerate": [
+        {
+          "Value": "normal",
+          "Label": "Обычный"
+        },
+        {
+          "Value": "bold",
+          "Label": "Жирный"
+        }
+      ]
+    },
+    "LetterSpacing": {
+      "Type": "Slider",
+      "Label": "Межбуквенный интервал (px)",
+      "Value": 0,
+      "Min": 0,
+      "Max": 6
+    },
+    "AnimationSpeed": {
+      "Type": "Slider",
+      "Label": "Длительность анимации (мс)",
+      "Value": 800,
+      "Min": 100,
+      "Max": 3000,
+      "Step": 50
+    },
+    "AvatarSize": {
+      "Type": "Slider",
+      "Label": "Размер аватара (%)",
+      "Value": 100,
+      "Min": 50,
+      "Max": 200
+    },
+    "AvatarShape": {
+      "Type": "Select",
+      "Label": "Форма аватара",
+      "Value": "round",
+      "Enumerate": [
+        {
+          "Value": "round",
+          "Label": "Круглая"
+        },
+        {
+          "Value": "rounded",
+          "Label": "Скруглённая"
+        },
+        {
+          "Value": "square",
+          "Label": "Квадратная"
+        }
+      ]
+    },
+    "MaxWidth": {
+      "Type": "Slider",
+      "Label": "Максимальная ширина сообщений (%)",
+      "Value": 100,
+      "Min": 40,
+      "Max": 100
+    },
+    "ShowEffect": {
+      "Type": "Select",
+      "Label": "Эффект появления",
+      "Value": "bounceIn",
+      "Enumerate": [
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        }
+      ]
+    },
+    "HideEffect": {
+      "Type": "Select",
+      "Label": "Эффект исчезновения",
+      "Value": "bounceOut",
+      "Enumerate": [
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        },
+        {
+          "Value": "Value",
+          "Label": "Label"
+        }
+      ]
+    },
+    "Color": {
+      "Type": "Color",
+      "Label": "Цвет текста",
+      "Value": "#111111"
+    },
+    "ColorUserName": {
+      "Type": "Color",
+      "Label": "Цвет имени",
+      "Value": "#E63946"
+    },
+    "BubbleColor": {
+      "Type": "Color",
+      "Label": "Цвет пузыря",
+      "Value": "#FFFFFF"
+    },
+    "OutlineWidth": {
+      "Type": "Slider",
+      "Label": "Толщина обводки",
+      "Value": 2,
+      "Min": 1,
+      "Max": 4
+    },
+    "ShowHalftone": {
+      "Type": "Toggle",
+      "Label": "Точки на фоне",
+      "Value": false
+    },
+    "RotateBubble": {
+      "Type": "Toggle",
+      "Label": "Наклон пузырей",
+      "Value": true
+    },
+    "Layout": {
+      "Type": "Select",
+      "Label": "Раскладка чата",
+      "Value": "standard",
+      "Enumerate": [
+        {
+          "Value": "standard",
+          "Label": "Обычная — столбик снизу"
+        },
+        {
+          "Value": "vertical",
+          "Label": "Вертикальная — Shorts / TikTok / Reels"
+        },
+        {
+          "Value": "ticker",
+          "Label": "Лента внизу — в одну строку"
+        },
+        {
+          "Value": "compact",
+          "Label": "Компактная"
+        }
+      ]
+    },
+    "VerticalOffset": {
+      "Type": "Slider",
+      "Label": "Вертикальная: отступ снизу (% высоты)",
+      "Value": 20,
+      "Min": 0,
+      "Max": 60
+    },
+    "VerticalHeight": {
+      "Type": "Slider",
+      "Label": "Вертикальная: высота чата (% высоты)",
+      "Value": 45,
+      "Min": 15,
+      "Max": 90
+    },
+    "MaxFPS": {
+      "Type": "Select",
+      "Label": "Частота кадров эффектов (FPS)",
+      "Value": "30",
+      "Enumerate": [
+        {
+          "Value": "60",
+          "Label": "60 — максимум плавности"
+        },
+        {
+          "Value": "30",
+          "Label": "30 — вдвое легче, глазу незаметно"
+        },
+        {
+          "Value": "20",
+          "Label": "20 — для слабых ПК"
+        },
+        {
+          "Value": "15",
+          "Label": "15 — самый экономный"
+        },
+        {
+          "Value": "0",
+          "Label": "Без ограничения (частота монитора)"
+        }
+      ]
+    },
+    "LightMode": {
+      "Type": "Toggle",
+      "Label": "Лёгкий режим для слабых ПК (без фоновых анимаций)",
+      "Value": false
+    },
+    "IdlePrompt": {
+      "Type": "Toggle",
+      "Label": "Подсказка, когда в чате тихо",
+      "Value": false
+    },
+    "IdleMinutes": {
+      "Type": "Slider",
+      "Label": "Тишина: показать подсказку через (минут)",
+      "Value": 5,
+      "Min": 1,
+      "Max": 60
+    },
+    "IdleSeconds": {
+      "Type": "Slider",
+      "Label": "Тишина: держать подсказку (секунд, 0 — до сообщения)",
+      "Value": 20,
+      "Min": 0,
+      "Max": 120
+    },
+    "IdleTexts": {
+      "Type": "Text",
+      "Label": "Тишина: фразы (через | — по очереди)",
+      "Value": "💬 Чат пуст — напишите сообщение!|👋 Поздоровайтесь со стримером!|🤖 Вас приветствует чат-система стримера. Пишите — всё появится здесь!|❓ Есть вопрос? Задайте его в чате!|🔥 Как вам стрим? Расскажите в чате!"
+    },
+    "TextSize": {
+      "Type": "Slider",
+      "Label": "Размер текста",
+      "Value": 18,
+      "Min": 5,
+      "Max": 72,
+      "Step": 1
+    },
+    "Font": {
+      "Type": "Font",
+      "Label": "Шрифт"
+    },
+    "ShowServiceIcons": {
+      "Type": "Toggle",
+      "Label": "Показывать иконки сервисов",
+      "Value": true
+    },
+    "ShowAvatars": {
+      "Type": "Toggle",
+      "Label": "Показывать аватары",
+      "Value": true
+    },
+    "ShowBadges": {
+      "Type": "Toggle",
+      "Label": "Показывать значки",
+      "Value": true
+    },
+    "UseColorUserName": {
+      "Type": "Toggle",
+      "Label": "Использовать оригинальный цвет имени",
+      "Value": true
+    },
+    "ShowLive": {
+      "Type": "Toggle",
+      "Label": "Показывать \"Live\" события",
+      "Value": true
+    },
+    "GlitchDonations": {
+      "Type": "Toggle",
+      "Label": "Глитч-эффект донатов",
+      "Value": true
+    },
+    "ShakeOnDonation": {
+      "Type": "Toggle",
+      "Label": "Трясти экран при донате",
+      "Value": false
+    },
+    "ShowConfetti": {
+      "Type": "Toggle",
+      "Label": "Конфетти при донатах",
+      "Value": true
+    },
+    "EnableSound": {
+      "Type": "Toggle",
+      "Label": "Звук при донатах и событиях",
+      "Value": false
+    },
+    "SoundVolume": {
+      "Type": "Slider",
+      "Label": "Громкость звука (%)",
+      "Value": 70,
+      "Min": 0,
+      "Max": 100
+    },
+    "SoundScheme": {
+      "Type": "Select",
+      "Label": "Звуковая схема",
+      "Value": "classic",
+      "Enumerate": [
+        {
+          "Value": "classic",
+          "Label": "Классика"
+        },
+        {
+          "Value": "retro",
+          "Label": "Ретро (8-bit)"
+        },
+        {
+          "Value": "bubble",
+          "Label": "Пузырьки"
+        },
+        {
+          "Value": "crystal",
+          "Label": "Кристалл"
+        },
+        {
+          "Value": "spooky",
+          "Label": "Хоррор"
+        }
+      ]
+    },
+    "AutoNameColor": {
+      "Type": "Toggle",
+      "Label": "Автоцвет ника (по имени)",
+      "Value": false
+    },
+    "EnableSnow": {
+      "Type": "Toggle",
+      "Label": "Снегопад на фоне",
+      "Value": false
+    },
+    "SnowAmount": {
+      "Type": "Slider",
+      "Label": "Плотность снега",
+      "Value": 5,
+      "Min": 1,
+      "Max": 10
+    }
+  }
+}

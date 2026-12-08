@@ -2,8 +2,12 @@
   'use strict';
 
   const Engine = window.MinichatOverlayEngine;
+  const ThemeCatalog = window.MinichatOverlayThemeCatalog;
   const themes = Array.isArray(window.MINICHAT_OVERLAY_THEMES) ? window.MINICHAT_OVERLAY_THEMES : [];
   const themeGrid = document.getElementById('theme-grid');
+  const themeSearch = document.getElementById('theme-search');
+  const themeCount = document.getElementById('theme-count');
+  const themeSearchStatus = document.getElementById('theme-search-status');
   const previewFrame = document.getElementById('preview-frame');
   const previewStage = document.getElementById('preview-stage');
   const obsUrlOutput = document.getElementById('obs-url');
@@ -50,8 +54,24 @@
   }
 
   function renderThemes() {
+    const query = themeSearch.value.trim();
+    const filteredThemes = ThemeCatalog.search(themes, query);
+    themeCount.textContent = String(themes.length);
+    themeSearchStatus.hidden = !query && themes.length > 0;
+    if (!themes.length) {
+      themeSearchStatus.textContent = 'Каталог тем не загружен.';
+      themeSearchStatus.hidden = false;
+    } else if (query && filteredThemes.length === 0) {
+      themeSearchStatus.textContent = 'Ничего не найдено. Попробуйте другой запрос.';
+    } else if (query) {
+      themeSearchStatus.textContent = `Показано ${filteredThemes.length} из ${themes.length} тем.`;
+    } else {
+      themeSearchStatus.textContent = '';
+    }
+
     themeGrid.replaceChildren();
-    themes.forEach((theme, index) => {
+    filteredThemes.forEach((theme) => {
+      const index = themes.indexOf(theme);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'theme-option';
@@ -95,6 +115,7 @@
       button.addEventListener('click', () => selectTheme(theme.id));
       themeGrid.append(button);
     });
+    updateThemeButtons();
   }
 
   function renderTypeCustomizations() {
@@ -134,10 +155,13 @@
   }
 
   function updateThemeButtons() {
-    themeGrid.querySelectorAll('.theme-option').forEach((button) => {
+    const buttons = Array.from(themeGrid.querySelectorAll('.theme-option'));
+    const selected = buttons.find((button) => button.dataset.theme === selectedTheme.id);
+    const focusTarget = selected || buttons[0];
+    buttons.forEach((button) => {
       const active = button.dataset.theme === selectedTheme.id;
       button.setAttribute('aria-selected', active ? 'true' : 'false');
-      button.tabIndex = active ? 0 : -1;
+      button.tabIndex = button === focusTarget ? 0 : -1;
     });
   }
 
@@ -307,6 +331,7 @@
   }
 
   renderThemes();
+  themeSearch.addEventListener('input', renderThemes);
   renderTypeCustomizations();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizePreviewFrame).observe(previewStage);
   window.addEventListener('resize', resizePreviewFrame);

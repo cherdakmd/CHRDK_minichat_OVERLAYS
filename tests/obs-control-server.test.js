@@ -1,0 +1,227 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { createObsControlServer, isControlId, isLoopbackHostHeader, isOverlayUrl, overlayOrigin } = require('../scripts/obs-control-server.js');
+
+class MockObsClient extends EventEmitter {
+  constructor() {
+    super();
+    this.connected = false;
+    this.currentUrl = 'https://overlay.example/overlay.html?theme=Neon';
+    this.requests = [];
+  }
+
+  async connect() {
+    this.connected = true;
+    this.emit('state', { connected: true });
+  }
+
+  close() {
+    this.connected = false;
+    this.emit('state', { connected: false, reason: 'disconnected' });
+  }
+
+  async request(type, data = {}) {
+    this.requests.push({ type, data });
+    if (type === 'GetVersion') return { obsVersion: '31.0.0', obsWebSocketVersion: '5.5.0' };
+    if (type === 'GetInputList') {
+      return {
+        inputs: [
+          { inputName: 'Alerts', inputKind: 'browser_source' },
+          { inputName: 'Browser without overlay', inputKind: 'browser_source' },
+          { inputName: 'Microphone', inputKind: 'wasapi_input_capture' },
+        ],
+      };
+    }
+    if (type === 'GetInputSettings') {
+      if (data.inputName === 'Alerts') return { inputKind: 'browser_source', inputSettings: { url: this.currentUrl } };
+      if (data.inputName === 'Browser without overlay') return { inputKind: 'browser_source', inputSettings: { url: 'https://example.test/page.html' } };
+      return { inputKind: 'wasapi_input_capture', inputSettings: {} };
+    }
+    if (type === 'SetInputSettings') {
+      this.currentUrl = data.inputSettings.url;
+      return {};
+    }
+    throw new Error(`Unexpected OBS request ${type}`);
+  }
+}
+
+async function startPanelServer() {
+  let mockClient;
+  const app = createObsControlServer({ createObsClient: () => (mockClient = new MockObsClient()) });
+  await new Promise((resolve, reject) => {
+    app.server.once('error', reject);
+    app.server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = app.server.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  return { app, base, get mockClient() { return mockClient; } };
+}
+
+async function request(base, pathname, options = {}) {
+  const response = await fetch(`${base}${pathname}`, Object.assign({ headers: { Connection: 'close' } }, options));
+  let data = {};
+  try { data = await response.json(); } catch (_) {}
+  return { response, data };
+}
+
+async function closeServer(server) {
+  if (!server.listening) return;
+  await new Promise((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+  });
+}
+
+test('validates loopback-only panel hosts, overlay URLs, and per-source control IDs', () => {
+  assert.equal(isLoopbackHostHeader('localhost:8765'), true);
+  assert.equal(isLoopbackHostHeader('127.0.0.1:8765'), true);
+  assert.equal(isLoopbackHostHeader('[::1]:8765'), true);
+  assert.equal(isLoopbackHostHeader('example.com'), false);
+  assert.equal(isOverlayUrl('https://overlay.example/path/overlay.html?theme=Neon'), true);
+  assert.equal(isOverlayUrl('https://overlay.example/page.html'), false);
+  assert.equal(overlayOrigin('https://overlay.example/path/overlay.html'), 'https://overlay.example');
+  assert.equal(isControlId('9ac17c25-ef8a-4be1-9131-4c9234d2f1a8'), true);
+  assert.equal(isControlId('short'), false);
+});
+
+test('serves the OBS Dock and exposes only overlay Browser Sources from OBS', async (t) => {
+  const panel = await startPanelServer();
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  const page = await fetch(`${base}/obs-panel.html`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /MiniChat — панель OBS/);
+  assert.equal((await fetch(`${base}/scripts/obs-control-server.js`)).status, 403);
+  assert.equal((await fetch(`${base}/.git/config`)).status, 403);
+
+  const connected = await request(base, '/api/obs/connect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ port: 4455, password: 'only-in-memory' }),
+  });
+  assert.equal(connected.response.status, 200);
+  assert.equal(connected.data.obsVersion, '31.0.0');
+  assert.equal(panel.mockClient.connected, true);
+
+  const sources = await request(base, '/api/obs/sources', { headers: { Origin: base, Connection: 'close' } });
+  assert.equal(sources.response.status, 200);
+  assert.deepEqual(sources.data.sources.map((source) => source.inputName), ['Alerts']);
+
+  const forbiddenFeature = await request(base, '/api/obs/source/create', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({}),
+  });
+  assert.equal(forbiddenFeature.response.status, 404);
+  assert.equal(panel.mockClient.requests.some((item) => item.type === 'CreateInput' || item.type === 'GetCurrentProgramScene'), false);
+});
+
+test('bridges overlay status and commands only to the recorded source origin', async (t) => {
+  const { app, base } = await startPanelServer();
+  t.after(() => closeServer(app.server));
+
+  await request(base, '/api/obs/connect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ port: 4455, password: '' }),
+  });
+  const source = await request(base, '/api/obs/source?name=Alerts', { headers: { Origin: base, Connection: 'close' } });
+  assert.equal(source.response.status, 200);
+
+  const controlId = 'obs-control-987654321';
+  const overlayUrl = `https://overlay.example/overlay.html?theme=Neon&controlId=${controlId}&controlUrl=${encodeURIComponent(base)}`;
+  const applied = await request(base, '/api/obs/source/apply', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ inputName: 'Alerts', url: overlayUrl }),
+  });
+  assert.equal(applied.response.status, 200);
+  assert.equal(applied.data.url, overlayUrl);
+
+  const preflight = await fetch(`${base}/api/control/status`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://overlay.example',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type',
+      'Access-Control-Request-Private-Network': 'true',
+      Connection: 'close',
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://overlay.example');
+  assert.equal(preflight.headers.get('access-control-allow-private-network'), 'true');
+
+  const statusUpdate = await request(base, '/api/control/status', {
+    method: 'POST',
+    headers: { Origin: 'https://overlay.example', 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, state: 'connected', retryMs: 0 }),
+  });
+  assert.equal(statusUpdate.response.status, 200);
+  assert.equal(statusUpdate.response.headers.get('access-control-allow-origin'), 'https://overlay.example');
+
+  const panelStatus = await request(base, `/api/control/status?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: base, Connection: 'close' },
+  });
+  assert.equal(panelStatus.response.status, 200);
+  assert.equal(panelStatus.data.status.state, 'connected');
+  assert.ok(panelStatus.data.status.updatedAt > 0);
+
+  const command = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'test', kind: 'donation' } }),
+  });
+  assert.equal(command.response.status, 202);
+
+  const received = await request(base, `/api/control/commands?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.equal(received.response.status, 200);
+  assert.equal(received.data.commands.length, 1);
+  assert.equal(received.data.commands[0].kind, 'donation');
+
+  const consumed = await request(base, `/api/control/commands?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(consumed.data.commands, []);
+
+  const attacker = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: 'https://attacker.example', 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'clear' } }),
+  });
+  assert.equal(attacker.response.status, 403);
+});
+
+test('OBS endpoints reject non-panel origins and disconnect cleanly', async (t) => {
+  const panel = await startPanelServer();
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  const rejected = await request(base, '/api/obs/connect', {
+    method: 'POST',
+    headers: { Origin: 'https://attacker.example', 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ port: 4455, password: '' }),
+  });
+  assert.equal(rejected.response.status, 403);
+  assert.equal(panel.mockClient, undefined);
+
+  const connected = await request(base, '/api/obs/connect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ port: 4455, password: '' }),
+  });
+  assert.equal(connected.response.status, 200);
+  const disconnected = await request(base, '/api/obs/disconnect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({}),
+  });
+  assert.equal(disconnected.data.state, 'disconnected');
+  assert.equal(panel.mockClient.connected, false);
+});

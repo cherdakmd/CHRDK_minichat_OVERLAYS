@@ -1,0 +1,285 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Jura', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #D7F5C8;
+  background:
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) left top / 14px 2px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) left top / 2px 14px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) right top / 14px 2px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) right top / 2px 14px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) left bottom / 14px 2px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) left bottom / 2px 14px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) right bottom / 14px 2px no-repeat,
+    linear-gradient(var(--accent, #9DFF6A), var(--accent, #9DFF6A)) right bottom / 2px 14px no-repeat,
+    var(--bg, rgba(14, 26, 16, 0.72));
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(157, 255, 106, 0.18), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.tc-scan .div_message::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(157, 255, 106, 0.06) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
+}
+
+.username {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.username::before {
+  content: "> ";
+  opacity: 0.7;
+}
+
+.timestamp {
+  color: #6FBF4A;
+}
+
+.timestamp::before {
+  content: "[T ";
+}
+
+.timestamp::after {
+  content: "]";
+}
+
+.avatar img {
+  border: 1px solid var(--accent, #9DFF6A);
+  filter: sepia(0.4) hue-rotate(50deg) saturate(1.3);
+}
+
+.text-message.reply {
+  color: #7FD3FF !important;
+}
+
+.text-message.highlighted {
+  color: #1A1200 !important;
+  text-shadow: none;
+  background: #FFB000;
+  padding: 0.05em 0.4em;
+  font-weight: 700;
+}
+
+.text-message.highlighted::before {
+  content: "!! ";
+}
+
+.text-message.deleted {
+  color: rgba(215, 245, 200, 0.4) !important;
+}
+
+.message-image {
+  border: 1px solid var(--accent, #9DFF6A);
+}
+
+.live_event {
+  color: #FFB000;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-top: calc(var(--pad, 11px) + 8px);
+  background: rgba(20, 16, 4, 0.85);
+  border: 1px solid #FFB000;
+  border-radius: 0;
+}
+
+.live_event::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(45deg, #FFB000 0 8px, #111 8px 16px);
+}
+
+/* ---------- Радар ---------- */
+.tc-radar {
+  top: 10px;
+  right: 10px;
+  z-index: 0;
+  width: 130px;
+  text-align: center;
+}
+
+.tc-scope {
+  position: relative;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(157, 255, 106, 0.8);
+  background:
+    linear-gradient(rgba(157, 255, 106, 0.35), rgba(157, 255, 106, 0.35)) center / 100% 1px no-repeat,
+    linear-gradient(rgba(157, 255, 106, 0.35), rgba(157, 255, 106, 0.35)) center / 1px 100% no-repeat,
+    repeating-radial-gradient(circle, rgba(157, 255, 106, 0) 0 21px, rgba(157, 255, 106, 0.35) 21px 22px),
+    radial-gradient(circle, rgba(20, 50, 18, 0.9), rgba(5, 15, 5, 0.9));
+  box-shadow: 0 0 14px rgba(157, 255, 106, 0.35);
+}
+
+.tc-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(157, 255, 106, 0.55), rgba(157, 255, 106, 0) 70deg, rgba(157, 255, 106, 0) 360deg);
+  animation: tc-spin var(--sweep, 5s) linear infinite;
+}
+
+.tc-blip {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #C8FF9E;
+  box-shadow: 0 0 6px #9DFF6A;
+  animation: tc-blip 3s ease-out infinite;
+}
+
+.tc-call {
+  margin-top: 4px;
+  font-family: 'Jura', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #9DFF6A;
+  text-shadow: 0 0 6px rgba(157, 255, 106, 0.6);
+}
+
+@keyframes tc-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tc-blip {
+  0%   { opacity: 1; transform: scale(1.3); }
+  100% { opacity: 0.1; transform: scale(0.8); }
+}

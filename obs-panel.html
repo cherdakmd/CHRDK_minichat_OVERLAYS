@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Локальная OBS Dock-панель управления оверлеем MiniChat.">
+  <title>MiniChat — панель OBS</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/obs-panel.css">
+</head>
+<body>
+  <main class="panel-shell">
+    <header class="panel-header">
+      <a class="panel-brand" href="./" aria-label="Конструктор MiniChat Overlays">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>minichat<span>/</span>overlays</strong><small>OBS CONTROL DOCK</small></span>
+      </a>
+      <a class="builder-link" href="index.html" target="_blank" rel="noopener">Конструктор ↗</a>
+    </header>
+
+    <section class="panel-card" aria-labelledby="obs-heading">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">OBS WEBSOCKET</p>
+          <h1 id="obs-heading">Подключение к OBS</h1>
+        </div>
+        <span id="obs-state-pill" class="state-pill" data-state="disconnected"><i></i><span>Не подключено</span></span>
+      </div>
+      <div class="connection-fields">
+        <label class="compact-field" for="obs-port"><span>Порт</span><input id="obs-port" type="number" min="1" max="65535" value="4455" inputmode="numeric"></label>
+        <label class="compact-field compact-field--password" for="obs-password"><span>Пароль WebSocket <small>если задан</small></span><input id="obs-password" type="password" autocomplete="off" placeholder="Вводится только здесь"></label>
+      </div>
+      <div class="button-row">
+        <button id="obs-connect" class="button button--primary" type="button">Подключить OBS</button>
+        <button id="obs-disconnect" class="button button--quiet" type="button" hidden>Отключить</button>
+      </div>
+      <p id="obs-message" class="hint" role="status" aria-live="polite">OBS WebSocket по умолчанию использует порт 4455. Включите его в настройках OBS.</p>
+    </section>
+
+    <section class="panel-card" aria-labelledby="module-heading">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">BROWSER SOURCE</p>
+          <h2 id="module-heading">Статус модуля</h2>
+        </div>
+        <span id="module-state-pill" class="state-pill" data-state="offline"><i></i><span>Ожидает источник</span></span>
+      </div>
+      <label class="compact-field source-field" for="overlay-source"><span>Оверлей в OBS</span><select id="overlay-source" disabled><option value="">Сначала подключите OBS</option></select></label>
+      <button id="refresh-sources" class="button button--quiet" type="button" disabled>Обновить список Browser Source</button>
+      <p id="module-detail" class="hint">Панель покажет состояние выбранного Browser Source.</p>
+      <details class="source-help">
+        <summary>Как подключить оверлей в OBS</summary>
+        <p>В OBS добавьте источник «Браузер» обычным способом и укажите ссылку на <code>overlay.html</code>. Затем обновите список Browser Source выше. Dock меняет только параметры выбранного оверлея.</p>
+      </details>
+    </section>
+
+    <section id="overlay-controls" class="panel-card controls-card" aria-labelledby="settings-heading" hidden>
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">OVERLAY SETTINGS</p>
+          <h2 id="settings-heading">Управление оверлеем</h2>
+        </div>
+      </div>
+
+      <label class="compact-field" for="theme-select"><span>Тема</span><select id="theme-select"></select></label>
+      <label class="compact-field" for="overlay-ws-url"><span>MiniChat WebSocket</span><input id="overlay-ws-url" type="url" value="ws://localhost:4848/Chat" spellcheck="false" autocomplete="off"></label>
+
+      <div class="two-column-fields">
+        <label class="compact-field" for="minimum"><span>Мин. донат</span><span class="number-wrap"><input id="minimum" type="number" min="0" max="1000000000" step="10" value="0"><i>₽</i></span></label>
+        <label class="compact-field" for="duration"><span>Длительность <output id="duration-output">6 с</output></span><input id="duration" type="range" min="2" max="30" step="1" value="6"></label>
+      </div>
+
+      <fieldset class="event-fieldset">
+        <legend>События</legend>
+        <div class="event-grid">
+          <label><input type="checkbox" value="donation" checked><span>✦ Донат</span></label>
+          <label><input type="checkbox" value="subscription" checked><span>★ Подписка</span></label>
+          <label><input type="checkbox" value="giftSubscription" checked><span>🎁 Подарок</span></label>
+          <label><input type="checkbox" value="follow" checked><span>＋ Фоллоу</span></label>
+          <label><input type="checkbox" value="raid" checked><span>↗ Рейд</span></label>
+          <label><input type="checkbox" value="reward" checked><span>◇ Награда</span></label>
+          <label class="event-wide"><input type="checkbox" value="other" checked><span>● Другие Live-события</span></label>
+        </div>
+      </fieldset>
+
+      <div class="switch-list">
+        <label class="switch-row" for="sound-enabled"><span><strong>Звук</strong><small>Схема ThemeFX</small></span><span class="switch"><input id="sound-enabled" type="checkbox" checked><i></i></span></label>
+        <label class="compact-field compact-field--select" for="sound-scheme"><span>Звуковая схема</span><select id="sound-scheme"><option value="classic">Классика</option><option value="retro">Ретро / 8-bit</option><option value="bubble">Пузырьки</option><option value="crystal">Кристалл</option><option value="spooky">Хоррор</option></select></label>
+        <label class="switch-row" for="confetti-enabled"><span><strong>Конфетти</strong><small>Цвета в тон событию</small></span><span class="switch"><input id="confetti-enabled" type="checkbox" checked><i></i></span></label>
+        <label class="switch-row" for="ambient-enabled"><span><strong>Детали темы</strong><small>HUD, сканлайны и декор</small></span><span class="switch"><input id="ambient-enabled" type="checkbox"><i></i></span></label>
+        <label class="switch-row" for="status-enabled"><span><strong>Статус в Browser Source</strong><small>Показывать подключение в кадре</small></span><span class="switch"><input id="status-enabled" type="checkbox"><i></i></span></label>
+        <label class="switch-row" for="demo-enabled"><span><strong>Демо без MiniChat</strong><small>Для проверки, не для эфира</small></span><span class="switch"><input id="demo-enabled" type="checkbox"><i></i></span></label>
+      </div>
+
+      <button id="apply-settings" class="button button--primary button--full" type="button">Применить в OBS</button>
+      <p id="settings-message" class="hint" role="status" aria-live="polite">Изменение настроек обновляет URL выбранного Browser Source.</p>
+
+      <div class="test-area">
+        <div class="test-heading"><strong>Тестовые события</strong><small>не меняют настройки источника</small></div>
+        <div class="test-grid" id="test-buttons">
+          <button type="button" data-test-kind="donation">✦ Донат</button>
+          <button type="button" data-test-kind="subscription">★ Подписка</button>
+          <button type="button" data-test-kind="giftSubscription">🎁 Подарок</button>
+          <button type="button" data-test-kind="follow">＋ Фоллоу</button>
+          <button type="button" data-test-kind="raid">↗ Рейд</button>
+          <button type="button" data-test-kind="reward">◇ Награда</button>
+        </div>
+        <div class="button-row button-row--compact">
+          <button id="reconnect-overlay" class="button button--secondary" type="button">Переподключить модуль</button>
+          <button id="clear-queue" class="button button--quiet" type="button">Очистить очередь</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="panel-footer">
+      <span>Пароль OBS хранится только в памяти локального процесса и не записывается на диск.</span>
+      <span>Эта Dock-панель управляет Browser Source через OBS WebSocket v5.</span>
+    </footer>
+  </main>
+
+  <script src="assets/themes.generated.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/obs-panel.js"></script>
+</body>
+</html>

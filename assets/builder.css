@@ -197,10 +197,39 @@ a { color: inherit; }
   font-size: 10px;
 }
 
+.theme-search-label {
+  display: block;
+  margin: 0 0 7px;
+  color: #aeb6c6;
+  font-size: 9px;
+  font-weight: 600;
+}
+.theme-search {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(222, 230, 255, 0.12);
+  border-radius: 7px;
+  outline: 0;
+  background: rgba(4, 6, 11, 0.55);
+  color: #eef1fa;
+  font-size: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.theme-search::placeholder { color: #687185; }
+.theme-search:focus-visible { border-color: rgba(132, 242, 205, 0.55); box-shadow: 0 0 0 3px rgba(132, 242, 205, 0.08); }
+.theme-search-status { margin: 7px 0 0; color: #84f2cd; font-size: 9px; line-height: 1.4; }
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  max-height: 440px;
+  margin-top: 9px;
+  padding: 1px 5px 1px 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(132, 242, 205, 0.34) rgba(255, 255, 255, 0.04);
+  scrollbar-width: thin;
 }
 .theme-option {
   position: relative;

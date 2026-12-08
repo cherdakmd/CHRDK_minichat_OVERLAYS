@@ -79,6 +79,8 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(config.sound, false);
   assert.equal(config.confetti, false);
   assert.equal(config.wsUrl, Engine.DEFAULT_WS);
+  assert.equal(Engine.readConfig('', catalog).status, true);
+  assert.equal(Engine.readConfig('?status=0', catalog).status, false);
 });
 
 test('alert queue filters by minimum amount and enabled types, then serializes alerts', async () => {
@@ -195,4 +197,46 @@ test('accepts only ws/wss endpoints and normalizes URL defaults', () => {
   assert.equal(Engine.validSocketUrl('https://example.com'), Engine.DEFAULT_WS);
   assert.equal(Engine.validSocketUrl('ws://127.0.0.1:4848/Chat'), 'ws://127.0.0.1:4848/Chat');
   assert.equal(Engine.validSocketUrl('wss://chat.example/Chat'), 'wss://chat.example/Chat');
+});
+
+test('accepts only loopback control-bridge URLs and validates the source ID', () => {
+  const id = '9ac17c25-ef8a-4be1-9131-4c9234d2f1a8';
+  const config = Engine.readConfig(`?controlId=${id}&controlUrl=${encodeURIComponent('http://localhost:8765/')}`, catalog);
+  assert.equal(config.controlId, id);
+  assert.equal(config.controlUrl, 'http://localhost:8765');
+  assert.equal(Engine.readConfig('?controlUrl=https%3A%2F%2Fevil.example', catalog).controlUrl, '');
+  assert.equal(Engine.readConfig('?controlUrl=javascript%3Aalert(1)', catalog).controlUrl, '');
+  assert.equal(Engine.readConfig('?controlId=short', catalog).controlId, '');
+});
+
+test('manual reconnect replaces a live WebSocket and clears a scheduled retry', () => {
+  class FakeSocket {
+    static instances = [];
+    constructor(url) { this.url = url; this.closed = false; FakeSocket.instances.push(this); }
+    close() { this.closed = true; if (this.onclose) this.onclose(); }
+  }
+  FakeSocket.instances = [];
+  const timers = [];
+  const states = [];
+  const client = new Engine.ReconnectingSocket({
+    url: 'ws://localhost:4848/Chat',
+    WebSocketImpl: FakeSocket,
+    setTimeout: (fn, ms) => { const timer = { fn, ms, cleared: false }; timers.push(timer); return timer; },
+    clearTimeout: (timer) => { timer.cleared = true; },
+    onState: (state) => states.push(state),
+  });
+
+  client.start();
+  const first = FakeSocket.instances[0];
+  first.onopen();
+  client.reconnect();
+  assert.equal(first.closed, true);
+  assert.equal(FakeSocket.instances.length, 2);
+  assert.equal(states.at(-1), 'connecting');
+  FakeSocket.instances[1].onclose();
+  assert.equal(timers.length, 1);
+  client.reconnect();
+  assert.equal(timers[0].cleared, true);
+  assert.equal(FakeSocket.instances.length, 3);
+  client.stop();
 });

@@ -1,0 +1,219 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Nunito', 'Segoe UI', Arial, sans-serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #E8FBFF;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 45%), var(--bg, rgba(10, 61, 98, 0.72));
+  border: var(--borderw, 1px) solid rgba(160, 232, 255, 0.5);
+  box-shadow: 0 6px 18px rgba(0, 20, 50, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.username {
+  font-weight: 700;
+}
+
+.timestamp {
+  color: #9EE8FF;
+  opacity: 0.85;
+}
+
+.avatar img {
+  border: 2px solid rgba(160, 232, 255, 0.85);
+}
+
+.text-message.reply {
+  color: #FFD39A !important;
+}
+
+.text-message.highlighted {
+  color: #FFFFFF !important;
+  background: linear-gradient(90deg, rgba(255, 127, 102, 0.6), rgba(255, 200, 110, 0.5));
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+}
+
+.text-message.deleted {
+  color: rgba(232, 251, 255, 0.45) !important;
+}
+
+.message-image {
+  border: 1px solid rgba(160, 232, 255, 0.6);
+}
+
+.live_event {
+  color: #E8FBFF;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(0, 150, 200, 0.88), rgba(0, 90, 160, 0.88));
+  border: 1px solid rgba(160, 232, 255, 0.6);
+  box-shadow: 0 6px 18px rgba(0, 20, 50, 0.45);
+}
+
+.live_event::before {
+  content: "\1F420  ";
+}
+
+/* ---------- Пузырьки ---------- */
+.ocean-bubbles {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95) 0 9%, rgba(200, 245, 255, 0.35) 20%, rgba(120, 210, 255, 0.12) 58%, rgba(255, 255, 255, 0.45) 70%, rgba(255, 255, 255, 0) 73%);
+  animation-name: ocean-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes ocean-rise {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  10%  { opacity: 0.9; }
+  30%  { transform: translate(12px, -35vh); }
+  60%  { transform: translate(-10px, -70vh); }
+  90%  { opacity: 0.8; }
+  100% { transform: translate(6px, -112vh); opacity: 0; }
+}
+
+/* ---------- Лучи света ---------- */
+.ocean-rays {
+  top: 0;
+  left: -20vw;
+  width: 140vw;
+  height: 75vh;
+  z-index: 0;
+  background: repeating-linear-gradient(105deg, rgba(180, 240, 255, 0) 0 46px, rgba(180, 240, 255, 0.09) 70px, rgba(180, 240, 255, 0) 104px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+  animation: ocean-rays 11s ease-in-out infinite alternate;
+}
+
+@keyframes ocean-rays {
+  0%   { transform: translateX(0); opacity: 0.6; }
+  50%  { opacity: 1; }
+  100% { transform: translateX(6vw); opacity: 0.7; }
+}

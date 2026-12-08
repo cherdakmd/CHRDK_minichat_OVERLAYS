@@ -1,0 +1,249 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Kurale', Georgia, 'Times New Roman', serif;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: #3B2410;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 250, 235, 0.55), rgba(255, 250, 235, 0) 70%),
+    radial-gradient(circle at 8% 90%, rgba(140, 90, 40, 0.2), rgba(140, 90, 40, 0) 40%),
+    radial-gradient(circle at 95% 10%, rgba(140, 90, 40, 0.16), rgba(140, 90, 40, 0) 35%),
+    var(--bg, #EAD5A6);
+  border: var(--borderw, 2px) solid #7A5230;
+  box-shadow: inset 0 0 22px rgba(122, 82, 48, 0.6), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.fy-scroll .div_message {
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+.fy-scroll .div_message::before,
+.fy-scroll .div_message::after {
+  content: "";
+  position: absolute;
+  left: -9px;
+  right: -9px;
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #B8844A, #6B4220 60%, #3E2410);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.fy-scroll .div_message::before {
+  top: -8px;
+}
+
+.fy-scroll .div_message::after {
+  bottom: -8px;
+}
+
+.username {
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+
+.timestamp {
+  color: #7A5230;
+  font-style: italic;
+}
+
+.avatar img {
+  border: 2px solid #7A5230;
+  box-shadow: 0 0 0 2px #E6C77E;
+}
+
+.text-message.reply {
+  color: #2E5E2E !important;
+  font-style: italic;
+}
+
+.text-message.highlighted {
+  background: linear-gradient(90deg, rgba(242, 193, 78, 0.8), rgba(242, 193, 78, 0.25));
+  padding: 0.05em 0.35em;
+  border-radius: 3px;
+}
+
+.fy-seal .text-message.highlighted::after {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: 0.4em;
+  vertical-align: -0.2em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #E85A5A, #9E1B1B 55%, #6B0F0F);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15), inset 0 0 0 4px rgba(110, 15, 15, 0.6);
+}
+
+.text-message.deleted {
+  color: rgba(59, 36, 16, 0.5) !important;
+}
+
+.message-image {
+  border: 2px solid #7A5230;
+}
+
+.live_event {
+  color: #F8EBCB;
+  text-align: center;
+  background: linear-gradient(180deg, #5B2A86, #3A1858);
+  border: 2px solid #C9A04E;
+  box-shadow: 0 0 14px rgba(155, 93, 229, 0.55), inset 0 0 12px rgba(0, 0, 0, 0.35);
+}
+
+.live_event::before {
+  content: "\2726  ";
+  color: #F2C14E;
+}
+
+.live_event::after {
+  content: "  \2726";
+  color: #F2C14E;
+}
+
+/* ---------- Магические искры ---------- */
+.fy-magic {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.fy-spark {
+  position: absolute;
+  bottom: -30px;
+  color: #FFE7A3;
+  text-shadow: 0 0 6px #F2C14E, 0 0 14px #9B5DE5;
+  animation-name: fy-float;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes fy-float {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15%  { opacity: 1; }
+  50%  { transform: translate(18px, -52vh) rotate(90deg); }
+  85%  { opacity: 0.85; }
+  100% { transform: translate(-6px, -108vh) rotate(180deg); opacity: 0; }
+}

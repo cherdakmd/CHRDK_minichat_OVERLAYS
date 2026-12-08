@@ -16,12 +16,14 @@ jobs:
       - name: Build archive
         run: |
           archive="Minichat-OBS-Overlays-${GITHUB_REF_NAME}.zip"
+          python3 -c "from pathlib import Path; p=Path('start.bat'); p.write_bytes(p.read_bytes().replace(b'\\r\\n', b'\\n').replace(b'\\n', b'\\r\\n'))"
           zip -r "$archive" \
-            index.html overlay.html assets themes scripts docs \
+            index.html overlay.html obs-panel.html start.bat package.json assets themes scripts docs \
             README.md README.en.md LICENSE THIRD_PARTY_NOTICES.md \
             -x '*/__pycache__/*' '*.pyc'
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: ${{ env.ARCHIVE }}

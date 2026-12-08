@@ -35,9 +35,12 @@
             <span class="section-index">01 / 03</span>
             <div>
               <h2 id="theme-heading">Тема оформления</h2>
-              <p>6 контрастных стилей из minichat_THEMES</p>
+              <p><span id="theme-count">39</span> стилей из minichat_THEMES</p>
             </div>
           </div>
+          <label class="theme-search-label" for="theme-search">Найти тему</label>
+          <input id="theme-search" class="theme-search" type="search" placeholder="Например, Matrix" autocomplete="off" aria-controls="theme-grid">
+          <p id="theme-search-status" class="theme-search-status" role="status" aria-live="polite" hidden></p>
           <div id="theme-grid" class="theme-grid" role="listbox" aria-label="Выберите тему"></div>
         </section>
 
@@ -194,7 +197,7 @@
           <summary><span>Что входит в первую версию</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
           <div class="phase-note-content">
             <div class="phase-number">01</div>
-            <div><strong>Движок + алерты</strong><p>Подключение с переподключением, фильтр минимального доната, очередь событий, звук и конфетти ThemeFX. Остальные оверлеи и ещё 33 темы — следующий этап.</p></div>
+            <div><strong>Движок + алерты</strong><p>Подключение с переподключением, фильтр минимального доната, очередь событий, звук и конфетти ThemeFX. В галерее 39 тем; шесть базовых имеют отдельное оформление алерта, остальные пока используют палитру и шрифты темы. Сначала проверь Browser Source в OBS на первых шести. Дальше — полная стилизация остальных тем и новые типы оверлеев.</p></div>
           </div>
         </details>
       </section>
@@ -209,6 +212,7 @@
 
   <script src="assets/themes.generated.js"></script>
   <script src="assets/engine.js"></script>
+  <script src="assets/theme-catalog.js"></script>
   <script src="assets/builder.js"></script>
 </body>
 </html>

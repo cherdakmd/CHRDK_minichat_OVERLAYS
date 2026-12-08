@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="title desc">
   <title id="title">Minichat OBS Overlays — alerts for your stream</title>
-  <desc id="desc">A transparent Minichat event alert for OBS, styled with neon colors and a six-theme palette.</desc>
+  <desc id="desc">A transparent Minichat event alert for OBS, with a searchable gallery of 39 themes and six baseline styles for initial testing.</desc>
   <defs>
     <linearGradient id="wordmark" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8af4d3"/>
@@ -54,7 +54,7 @@
   <g transform="translate(1010 52)">
     <rect width="120" height="30" rx="15" fill="#121925" stroke="#34404f"/>
     <circle cx="16" cy="15" r="3.5" fill="#82edca" filter="url(#mintGlow)"/>
-    <text x="29" y="19" fill="#c8d2df" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1">6 / 39 THEMES</text>
+    <text x="29" y="19" fill="#c8d2df" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1">39 THEMES</text>
   </g>
 
   <!-- Headline -->
@@ -74,7 +74,7 @@
     <g transform="translate(208 375)">
       <rect width="119" height="30" rx="15" fill="#151522" stroke="#383349"/>
       <path d="M16 9l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#b6a0ff"/>
-      <text x="31" y="19" fill="#d7d0f0">6 READY THEMES</text>
+      <text x="31" y="19" fill="#d7d0f0">39 THEMES</text>
     </g>
     <g transform="translate(337 375)">
       <rect width="130" height="30" rx="15" fill="#121923" stroke="#303b4b"/>

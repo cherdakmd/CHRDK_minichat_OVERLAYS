@@ -1,0 +1,244 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Forum', Georgia, 'Times New Roman', serif;
+  --font-weight: 400;
+  --gold: #C99A2E;
+  --lapis: #1E3A8A;
+  --carnelian: #B23A1E;
+  --turq: #2A9D8F;
+}
+
+.div_message {
+  color: #3A2A12;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 80, 20, 0.07) 0 2px, rgba(0, 0, 0, 0) 2px 7px),
+    repeating-linear-gradient(0deg, rgba(120, 80, 20, 0.06) 0 1px, rgba(0, 0, 0, 0) 1px 9px),
+    var(--bg, #E8D4A2);
+  border: var(--borderw, 3px) solid var(--gold);
+  box-shadow: inset 0 0 0 2px var(--lapis), inset 0 0 18px rgba(120, 80, 20, 0.45), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.eg-frieze .div_message {
+  padding-top: calc(var(--pad, 12px) + 8px);
+  padding-bottom: calc(var(--pad, 12px) + 8px);
+}
+
+.eg-frieze .div_message::before,
+.eg-frieze .div_message::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, var(--lapis) 0 8px, var(--gold) 8px 11px, var(--carnelian) 11px 19px, var(--gold) 19px 22px, var(--turq) 22px 30px, var(--gold) 30px 33px);
+}
+
+.eg-frieze .div_message::before {
+  top: 5px;
+}
+
+.eg-frieze .div_message::after {
+  bottom: 5px;
+}
+
+.username {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.timestamp {
+  color: #8A6A2A;
+}
+
+.avatar img {
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 2px var(--lapis);
+}
+
+.text-message.reply {
+  color: var(--turq) !important;
+}
+
+.text-message.highlighted {
+  color: #3A2A12 !important;
+  background: linear-gradient(180deg, #F6D77A, #C99A2E);
+  box-shadow: inset 0 0 0 1px #8A6A2A;
+  padding: 0.05em 0.4em;
+}
+
+.text-message.deleted {
+  color: rgba(58, 42, 18, 0.45) !important;
+}
+
+.message-image {
+  border: 3px solid var(--gold);
+}
+
+.live_event {
+  color: #F6D77A;
+  text-align: center;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #2848A8, var(--lapis));
+  border: 3px solid var(--gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.live_event::before {
+  content: "\2625  ";
+}
+
+.live_event::after {
+  content: "  \2625";
+}
+
+/* ---------- Крылатый диск ---------- */
+.eg-sun {
+  top: 8px;
+  left: 50%;
+  width: 240px;
+  height: 70px;
+  margin-left: -120px;
+  z-index: 0;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2070%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23F6D77A%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23B8862B%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%236B4A12%22%20stroke-width%3D%221.2%22%3E%3Cpath%20d%3D%22M98%2030%20Q60%2014%2012%2018%20L20%2026%20Q60%2028%2098%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M98%2030%20Q46%2019%2018%2027%20L28%2035%20Q50%2033%2098%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M98%2030%20Q32%2024%2024%2036%20L36%2044%20Q40%2038%2098%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M142%2030%20Q180%2014%20228%2018%20L220%2026%20Q180%2028%20142%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M142%2030%20Q194%2019%20222%2027%20L212%2035%20Q190%2033%20142%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M142%2030%20Q208%2024%20216%2036%20L204%2044%20Q200%2038%20142%2040%20Z%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22%23C62828%22%20stroke%3D%22%23F6D77A%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M100%2048%20q-6%2010%20-2%2018%20M140%2048%20q6%2010%202%2018%22%20fill%3D%22none%22%20stroke%3D%22%231E3A8A%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px rgba(246, 215, 122, 0.55));
+  animation: eg-glow 5s ease-in-out infinite alternate;
+}
+
+@keyframes eg-glow {
+  from { filter: drop-shadow(0 0 4px rgba(246, 215, 122, 0.4)); }
+  to   { filter: drop-shadow(0 0 16px rgba(246, 215, 122, 0.85)); }
+}
+
+/* ---------- Песок ---------- */
+.eg-sand {
+  left: -10vw;
+  right: -10vw;
+  bottom: 0;
+  height: 30vh;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 20% 100%, rgba(232, 190, 110, 0.5), rgba(232, 190, 110, 0) 60%),
+    radial-gradient(ellipse at 75% 100%, rgba(214, 160, 80, 0.45), rgba(214, 160, 80, 0) 55%);
+  animation: eg-drift 12s ease-in-out infinite alternate;
+}
+
+@keyframes eg-drift {
+  from { transform: translateX(-4vw); opacity: 0.7; }
+  to   { transform: translateX(4vw); opacity: 1; }
+}

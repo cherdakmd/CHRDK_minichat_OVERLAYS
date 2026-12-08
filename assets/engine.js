@@ -259,6 +259,19 @@
     }
   }
 
+  function validControlUrl(value) {
+    try {
+      const url = new URL(String(value || ''));
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+      if (url.username || url.password) return '';
+      const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      if (!['localhost', '127.0.0.1', '::1'].includes(hostname)) return '';
+      return url.origin;
+    } catch (_) {
+      return '';
+    }
+  }
+
   function camelParam(key) {
     return key.charAt(0).toUpperCase() + key.slice(1);
   }
@@ -303,7 +316,9 @@
       currency: toCurrency(params.get('currency'), '₽'),
       maxQueue: Math.round(clampNumber(params.get('queue'), 20, 1, 50)),
       exitMs: Math.round(clampNumber(params.get('exit'), 380, 0, 2000)),
-      status: boolParam(params, 'status', false),
+      status: boolParam(params, 'status', true),
+      controlId: /^[A-Za-z0-9_-]{8,64}$/.test(params.get('controlId') || '') ? params.get('controlId') : '',
+      controlUrl: validControlUrl(params.get('controlUrl')),
       ambient: boolParam(params, 'fx', false),
     };
   }
@@ -500,6 +515,25 @@
       }, delay);
     }
 
+    reconnect() {
+      if (!this.started) {
+        this.start();
+        return;
+      }
+      if (this.retryTimer !== null) this.clearTimer(this.retryTimer);
+      this.retryTimer = null;
+      this.attempt = 0;
+      const socket = this.socket;
+      this.socket = null;
+      if (socket) {
+        socket.onclose = null;
+        socket.onerror = null;
+        socket.onmessage = null;
+        try { socket.close(1000, 'manual reconnect'); } catch (_) {}
+      }
+      this._connect();
+    }
+
     stop() {
       this.started = false;
       if (this.retryTimer !== null) this.clearTimer(this.retryTimer);
@@ -539,6 +573,7 @@
     parseFrame,
     readConfig,
     validSocketUrl,
+    validControlUrl,
     validColor,
     eventColor,
     AlertQueue,

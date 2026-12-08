@@ -13,6 +13,11 @@
   const ambient = document.getElementById('ambient-layer');
   let currentCard = null;
   let socket = null;
+  let controlPollTimer = null;
+  let controlHeartbeatTimer = null;
+  let controlPollInFlight = false;
+  let latestControlState = 'connecting';
+  let latestRetryMs = 0;
 
   function rgba(hex, alpha) {
     const value = String(hex || '#111111').replace('#', '');
@@ -176,7 +181,90 @@
     });
   }
 
+  function controlEndpoint(path) {
+    if (!config.controlId || !config.controlUrl) return '';
+    return `${config.controlUrl}/api/control/${path}`;
+  }
+
+  function reportControlStatus(state, retryMs, keepalive) {
+    const endpoint = controlEndpoint('status');
+    if (!endpoint || typeof window.fetch !== 'function') return;
+    const payload = JSON.stringify({
+      controlId: config.controlId,
+      state,
+      retryMs: Math.max(0, Number(retryMs) || 0),
+    });
+    if (keepalive && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon(endpoint, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+        return;
+      } catch (_) {}
+    }
+    window.fetch(endpoint, {
+      method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      keepalive: Boolean(keepalive),
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+    }).catch(() => {});
+  }
+
+  function handleControlCommand(command) {
+    if (!command || typeof command !== 'object') return;
+    if (command.type === 'test' && Engine.TYPE_ORDER.includes(command.kind)) {
+      queue.enqueue(Engine.makeDemoEvent(command.kind, config.minAmount));
+      return;
+    }
+    if (command.type === 'clear') {
+      queue.clear();
+      return;
+    }
+    if (command.type === 'reconnect') {
+      if (config.demo) {
+        setStatus('demo', 'Демо-режим не подключается к MiniChat');
+      } else if (socket) {
+        socket.reconnect();
+      } else {
+        startSocket();
+      }
+    }
+  }
+
+  async function pollControlCommands() {
+    const endpoint = controlEndpoint(`commands?controlId=${encodeURIComponent(config.controlId)}`);
+    if (!endpoint || controlPollInFlight || document.visibilityState === 'hidden') return;
+    controlPollInFlight = true;
+    try {
+      const response = await window.fetch(endpoint, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (Array.isArray(result.commands)) result.commands.forEach(handleControlCommand);
+    } catch (_) {
+      // The local Dock bridge may not be running; MiniChat alerts still work normally.
+    } finally {
+      controlPollInFlight = false;
+    }
+  }
+
+  function startControlBridge() {
+    if (!controlEndpoint('commands') || controlPollTimer !== null) return;
+    reportControlStatus(latestControlState, latestRetryMs);
+    pollControlCommands();
+    controlPollTimer = window.setInterval(pollControlCommands, 1000);
+    controlHeartbeatTimer = window.setInterval(() => reportControlStatus(latestControlState, latestRetryMs), 3000);
+  }
+
   function setStatus(state, detail, retryMs) {
+    latestControlState = state;
+    latestRetryMs = Math.max(0, Number(retryMs) || 0);
+    reportControlStatus(state, retryMs, state === 'stopped');
     const names = {
       demo: 'Демо · без Minichat',
       connecting: 'Подключение к Minichat…',
@@ -264,13 +352,19 @@
     } else if (config.preview || new URLSearchParams(window.location.search).get('demo') === '1') {
       window.setTimeout(() => queue.enqueue(Engine.makeDemoEvent('donation', config.minAmount)), 750);
     }
+    startControlBridge();
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ source: 'minichat-overlays', type: 'ready', theme: config.themeId }, '*');
     }
   });
 
   window.addEventListener('beforeunload', () => {
+    if (controlPollTimer !== null) window.clearInterval(controlPollTimer);
+    if (controlHeartbeatTimer !== null) window.clearInterval(controlHeartbeatTimer);
+    controlPollTimer = null;
+    controlHeartbeatTimer = null;
     if (socket) socket.stop();
+    else reportControlStatus('stopped', 0, true);
     queue.destroy();
   });
 })();

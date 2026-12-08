@@ -1,0 +1,207 @@
+* {
+  margin: 0;
+  padding: 0;
+  outline: 0 none;
+  vertical-align: baseline;
+}
+
+html, body {
+  background-color: transparent;
+  margin: 0px;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+#widget {
+  font-size: 1.655em;
+  position: absolute;
+  width: 100%;
+  bottom: 0px;
+  vertical-align: bottom;
+  padding: 0 8px 6px;
+  box-sizing: border-box;
+}
+
+.messages,
+.live-events {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+}
+
+.div_message {
+  width: var(--msgw, 100%);
+  max-width: var(--maxw, 100%);
+  border-radius: var(--radius, 8px);
+  padding: var(--pad, 12px);
+  margin: 8px auto 0;
+  position: relative;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  display: inline-table;
+  word-break: break-word;
+}
+
+.div_message img {
+  height: 1em;
+  width: auto;
+  margin-bottom: -0.15em;
+  margin-right: 0.2em;
+}
+
+.avatar img {
+  border-radius: var(--avradius, 50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: var(--avsize, 1em);
+  height: var(--avsize, 1em);
+}
+
+.no-avatar {
+  display: none !important;
+}
+
+/* Кастомные смайлики (FormattedText отдаёт <picture>/<img class="emoticon">) */
+.div_message img.emoticon,
+.div_message .emoticon {
+  height: 1.5em;
+  width: auto;
+  margin-bottom: -0.4em;
+  margin-right: 0.1em;
+}
+
+.username {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}
+
+.timestamp {
+  margin-right: 0.35em;
+  font-size: 0.76em;
+}
+
+.no-image-in-message .message-image {
+  display: none !important;
+}
+
+.message-image {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 50vh;
+  border-radius: var(--radius, 8px);
+}
+
+.text-message.deleted {
+  text-decoration: line-through;
+}
+
+.live_event {
+  position: relative;
+  margin-top: 8px;
+  padding: var(--pad, 12px);
+  border-radius: var(--radius, 8px);
+  word-break: break-word;
+}
+
+/* Декорации темы: фиксированные слои, не перехватывают клики */
+.fx-deco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* ================= Стили темы ================= */
+:root {
+  --font: 'Pixelify Sans', 'Courier New', monospace;
+  --font-weight: 400;
+}
+
+.div_message {
+  color: var(--gb3);
+  background: var(--bg, #9BBC0F);
+  border: var(--borderw, 4px) solid var(--gb3);
+  box-shadow: inset 0 0 0 3px var(--gb0), inset 0 0 0 6px var(--gb2), 4px 4px 0 rgba(0, 0, 0, 0.35);
+  padding: calc(var(--pad, 12px) + 4px);
+  padding-right: calc(var(--pad, 12px) + 14px);
+}
+
+.gb-grid .div_message::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px);
+}
+
+.gb-arrow .display_message:last-child .div_message::after {
+  content: "\25BC";
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 0.6em;
+  color: var(--gb3);
+  animation: gb-blink 1s steps(1) infinite;
+}
+
+@keyframes gb-blink {
+  50% { opacity: 0; }
+}
+
+.username {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.timestamp {
+  color: var(--gb2);
+}
+
+.div_message img,
+.avatar img {
+  image-rendering: pixelated;
+}
+
+.avatar img {
+  border: 2px solid var(--gb3);
+}
+
+.text-message.reply {
+  color: var(--gb2) !important;
+}
+
+.text-message.highlighted {
+  color: var(--gb0) !important;
+  background: var(--gb3);
+  padding: 0 0.3em;
+}
+
+.text-message.deleted {
+  color: var(--gb2) !important;
+  opacity: 0.7;
+}
+
+.message-image {
+  border: 3px solid var(--gb3);
+  image-rendering: pixelated;
+}
+
+.live_event {
+  color: var(--gb0);
+  text-transform: uppercase;
+  background: var(--gb3);
+  border: 4px solid var(--gb2);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.live_event::before {
+  content: "\2605  ";
+}
