@@ -1,0 +1,227 @@
+/* ============================================================
+   ThemeFX — стили эффектов (общие для всех тем)
+   ============================================================ */
+
+/* Canvas-слои: погода (фон) и конфетти (передний план) */
+.fx-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.fx-weather {
+  z-index: 0;
+}
+
+.fx-confetti {
+  z-index: 9999;
+}
+
+/* ---------- Глитч донатов (RGB-split + дрожание) ----------
+   Работает на строках с классом highlighted (донаты/выделенные).
+   Контейнер .messages получает .fx-glitch через MessagesClass. */
+@keyframes fx-glitch-anim {
+  0%   { text-shadow: none; transform: translate(0, 0) skewX(0); }
+  10%  { text-shadow: 2px 0 0 rgba(255, 0, 90, 0.85), -2px 0 0 rgba(0, 255, 234, 0.85); transform: translate(1px, -1px) skewX(-1.5deg); }
+  20%  { text-shadow: -3px 0 0 rgba(255, 0, 90, 0.85), 3px 0 0 rgba(0, 255, 234, 0.85); transform: translate(-2px, 1px) skewX(1.5deg); }
+  30%  { text-shadow: 2px 0 0 rgba(255, 0, 90, 0.85), -2px 0 0 rgba(0, 255, 234, 0.85); transform: translate(1px, 0) skewX(-1deg); }
+  40%  { text-shadow: none; transform: translate(0, 0) skewX(0); }
+  50%  { text-shadow: 3px 0 0 rgba(255, 0, 90, 0.8), -3px 0 0 rgba(0, 255, 234, 0.8); transform: translate(2px, -1px) skewX(2deg); }
+  60%  { text-shadow: -2px 0 0 rgba(255, 0, 90, 0.8), 2px 0 0 rgba(0, 255, 234, 0.8); transform: translate(-1px, 1px) skewX(-2deg); }
+  70%  { text-shadow: none; transform: translate(0, 0) skewX(0); }
+  80%  { text-shadow: 1px 0 0 rgba(255, 0, 90, 0.7), -1px 0 0 rgba(0, 255, 234, 0.7); transform: translate(1px, 0); }
+  100% { text-shadow: none; transform: translate(0, 0) skewX(0); }
+}
+
+.fx-glitch .text-message.highlighted:not(.deleted) {
+  animation: fx-glitch-anim 2.8s steps(2, jump-none) infinite;
+}
+
+/* ---------- Тряска экрана при донате ----------
+   Включается настройкой ShakeOnDonation; класс вешается на body. */
+@keyframes fx-shake-anim {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  10%  { transform: translate(-6px, 3px) rotate(-0.5deg); }
+  20%  { transform: translate(5px, -4px) rotate(0.4deg); }
+  30%  { transform: translate(-5px, 2px) rotate(-0.35deg); }
+  40%  { transform: translate(4px, 3px) rotate(0.3deg); }
+  50%  { transform: translate(-3px, -2px) rotate(-0.2deg); }
+  60%  { transform: translate(3px, 1px) rotate(0.15deg); }
+  70%  { transform: translate(-2px, -1px) rotate(-0.1deg); }
+  80%  { transform: translate(1px, 1px) rotate(0deg); }
+  90%  { transform: translate(-1px, 0); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+body.fx-shaking {
+  animation: fx-shake-anim 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* ============================================================
+   Режимы раскладки (настройка Layout, класс на <html>)
+   ============================================================ */
+
+/* Карточка сообщения в разных темах: .div_message, .bubble (Комикс)
+   или сам .display_message (Win95) — правила ниже учитывают все три. */
+
+/* ---------- Вертикальная: Shorts / TikTok / Reels ----------
+   Чат поднят над нижним интерфейсом площадки (VerticalOffset),
+   справа место под колонку кнопок, высота ограничена (VerticalHeight),
+   старые сообщения плавно уходят вверх. */
+html.fx-layout-vertical #widget {
+  /* крупнее на широком вертикальном холсте (1080×1920), но не мельче обычного */
+  font-size: clamp(1.655em, 3.3vw, 3em);
+  bottom: var(--fx-v-bottom, 20vh);
+  padding-right: max(15vw, 8px);
+}
+
+html.fx-layout-vertical .messages {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: var(--fx-v-height, 45vh);
+  overflow: hidden;
+  padding: 0 8px 10px;
+  margin: 0 -8px -10px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3em);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 3em);
+}
+
+html.fx-layout-vertical .display_message {
+  flex: 0 0 auto;
+}
+
+/* ---------- Лента внизу: сообщения в одну строку ----------
+   Новые появляются справа и сдвигают старые влево, где те тают.
+   Длинный текст обрезается многоточием. */
+html.fx-layout-ticker #widget {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+html.fx-layout-ticker .messages {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 1.6em 8px 12px;
+  margin-bottom: -6px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14%);
+}
+
+html.fx-layout-ticker .display_message {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 78vw;
+  margin-left: 0.5em;
+  text-align: left;
+}
+
+/* карточка — строка из гибких частей: ник и значки не сжимаются,
+   текст ужимается до многоточия, и карточка не вылезает за край */
+html.fx-layout-ticker .div_message,
+html.fx-layout-ticker .bubble {
+  display: flex;
+  align-items: center;
+  width: auto;
+  max-width: 78vw;
+  margin-left: 0;
+  margin-right: 0;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+html.fx-layout-ticker .div_message > *,
+html.fx-layout-ticker .bubble > *,
+html.fx-layout-ticker .display_message > span {
+  flex: 0 0 auto;
+}
+
+html.fx-layout-ticker .messages .text-message {
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(30em, 56vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+html.fx-layout-ticker .text-message .message-image {
+  display: none !important;
+}
+
+html.fx-layout-ticker .live-events {
+  padding: 0 8px;
+}
+
+/* ---------- Компактная: плотнее и мельче ---------- */
+html.fx-layout-compact #widget {
+  font-size: 1.4em;
+  padding: 0 4px 4px;
+}
+
+html.fx-layout-compact .messages {
+  --pad: 0.38em !important;
+}
+
+html.fx-layout-compact .div_message,
+html.fx-layout-compact .bubble {
+  width: auto;
+  margin-top: 4px;
+}
+
+html.fx-layout-compact .live_event {
+  margin-top: 4px;
+}
+
+/* ============================================================
+   Лёгкий режим (LightMode) — для слабых ПК
+   ThemeFX ставит html.fx-lite и ставит на паузу все бесконечные
+   CSS-анимации темы (падающие листья, мерцания, дождь, шум).
+   Здесь — то, что дешевле выключить стилями.
+   ============================================================ */
+html.fx-lite .fx-deco,
+html.fx-lite .fx-deco * {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+/* «стекло» пересчитывается при каждом движении под ним */
+html.fx-lite * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* бегущие полосы и шум — чистая анимация, без неё они не нужны */
+html.fx-lite .scanline-sweep,
+html.fx-lite .crt-noise {
+  display: none !important;
+}
+
+/* ============================================================
+   Подсказка в тишине (IdlePrompt)
+   Плашка выглядит как Live-событие темы (.live_event),
+   поэтому в каждой теме она в своём стиле.
+   ============================================================ */
+.fx-idle-box {
+  pointer-events: none;
+}
+
+.fx-idle-box .live_event {
+  white-space: normal;
+}
+
+html.fx-layout-ticker .fx-idle-box .live_event {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

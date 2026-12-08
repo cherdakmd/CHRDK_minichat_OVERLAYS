@@ -1,0 +1,10 @@
+# Local Python / Node artifacts
+__pycache__/
+*.py[cod]
+node_modules/
+
+# Local exports and scratch files
+dist/
+*.zip
+.DS_Store
+Thumbs.db

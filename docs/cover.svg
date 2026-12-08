@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="title desc">
+  <title id="title">Minichat OBS Overlays — alerts for your stream</title>
+  <desc id="desc">A transparent Minichat event alert for OBS, styled with neon colors and a six-theme palette.</desc>
+  <defs>
+    <linearGradient id="wordmark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8af4d3"/>
+      <stop offset="1" stop-color="#a994ff"/>
+    </linearGradient>
+    <linearGradient id="alertGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#74efc8" stop-opacity=".2"/>
+      <stop offset=".52" stop-color="#151b2b" stop-opacity=".96"/>
+      <stop offset="1" stop-color="#a16fff" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#80efd0"/>
+      <stop offset=".54" stop-color="#94a5ff"/>
+      <stop offset="1" stop-color="#e080ff"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" gradientUnits="userSpaceOnUse" cx="215" cy="112" r="370">
+      <stop stop-color="#32d9af" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#32d9af" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" gradientUnits="userSpaceOnUse" cx="1045" cy="290" r="440">
+      <stop stop-color="#9267ff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#9267ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="32"/>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#00040b" flood-opacity=".64"/>
+    </filter>
+    <filter id="mintGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#77f3ce" flood-opacity=".48"/>
+    </filter>
+    <pattern id="grid" width="52" height="52" patternUnits="userSpaceOnUse">
+      <path d="M52 0H0V52" fill="none" stroke="#dce7ff" stroke-opacity=".045" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="470" rx="18" fill="#090c14"/>
+  <rect width="1200" height="470" rx="18" fill="url(#glowLeft)"/>
+  <rect width="1200" height="470" rx="18" fill="url(#glowRight)"/>
+  <rect width="1200" height="470" rx="18" fill="url(#grid)"/>
+  <ellipse cx="650" cy="470" rx="350" ry="75" fill="#6b51d7" opacity=".12" filter="url(#blur)"/>
+
+  <!-- Brand lockup -->
+  <g transform="translate(70 48)">
+    <rect width="34" height="34" rx="10" fill="#12231f" stroke="#5ce6bd" stroke-opacity=".42"/>
+    <path d="M8 21V14m6 10V10m6 14v-8m6 5V9" stroke="#8cf3d3" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="48" y="15" fill="#eaf2f2" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">MINICHAT <tspan fill="#76edc9">/</tspan> OVERLAYS</text>
+    <text x="48" y="31" fill="#748294" font-family="Arial, sans-serif" font-size="9" letter-spacing="2">OBS BROWSER SOURCE · PHASE 01</text>
+  </g>
+  <g transform="translate(1010 52)">
+    <rect width="120" height="30" rx="15" fill="#121925" stroke="#34404f"/>
+    <circle cx="16" cy="15" r="3.5" fill="#82edca" filter="url(#mintGlow)"/>
+    <text x="29" y="19" fill="#c8d2df" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1">6 / 39 THEMES</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="74" y="151" fill="#7f8c9d" font-family="Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="2.8">ПРОЗРАЧНЫЕ АЛЕРТЫ ДЛЯ СТРИМА</text>
+  <text x="68" y="224" fill="#f1f4f8" font-family="Arial Black, Arial, sans-serif" font-size="62" font-weight="900" letter-spacing="-2.5">MINICHAT</text>
+  <text x="70" y="282" fill="url(#wordmark)" font-family="Arial Black, Arial, sans-serif" font-size="48" font-weight="900" letter-spacing="4">ALERTS</text>
+  <text x="73" y="319" fill="#c1c9d6" font-family="Arial, 'Segoe UI', sans-serif" font-size="16">Донаты, подписки и рейды — в стиле твоей темы.</text>
+  <text x="73" y="344" fill="#8490a1" font-family="Arial, 'Segoe UI', sans-serif" font-size="12">Один движок · очередь событий · звук и конфетти ThemeFX</text>
+
+  <!-- Feature chips -->
+  <g font-family="Arial, 'Segoe UI', sans-serif" font-size="10" font-weight="700">
+    <g transform="translate(72 375)">
+      <rect width="126" height="30" rx="15" fill="#111a1d" stroke="#30453f"/>
+      <circle cx="16" cy="15" r="3" fill="#7aefca"/>
+      <text x="28" y="19" fill="#d3e0df">LIVE · MINICHAT API</text>
+    </g>
+    <g transform="translate(208 375)">
+      <rect width="119" height="30" rx="15" fill="#151522" stroke="#383349"/>
+      <path d="M16 9l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#b6a0ff"/>
+      <text x="31" y="19" fill="#d7d0f0">6 READY THEMES</text>
+    </g>
+    <g transform="translate(337 375)">
+      <rect width="130" height="30" rx="15" fill="#121923" stroke="#303b4b"/>
+      <path d="M15 10v9m-4-4h8" stroke="#9cc0ff" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="30" y="19" fill="#ced8e7">OBS · 1920 × 1080</text>
+    </g>
+  </g>
+
+  <!-- Alert card mockup -->
+  <g filter="url(#shadow)">
+    <rect x="563" y="105" width="575" height="280" rx="18" fill="#0d111b" stroke="#45535e" stroke-opacity=".8"/>
+    <rect x="564" y="106" width="573" height="278" rx="17" fill="url(#alertGlow)"/>
+    <path d="M581 106H1120" stroke="url(#line)" stroke-width="2.5"/>
+    <rect x="586" y="127" width="157" height="24" rx="12" fill="#101c1b" stroke="#3e806d" stroke-opacity=".75"/>
+    <circle cx="600" cy="139" r="3" fill="#84f2cd"/>
+    <text x="611" y="143" fill="#a9dfcc" font-family="monospace" font-size="9" font-weight="700" letter-spacing="1.1">LIVE EVENT · DONATION</text>
+    <text x="1099" y="143" text-anchor="end" fill="#677487" font-family="monospace" font-size="9" letter-spacing="1.1">01 / 03</text>
+
+    <text x="588" y="186" fill="#8bdcc1" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="2">СПАСИБО ЗА ПОДДЕРЖКУ</text>
+    <text x="585" y="231" fill="#f4f6f9" font-family="Arial, 'Segoe UI', sans-serif" font-size="34" font-weight="800" letter-spacing="-.8">Александра</text>
+    <text x="588" y="261" fill="#c6cfdb" font-family="Arial, 'Segoe UI', sans-serif" font-size="13">На новый микрофон и отличные идеи!</text>
+    <text x="588" y="282" fill="#8793a3" font-family="Arial, 'Segoe UI', sans-serif" font-size="11">Спасибо, что ты с нами ✦</text>
+
+    <path d="M932 178V277" stroke="#d5deec" stroke-opacity=".13"/>
+    <text x="955" y="199" fill="#758396" font-family="monospace" font-size="9" font-weight="700" letter-spacing="1.5">СУММА</text>
+    <text x="951" y="239" fill="#91f1d2" font-family="Arial, sans-serif" font-size="29" font-weight="800">750 ₽</text>
+    <path d="M952 250h135" stroke="#83ecd0" stroke-opacity=".3"/>
+    <text x="952" y="269" fill="#718193" font-family="monospace" font-size="8" letter-spacing=".9">THEMEFX · SOUND + FX</text>
+
+    <path d="M586 303H1113" stroke="#d5deec" stroke-opacity=".1"/>
+    <text x="588" y="328" fill="#748194" font-family="monospace" font-size="9" letter-spacing="1.1">СЛЕДУЮЩИЕ В ОЧЕРЕДИ</text>
+    <g transform="translate(588 340)">
+      <rect width="213" height="29" rx="8" fill="#141923" stroke="#303848"/>
+      <circle cx="15" cy="14.5" r="4" fill="#9d8bff"/>
+      <text x="28" y="18" fill="#bbc5d4" font-family="Arial, sans-serif" font-size="10">Новая подписка</text>
+      <text x="196" y="18" text-anchor="end" fill="#7e899a" font-family="monospace" font-size="9">01</text>
+    </g>
+    <g transform="translate(810 340)">
+      <rect width="165" height="29" rx="8" fill="#141923" stroke="#303848"/>
+      <circle cx="15" cy="14.5" r="4" fill="#ffb47b"/>
+      <text x="28" y="18" fill="#bbc5d4" font-family="Arial, sans-serif" font-size="10">Рейд · 42 зрителя</text>
+    </g>
+    <g transform="translate(1019 340)">
+      <rect width="81" height="29" rx="8" fill="#141923" stroke="#303848"/>
+      <text x="40" y="18" text-anchor="middle" fill="#8c99aa" font-family="monospace" font-size="9">+ ОЧЕРЕДЬ</text>
+    </g>
+  </g>
+
+  <!-- Color swatches -->
+  <g transform="translate(570 422)">
+    <text x="0" y="5" fill="#647184" font-family="monospace" font-size="8" letter-spacing="1.5">STYLE FROM THEMES</text>
+    <circle cx="142" cy="2" r="5" fill="#ff3ef0"/><text x="153" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">NEON</text>
+    <circle cx="212" cy="2" r="5" fill="#ffcc00"/><text x="223" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">CRT</text>
+    <circle cx="275" cy="2" r="5" fill="#66e0ff"/><text x="286" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">SPACE</text>
+    <circle cx="356" cy="2" r="5" fill="#fcee0a"/><text x="367" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">CYBERPUNK</text>
+    <circle cx="464" cy="2" r="5" fill="#ffd700"/><text x="475" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">ARCADE</text>
+    <circle cx="548" cy="2" r="5" fill="#00ff41"/><text x="559" y="6" fill="#8792a2" font-family="Arial, sans-serif" font-size="9">MATRIX</text>
+  </g>
+</svg>
