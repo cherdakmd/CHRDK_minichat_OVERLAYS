@@ -1,0 +1,27 @@
+name: Release ZIP
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build archive
+        run: |
+          archive="Minichat-OBS-Overlays-${GITHUB_REF_NAME}.zip"
+          zip -r "$archive" \
+            index.html overlay.html assets themes scripts docs \
+            README.md README.en.md LICENSE THIRD_PARTY_NOTICES.md \
+            -x '*/__pycache__/*' '*.pyc'
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: ${{ env.ARCHIVE }}

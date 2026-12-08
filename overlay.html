@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru" data-overlay="alerts" data-theme="Neon">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070d">
+  <title>Minichat — OBS Alerts</title>
+  <link rel="icon" href="data:,">
+  <link id="theme-fonts" rel="stylesheet">
+  <link id="theme-style" rel="stylesheet">
+  <link rel="stylesheet" href="assets/themefx.css">
+  <link rel="stylesheet" href="assets/overlay.css">
+</head>
+<body data-theme="Neon">
+  <div class="ambient-layer" id="ambient-layer" aria-hidden="true"></div>
+  <div class="overlay-root" id="overlay-root">
+    <div id="widget" class="widget">
+      <div id="alert-stack" class="live-events alert-stack" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden>
+    <span class="connection-status__dot"></span>
+    <span class="connection-status__label">Подключение…</span>
+    <span class="connection-status__queue"></span>
+  </div>
+  <script src="assets/themes.generated.js"></script>
+  <script src="assets/themefx.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/overlay.js"></script>
+</body>
+</html>
