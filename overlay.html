@@ -18,6 +18,22 @@
     <div id="widget" class="widget">
       <div id="alert-stack" class="live-events alert-stack" aria-live="polite" aria-atomic="true"></div>
     </div>
+    <section id="fundraiser-widget" class="fundraiser-widget" aria-live="polite" aria-atomic="true" hidden>
+      <div class="fundraiser-card" data-layout="horizontal" data-title-position="top" data-progress-position="below" data-design="theme" data-panel="1">
+        <div class="fundraiser-card__topline">
+          <span class="fundraiser-card__eyebrow">СБОР СРЕДСТВ</span>
+          <span id="fundraiser-percent" class="fundraiser-card__percent">0%</span>
+        </div>
+        <h1 id="fundraiser-title" class="fundraiser-card__title">Цель стрима</h1>
+        <div id="fundraiser-track" class="fundraiser-card__track" role="progressbar" aria-label="Прогресс сбора" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="fundraiser-fill" class="fundraiser-card__fill"></span>
+          <span id="fundraiser-inline-value" class="fundraiser-card__track-label"></span>
+        </div>
+        <div id="fundraiser-totals" class="fundraiser-card__totals"><span id="fundraiser-summary">0 / 10 000 ₽</span></div>
+        <p id="fundraiser-countdown" class="fundraiser-card__countdown" hidden></p>
+        <p id="fundraiser-note" class="fundraiser-card__note">Поддержи цель стрима</p>
+      </div>
+    </section>
   </div>
   <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden>
     <span class="connection-status__dot"></span>

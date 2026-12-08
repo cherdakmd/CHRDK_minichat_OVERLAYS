@@ -177,18 +177,34 @@
 	};
 
 	function playSound(kind) {
-		if (!fx.vm) return;
+		if (!fx.vm) return Promise.resolve(false);
 		var enabled = fx.vm.EnableSound;
-		if (enabled === false || enabled === undefined || enabled === null) return;
-		var ctx = ensureAudio();
-		if (!ctx) return;
-		if (ctx.state === 'suspended') {
-			try { ctx.resume(); } catch (e) { return; }
-		}
-		var volume = (Number(fx.vm.SoundVolume) || 70) / 100 * 0.35;
+		if (enabled === false || enabled === undefined || enabled === null) return Promise.resolve(false);
+		var volumeValue = Number(fx.vm.SoundVolume);
+		var volume = (isFinite(volumeValue) ? volumeValue : 70) / 100 * 0.35;
 		var scheme = SCHEMES[fx.vm.SoundScheme] || SCHEMES.classic;
 		var fn = scheme[kind];
-		if (fn) fn(ctx, volume);
+		if (!fn || volume <= 0) return Promise.resolve(false);
+		var ctx = ensureAudio();
+		if (!ctx) return Promise.resolve(false);
+
+		function play() {
+			try {
+				fn(ctx, volume);
+				return true;
+			} catch (e) {
+				return false;
+			}
+		}
+
+		if (ctx.state === 'running') return Promise.resolve(play());
+		try {
+			return Promise.resolve(ctx.resume()).then(function () {
+				return ctx.state === 'running' ? play() : false;
+			}).catch(function () { return false; });
+		} catch (e) {
+			return Promise.resolve(false);
+		}
 	}
 
 	/* ---------- Частота кадров и лёгкий режим ----------

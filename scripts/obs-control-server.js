@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { ObsWebSocketClient } = require('./obs-websocket-client.js');
+const { DonationProviderManager } = require('./donation-providers.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PORT = 8765;
@@ -91,6 +92,44 @@ function overlayOrigin(value) {
   }
 }
 
+function sendHtml(res, status, markup) {
+  const data = Buffer.from(String(markup));
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': data.length,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+  });
+  res.end(data);
+}
+
+function safeDonationText(value, maxLength) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function normalizeProviderDonation(value) {
+  if (!value || typeof value !== 'object' || !['donationalerts', 'donatepay'].includes(value.provider)) return null;
+  const id = safeDonationText(value.id, 160);
+  const amount = Number(value.amount);
+  const currency = safeDonationText(value.currency, 8);
+  if (!id || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 || !currency) return null;
+  return {
+    provider: value.provider,
+    id: `${value.provider}:${id}`.slice(0, 180),
+    kind: 'donation',
+    name: safeDonationText(value.name, 100) || 'Аноним',
+    amount,
+    currency,
+    message: safeDonationText(value.message, 2000),
+  };
+}
+
 function sendJson(res, status, value) {
   const data = Buffer.from(JSON.stringify(value));
   res.writeHead(status, {
@@ -145,8 +184,36 @@ function createObsControlServer(options = {}) {
   let obsStatus = { connected: false, state: 'disconnected', obsVersion: '', obsWebSocketVersion: '' };
   const overlayStatuses = new Map();
   const overlayCommands = new Map();
+  const overlayDonationEvents = new Map();
+  const providerDonationIds = new Map();
   const controlOrigins = new Map();
   const createObsClient = options.createObsClient || ((config) => new ObsWebSocketClient(config));
+
+  function publishProviderDonation(value) {
+    const donation = normalizeProviderDonation(value);
+    if (!donation) return false;
+    const now = Date.now();
+    for (const [id, seenAt] of providerDonationIds) if (now - seenAt > 86400000) providerDonationIds.delete(id);
+    if (providerDonationIds.has(donation.id)) return false;
+    providerDonationIds.set(donation.id, now);
+    while (providerDonationIds.size > 1000) providerDonationIds.delete(providerDonationIds.keys().next().value);
+
+    for (const [controlId, status] of overlayStatuses) {
+      if (!status || now - Number(status.updatedAt) > 15000 || ['demo', 'stopped'].includes(status.state)) continue;
+      const queue = overlayDonationEvents.get(controlId) || [];
+      if (queue.some((event) => event.id === donation.id)) continue;
+      queue.push(donation);
+      while (queue.length > 50) queue.shift();
+      overlayDonationEvents.set(controlId, queue);
+    }
+    return true;
+  }
+
+  const donationProviders = options.donationProviders || new DonationProviderManager({
+    onDonation: publishProviderDonation,
+    fetch: options.providerFetch,
+    WebSocketImpl: options.providerWebSocket,
+  });
 
   function requireObs() {
     if (!obsClient || !obsClient.connected) throw new HttpError(409, 'Сначала подключитесь к OBS WebSocket.');
@@ -212,9 +279,14 @@ function createObsControlServer(options = {}) {
       return;
     }
 
+    const isDonationCallback = pathname === '/api/donations/donationalerts/callback';
     if (pathname.startsWith('/api/obs/')) {
       if (!isLoopbackHostHeader(req.headers.host) || !sameOriginRequest(req)) {
         throw new HttpError(403, 'OBS можно управлять только из локальной Dock-панели.');
+      }
+    } else if (pathname.startsWith('/api/donations/')) {
+      if (!isLoopbackHostHeader(req.headers.host) || (!isDonationCallback && !sameOriginRequest(req))) {
+        throw new HttpError(403, 'Донатные сервисы можно подключать только из локальной Dock-панели.');
       }
     } else if (!isControlRoute && !sameOriginRequest(req)) {
       throw new HttpError(403, 'Разрешены только запросы с этой панели.');
@@ -222,6 +294,58 @@ function createObsControlServer(options = {}) {
 
     if (pathname === '/api/health' && method === 'GET') {
       return sendJson(res, 200, { ok: true, obsConnected: obsStatus.connected, panelVersion: 1 });
+    }
+
+    if (pathname === '/api/donations/status' && method === 'GET') {
+      return sendJson(res, 200, donationProviders.getStatus());
+    }
+
+    if (pathname === '/api/donations/donationalerts/authorize' && method === 'POST') {
+      const body = await readJson(req);
+      const redirectUri = new URL('/api/donations/donationalerts/callback', `http://${req.headers.host}`).href;
+      try {
+        const result = donationProviders.beginDonationAlertsOAuth(body.clientId, body.clientSecret, redirectUri);
+        return sendJson(res, 200, result);
+      } catch (error) {
+        throw new HttpError(400, error.message || 'Не удалось начать авторизацию DonationAlerts.');
+      }
+    }
+
+    if (pathname === '/api/donations/donationalerts/callback' && method === 'GET') {
+      try {
+        await donationProviders.completeDonationAlertsOAuth({
+          code: url.searchParams.get('code') || '',
+          state: url.searchParams.get('state') || '',
+          error: url.searchParams.get('error') || '',
+        });
+        return sendHtml(res, 200, '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DonationAlerts подключён</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>DonationAlerts подключён</h1><p>Вернитесь в OBS Dock. Это окно можно закрыть.</p></body></html>');
+      } catch (error) {
+        const status = error instanceof HttpError ? error.status : 400;
+        const message = error && error.message === 'Авторизация отменена в DonationAlerts.'
+          ? 'Авторизация отменена. Вернитесь в Dock и попробуйте снова.'
+          : 'Не удалось завершить авторизацию. Проверьте статус сервиса в OBS Dock и запустите подключение заново.';
+        return sendHtml(res, status, `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Подключение DonationAlerts</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>Подключение не завершено</h1><p>${message}</p><p>Вернитесь в OBS Dock.</p></body></html>`);
+      }
+    }
+
+    if (pathname === '/api/donations/donationalerts/disconnect' && method === 'POST') {
+      donationProviders.disconnect('donationalerts');
+      return sendJson(res, 200, donationProviders.getStatus());
+    }
+
+    if (pathname === '/api/donations/donatepay/connect' && method === 'POST') {
+      const body = await readJson(req);
+      try {
+        const status = await donationProviders.connectDonatePay(body.apiToken);
+        return sendJson(res, 200, { status });
+      } catch (error) {
+        throw new HttpError(400, error.message || 'Не удалось подключиться к DonatePay.');
+      }
+    }
+
+    if (pathname === '/api/donations/donatepay/disconnect' && method === 'POST') {
+      donationProviders.disconnect('donatepay');
+      return sendJson(res, 200, donationProviders.getStatus());
     }
 
     if (pathname === '/api/obs/status' && method === 'GET') {
@@ -295,6 +419,8 @@ function createObsControlServer(options = {}) {
         inputName: source.inputName,
         inputKind: source.inputKind,
         url: source.inputSettings.url,
+        width: Number(source.inputSettings.width) || 0,
+        height: Number(source.inputSettings.height) || 0,
       });
     }
 
@@ -305,14 +431,28 @@ function createObsControlServer(options = {}) {
       const overlayUrlValue = String(body.url || '').trim();
       if (!inputName || inputName.length > 128) throw new HttpError(400, 'Укажите Browser Source.');
       if (!isOverlayUrl(overlayUrlValue)) throw new HttpError(400, 'Можно менять только ссылку overlay.html.');
+      const inputSettings = { url: overlayUrlValue };
+      const hasWidth = body.width !== undefined && body.width !== null;
+      const hasHeight = body.height !== undefined && body.height !== null;
+      if (hasWidth !== hasHeight) throw new HttpError(400, 'Укажите ширину и высоту Browser Source.');
+      if (hasWidth) {
+        const width = Number(body.width);
+        const height = Number(body.height);
+        if (!Number.isInteger(width) || width < 320 || width > 7680 || !Number.isInteger(height) || height < 180 || height > 4320) {
+          throw new HttpError(400, 'Размер Browser Source должен быть в диапазоне 320–7680 × 180–4320 px.');
+        }
+        inputSettings.width = width;
+        inputSettings.height = height;
+      }
       await readOverlaySource(client, inputName);
-      await client.request('SetInputSettings', {
-        inputName,
-        inputSettings: { url: overlayUrlValue },
-        overlay: true,
-      });
+      await client.request('SetInputSettings', { inputName, inputSettings, overlay: true });
       rememberOverlayUrl(overlayUrlValue);
-      return sendJson(res, 200, { ok: true, url: overlayUrlValue });
+      return sendJson(res, 200, {
+        ok: true,
+        url: overlayUrlValue,
+        width: inputSettings.width,
+        height: inputSettings.height,
+      });
     }
 
     if (pathname === '/api/control/status' && method === 'POST') {
@@ -322,7 +462,42 @@ function createObsControlServer(options = {}) {
       authorizeControlRequest(req, res, controlId);
       if (!CONTROL_STATES.has(state)) throw new HttpError(400, 'Некорректный статус Browser Source.');
       const retryMs = Math.max(0, Math.min(120000, Math.round(Number(body.retryMs) || 0)));
-      overlayStatuses.set(controlId, { state, retryMs, updatedAt: Date.now() });
+      const status = { state, retryMs, updatedAt: Date.now() };
+      if (body.fundraiser !== undefined) {
+        if (!body.fundraiser || typeof body.fundraiser !== 'object' || Array.isArray(body.fundraiser)) {
+          throw new HttpError(400, 'Некорректный статус сбора.');
+        }
+        const rawCurrent = body.fundraiser.current;
+        const rawTarget = body.fundraiser.target;
+        const current = Number(rawCurrent);
+        const target = Number(rawTarget);
+        if (rawCurrent === null || rawCurrent === undefined || rawCurrent === '' || rawTarget === null || rawTarget === undefined || rawTarget === ''
+          || !Number.isFinite(current) || current < 0 || current > 1000000000 || !Number.isFinite(target) || target < 1 || target > 1000000000) {
+          throw new HttpError(400, 'Некорректные суммы сбора.');
+        }
+        const fundraiser = { current, target };
+        if (body.fundraiser.seed !== undefined) {
+          const rawSeed = body.fundraiser.seed;
+          const seed = Number(rawSeed);
+          if (rawSeed === null || rawSeed === '' || !Number.isFinite(seed) || seed < 0 || seed > 1000000000) {
+            throw new HttpError(400, 'Некорректная стартовая сумма сбора.');
+          }
+          fundraiser.seed = seed;
+        }
+        if (body.fundraiser.currency !== undefined) {
+          if (typeof body.fundraiser.currency !== 'string' || !body.fundraiser.currency.trim() || body.fundraiser.currency.length > 8) {
+            throw new HttpError(400, 'Некорректная валюта сбора.');
+          }
+          fundraiser.currency = body.fundraiser.currency;
+        }
+        if (body.fundraiser.auto !== undefined) {
+          if (typeof body.fundraiser.auto !== 'boolean') throw new HttpError(400, 'Некорректный параметр автоучёта сбора.');
+          fundraiser.auto = body.fundraiser.auto;
+        }
+        status.fundraiser = fundraiser;
+      }
+      overlayStatuses.set(controlId, status);
+      if (state === 'stopped') overlayDonationEvents.delete(controlId);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -338,10 +513,21 @@ function createObsControlServer(options = {}) {
       const command = body.command || {};
       authorizeControlRequest(req, res, controlId);
       const validTest = command.type === 'test' && EVENT_KINDS.has(String(command.kind || ''));
-      const validAction = ['reconnect', 'clear'].includes(command.type);
-      if (!validTest && !validAction) throw new HttpError(400, 'Неизвестная команда для оверлея.');
+      const validAction = ['reconnect', 'clear', 'testSound'].includes(command.type);
+      const validFundraiser = ['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type);
+      if (!validTest && !validAction && !validFundraiser) throw new HttpError(400, 'Неизвестная команда для оверлея.');
+      const queued = { type: command.type, kind: validTest ? command.kind : '', id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` };
+      if (validFundraiser && command.type !== 'fundraiser-reset') {
+        const rawAmount = command.amount;
+        const amount = Number(rawAmount);
+        const min = command.type === 'fundraiser-set' ? 0 : -1000000000;
+        if (rawAmount === null || rawAmount === undefined || rawAmount === '' || !Number.isFinite(amount) || amount < min || amount > 1000000000) {
+          throw new HttpError(400, 'Укажите корректную сумму для сбора.');
+        }
+        queued.amount = amount;
+      }
       const queue = overlayCommands.get(controlId) || [];
-      queue.push({ type: command.type, kind: validTest ? command.kind : '', id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` });
+      queue.push(queued);
       while (queue.length > 20) queue.shift();
       overlayCommands.set(controlId, queue);
       return sendJson(res, 202, { ok: true });
@@ -353,6 +539,16 @@ function createObsControlServer(options = {}) {
       const commands = overlayCommands.get(controlId) || [];
       overlayCommands.set(controlId, []);
       return sendJson(res, 200, { commands });
+    }
+
+    if (pathname === '/api/control/poll' && method === 'GET') {
+      const controlId = url.searchParams.get('controlId') || '';
+      authorizeControlRequest(req, res, controlId);
+      const commands = overlayCommands.get(controlId) || [];
+      const events = overlayDonationEvents.get(controlId) || [];
+      overlayCommands.set(controlId, []);
+      overlayDonationEvents.set(controlId, []);
+      return sendJson(res, 200, { commands, events });
     }
 
     throw new HttpError(404, 'API-маршрут не найден.');
@@ -395,12 +591,15 @@ function createObsControlServer(options = {}) {
   server.on('close', () => {
     if (obsClient) obsClient.close();
     obsClient = null;
+    if (donationProviders && typeof donationProviders.close === 'function') donationProviders.close();
     overlayStatuses.clear();
     overlayCommands.clear();
+    overlayDonationEvents.clear();
+    providerDonationIds.clear();
     controlOrigins.clear();
   });
 
-  return { server };
+  return { server, donationProviders, publishProviderDonation };
 }
 
 if (require.main === module) {

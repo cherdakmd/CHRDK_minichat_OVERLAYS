@@ -68,6 +68,176 @@ body {
   pointer-events: none;
 }
 
+.alert-stack[data-position="top"] { justify-content: flex-start; padding-top: 7vh; padding-bottom: 0; }
+.alert-stack[data-position="center"] { justify-content: center; padding-top: 0; padding-bottom: 0; }
+.alert-stack[data-position="bottom"] { justify-content: flex-end; padding-top: 0; padding-bottom: 7vh; }
+.alert-stack[data-align="left"] { align-items: flex-start; }
+.alert-stack[data-align="center"] { align-items: center; }
+.alert-stack[data-align="right"] { align-items: flex-end; }
+.alert-stack[hidden], .fundraiser-widget[hidden] { display: none !important; }
+
+.fundraiser-widget {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 28px 7vh;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.fundraiser-widget[data-position="top"] { justify-content: flex-start; padding-top: 7vh; padding-bottom: 0; }
+.fundraiser-widget[data-position="center"] { justify-content: center; padding-top: 0; padding-bottom: 0; }
+.fundraiser-widget[data-position="bottom"] { justify-content: flex-end; padding-top: 0; padding-bottom: 7vh; }
+.fundraiser-widget[data-align="left"] { align-items: flex-start; }
+.fundraiser-widget[data-align="center"] { align-items: center; }
+.fundraiser-widget[data-align="right"] { align-items: flex-end; }
+
+.fundraiser-card {
+  --event-accent: var(--theme-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  width: min(var(--goal-width, 740px), 88vw);
+  padding: 22px 26px 18px;
+  overflow: hidden;
+  border: var(--goal-card-border, var(--alert-border, 1px solid rgba(255, 255, 255, 0.2)));
+  border-radius: var(--goal-card-radius, var(--alert-radius, var(--theme-radius, 14px)));
+  background: var(--goal-panel-background, var(--alert-background, linear-gradient(125deg, rgba(255, 255, 255, 0.07), transparent 52%), var(--theme-background)));
+  color: var(--goal-text-color, var(--alert-text, var(--theme-text)));
+  font-family: var(--goal-title-font, var(--theme-font));
+  box-shadow: var(--goal-card-shadow, var(--alert-shadow, 0 20px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1)));
+  box-sizing: border-box;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: scale(var(--alert-scale, 1));
+  transform-origin: center center;
+}
+.fundraiser-card::before,
+.fundraiser-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fundraiser-card::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.045), transparent 62%);
+  opacity: 0.82;
+}
+.fundraiser-card > * { position: relative; z-index: 1; }
+.fundraiser-card[data-layout="vertical"] {
+  padding: 24px 22px 20px;
+  text-align: center;
+}
+.fundraiser-card[data-layout="vertical"] .fundraiser-card__topline { justify-content: center; }
+.fundraiser-card[data-layout="vertical"] .fundraiser-card__totals { justify-content: center; text-align: center; }
+body[data-theme] .fundraiser-card[data-design="custom"]::before,
+body[data-theme] .fundraiser-card[data-design="custom"]::after { inset: 0; width: auto; height: auto; border: 0; border-radius: inherit; background: none; box-shadow: none; opacity: 0; transform: none; clip-path: none; }
+.fundraiser-card[data-design="custom"][data-panel="0"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.fundraiser-card__topline { order: -1; }
+.fundraiser-card__topline, .fundraiser-card__totals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.fundraiser-card__eyebrow, .fundraiser-card__percent {
+  color: var(--alert-accent-color, var(--theme-accent));
+  font: 800 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.fundraiser-card__percent { font-size: 12px; }
+.fundraiser-card__title {
+  order: 0;
+  margin: 12px 0 16px;
+  color: var(--goal-title-color, var(--alert-name-color, #fff));
+  font-family: var(--goal-title-font, var(--theme-font));
+  font-size: var(--goal-title-size, clamp(20px, 2.6vw, 36px));
+  font-weight: var(--goal-title-weight, 800);
+  line-height: 1.15;
+  text-align: var(--goal-title-align, center);
+  overflow-wrap: anywhere;
+  text-shadow: var(--alert-title-shadow, 0 2px 18px rgba(0, 0, 0, 0.45));
+}
+.fundraiser-card[data-title-position="bottom"] .fundraiser-card__title { order: 3; margin: 16px 0 0; }
+.fundraiser-card[data-title-position="hidden"] .fundraiser-card__title { display: none; }
+.fundraiser-card__track {
+  position: relative;
+  order: 1;
+  height: var(--goal-indicator-height, 14px);
+  overflow: hidden;
+  border: var(--goal-track-border, 1px solid var(--alert-divider-color, rgba(255, 255, 255, 0.18)));
+  border-radius: var(--goal-indicator-radius, var(--alert-pill-radius, 999px));
+  background: var(--goal-track-background, var(--alert-track-background, rgba(0, 0, 0, 0.38)));
+  box-shadow: var(--goal-track-shadow, var(--alert-track-shadow, inset 0 2px 4px rgba(0, 0, 0, 0.25)));
+}
+.fundraiser-card__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--goal-progress-fill, var(--alert-progress-fill, linear-gradient(90deg, var(--alert-accent-color, var(--theme-accent)), #fff)));
+  box-shadow: var(--alert-progress-shadow, 0 0 20px rgba(255, 255, 255, 0.28));
+  transition: width 520ms cubic-bezier(0.2, 0.78, 0.2, 1);
+}
+.fundraiser-card__track-label {
+  position: absolute;
+  inset: 0 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--goal-value-color, #fff);
+  font-family: var(--goal-value-font, var(--theme-font));
+  font-size: var(--goal-value-size, 12px);
+  font-weight: var(--goal-value-weight, 800);
+  line-height: 1;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+}
+.fundraiser-card[data-progress-position="inside"] .fundraiser-card__track-label { visibility: visible; }
+.fundraiser-card[data-progress-position="below"] .fundraiser-card__track-label { visibility: hidden; }
+.fundraiser-card__totals {
+  order: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 11px;
+  color: var(--goal-value-color, var(--alert-name-color, #fff));
+  font-family: var(--goal-value-font, var(--theme-font));
+  font-size: var(--goal-value-size, clamp(17px, 1.9vw, 25px));
+  font-weight: var(--goal-value-weight, 850);
+}
+.fundraiser-card__totals[hidden] { display: none; }
+.fundraiser-card[data-progress-position="inside"] .fundraiser-card__totals { display: none; }
+.fundraiser-card__countdown {
+  order: 4;
+  margin: 9px 0 0;
+  color: var(--goal-value-color, var(--alert-muted-color, rgba(241, 245, 255, 0.65)));
+  font-family: var(--goal-value-font, var(--theme-font));
+  font-size: calc(var(--goal-value-size, 16px) * 0.68);
+  font-weight: 600;
+  text-align: center;
+}
+.fundraiser-card__countdown[hidden] { display: none; }
+.fundraiser-card__note[hidden] { display: none; }
+.fundraiser-card__note { order: 5; }
+.fundraiser-card__note {
+  margin: 11px 0 0;
+  color: var(--alert-muted-color, rgba(241, 245, 255, 0.58));
+  font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
 .live_event.alert-card {
   position: relative;
   display: block;
@@ -76,34 +246,44 @@ body {
   margin: 0;
   padding: 22px 24px 17px;
   overflow: hidden;
-  border: max(1px, var(--theme-border-width, 1px)) solid rgba(255, 255, 255, 0.18);
-  border-radius: var(--theme-radius, 14px);
-  background: var(--theme-background);
-  color: var(--theme-text);
+  border: var(--alert-border, max(1px, var(--theme-border-width, 1px)) solid rgba(255, 255, 255, 0.18));
+  border-radius: var(--alert-radius, var(--theme-radius, 14px));
+  background: var(--alert-background, var(--theme-background));
+  color: var(--alert-text, var(--theme-text));
   font-family: var(--theme-font);
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.35;
   text-align: left;
-  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--alert-shadow, 0 22px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08));
   box-sizing: border-box;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0) scale(var(--alert-scale, 1));
   transition: opacity 420ms ease, transform 460ms cubic-bezier(0.2, 0.78, 0.2, 1);
   isolation: isolate;
   overflow-wrap: anywhere;
 }
 
+.alert-card::before,
+.alert-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .alert-card.is-entering {
   opacity: 0;
-  transform: translateY(26px) scale(0.96);
+  transform: translateY(26px) scale(var(--alert-enter-scale, 0.96));
 }
 
 .alert-card.is-exiting {
   opacity: 0;
-  transform: translateY(-10px) scale(0.98);
+  transform: translateY(-10px) scale(var(--alert-exit-scale, 0.98));
 }
 
 .alert-card__ornament {
@@ -141,7 +321,7 @@ body {
 }
 
 .alert-card__brand {
-  color: rgba(238, 244, 255, 0.55);
+  color: var(--alert-muted-color, rgba(238, 244, 255, 0.55));
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 9px;
   font-weight: 700;
@@ -156,8 +336,8 @@ body {
   padding: 5px 9px;
   overflow: hidden;
   border: 1px solid var(--event-accent, var(--theme-accent));
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.18);
+  border-radius: var(--alert-pill-radius, 999px);
+  background: var(--alert-label-background, rgba(0, 0, 0, 0.18));
   color: var(--event-accent, var(--theme-accent));
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 9px;
@@ -198,7 +378,7 @@ body {
 
 .alert-card__name {
   margin: 0;
-  color: #fff;
+  color: var(--alert-name-color, #fff);
   font-family: var(--theme-font);
   font-size: clamp(22px, 2.15vw, 34px);
   font-weight: 800;
@@ -210,7 +390,7 @@ body {
 .alert-card__message {
   max-width: 46em;
   margin: 8px 0 0;
-  color: rgba(241, 245, 255, 0.82);
+  color: var(--alert-message-color, rgba(241, 245, 255, 0.82));
   font-family: Arial, sans-serif;
   font-size: clamp(13px, 1.12vw, 17px);
   font-weight: 500;
@@ -219,7 +399,7 @@ body {
 
 .alert-card__detail {
   margin: 6px 0 0;
-  color: rgba(241, 245, 255, 0.54);
+  color: var(--alert-muted-color, rgba(241, 245, 255, 0.54));
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -237,7 +417,7 @@ body {
 }
 
 .alert-card__amount-label {
-  color: rgba(238, 244, 255, 0.52);
+  color: var(--alert-muted-color, rgba(238, 244, 255, 0.52));
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 8px;
   font-weight: 700;
@@ -259,8 +439,8 @@ body {
   min-height: 13px;
   margin-top: 16px;
   padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(241, 245, 255, 0.43);
+  border-top: 1px solid var(--alert-divider-color, rgba(255, 255, 255, 0.09));
+  color: var(--alert-muted-color, rgba(241, 245, 255, 0.43));
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 8px;
   font-weight: 700;
@@ -280,21 +460,23 @@ body {
 
 /* The upstream live-event CSS supplies each theme's own font and details;
    these event-specific frames retain that palette while making the alert legible. */
-body[data-theme="Neon"] .live_event.alert-card {
-  border: 1px solid rgba(0, 240, 255, 0.42);
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.08), transparent 42%), var(--theme-background);
-  box-shadow: 0 0 30px rgba(0, 240, 255, 0.15), 0 0 56px rgba(255, 62, 240, 0.12), inset 0 0 28px rgba(255, 62, 240, 0.07);
+body[data-theme="Neon"] .live_event.alert-card,
+body[data-theme="Neon"] .fundraiser-card {
+  border: var(--goal-card-border, 1px solid rgba(0, 240, 255, 0.42));
+  background: var(--goal-panel-background, linear-gradient(135deg, rgba(0, 240, 255, 0.08), transparent 42%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, 0 0 30px rgba(0, 240, 255, 0.15), 0 0 56px rgba(255, 62, 240, 0.12), inset 0 0 28px rgba(255, 62, 240, 0.07));
 }
 
 body[data-theme="Neon"] .alert-card__ornament {
   border-color: rgba(0, 240, 255, 0.2);
 }
 
-body[data-theme="CRT"] .live_event.alert-card {
-  border: 1px dashed var(--event-accent);
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(255, 204, 0, 0.08), transparent 34%), var(--theme-background);
-  box-shadow: 0 0 24px rgba(255, 204, 0, 0.13), inset 0 0 0 1px rgba(255, 204, 0, 0.1);
+body[data-theme="CRT"] .live_event.alert-card,
+body[data-theme="CRT"] .fundraiser-card {
+  border: var(--goal-card-border, 1px dashed var(--event-accent));
+  border-radius: var(--goal-card-radius, 2px);
+  background: var(--goal-panel-background, linear-gradient(180deg, rgba(255, 204, 0, 0.08), transparent 34%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, 0 0 24px rgba(255, 204, 0, 0.13), inset 0 0 0 1px rgba(255, 204, 0, 0.1));
 }
 
 body[data-theme="CRT"] .alert-card__ornament {
@@ -302,11 +484,12 @@ body[data-theme="CRT"] .alert-card__ornament {
   border-style: dashed;
 }
 
-body[data-theme="Space"] .live_event.alert-card {
-  border: 1px dashed var(--event-accent);
-  border-radius: 3px;
-  background: linear-gradient(115deg, rgba(102, 224, 255, 0.11), transparent 55%), var(--theme-background);
-  box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.08), 0 0 28px rgba(0, 128, 255, 0.13);
+body[data-theme="Space"] .live_event.alert-card,
+body[data-theme="Space"] .fundraiser-card {
+  border: var(--goal-card-border, 1px dashed var(--event-accent));
+  border-radius: var(--goal-card-radius, 3px);
+  background: var(--goal-panel-background, linear-gradient(115deg, rgba(102, 224, 255, 0.11), transparent 55%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, inset 0 0 28px rgba(102, 224, 255, 0.08), 0 0 28px rgba(0, 128, 255, 0.13));
 }
 
 body[data-theme="Space"] .alert-card__brand::before {
@@ -314,12 +497,13 @@ body[data-theme="Space"] .alert-card__brand::before {
   color: #86f2ff;
 }
 
-body[data-theme="Cyberpunk"] .live_event.alert-card {
-  border: 0;
-  border-radius: 2px;
-  background: linear-gradient(105deg, rgba(252, 238, 10, 0.08), transparent 28%), linear-gradient(135deg, rgba(255, 42, 106, 0.14), transparent 60%), var(--theme-background);
-  box-shadow: inset 4px 0 0 var(--event-accent), inset 0 0 0 1px rgba(255, 42, 106, 0.45), 0 14px 34px rgba(0, 0, 0, 0.4);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+body[data-theme="Cyberpunk"] .live_event.alert-card,
+body[data-theme="Cyberpunk"] .fundraiser-card {
+  border: var(--goal-card-border, 0);
+  border-radius: var(--goal-card-radius, 2px);
+  background: var(--goal-panel-background, linear-gradient(105deg, rgba(252, 238, 10, 0.08), transparent 28%), linear-gradient(135deg, rgba(255, 42, 106, 0.14), transparent 60%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, inset 4px 0 0 var(--event-accent), inset 0 0 0 1px rgba(255, 42, 106, 0.45), 0 14px 34px rgba(0, 0, 0, 0.4));
+  clip-path: var(--goal-card-clip, polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)));
 }
 
 body[data-theme="Cyberpunk"] .alert-card__ornament {
@@ -329,11 +513,12 @@ body[data-theme="Cyberpunk"] .alert-card__ornament {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
 
-body[data-theme="Arcade"] .live_event.alert-card {
-  border: 3px solid #f4f5ff;
-  border-radius: 0;
-  background: linear-gradient(135deg, rgba(255, 215, 0, 0.11), transparent 44%), var(--theme-background);
-  box-shadow: 0 0 0 4px #05070d, 7px 7px 0 4px rgba(0, 0, 0, 0.46);
+body[data-theme="Arcade"] .live_event.alert-card,
+body[data-theme="Arcade"] .fundraiser-card {
+  border: var(--goal-card-border, 3px solid #f4f5ff);
+  border-radius: var(--goal-card-radius, 0);
+  background: var(--goal-panel-background, linear-gradient(135deg, rgba(255, 215, 0, 0.11), transparent 44%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, 0 0 0 4px #05070d, 7px 7px 0 4px rgba(0, 0, 0, 0.46));
   image-rendering: pixelated;
 }
 
@@ -348,11 +533,12 @@ body[data-theme="Arcade"] .alert-card__amount-value {
   text-shadow: 2px 0 #080418, -2px 0 #080418, 0 2px #080418, 0 -2px #080418, 3px 3px rgba(0, 0, 0, 0.6);
 }
 
-body[data-theme="Matrix"] .live_event.alert-card {
-  border: 1px dashed var(--event-accent);
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgba(0, 255, 65, 0.07), transparent 42%), var(--theme-background);
-  box-shadow: inset 0 0 24px rgba(0, 255, 65, 0.09), 0 0 22px rgba(0, 255, 65, 0.12);
+body[data-theme="Matrix"] .live_event.alert-card,
+body[data-theme="Matrix"] .fundraiser-card {
+  border: var(--goal-card-border, 1px dashed var(--event-accent));
+  border-radius: var(--goal-card-radius, 3px);
+  background: var(--goal-panel-background, linear-gradient(90deg, rgba(0, 255, 65, 0.07), transparent 42%), var(--theme-background));
+  box-shadow: var(--goal-card-shadow, inset 0 0 24px rgba(0, 255, 65, 0.09), 0 0 22px rgba(0, 255, 65, 0.12));
 }
 
 body[data-theme="Matrix"] .alert-card__name,
@@ -360,6 +546,916 @@ body[data-theme="Matrix"] .alert-card__amount-value {
   color: #dbffe4;
   text-shadow: 0 0 14px rgba(0, 255, 65, 0.48);
 }
+
+/* Aurora — soft northern-light glass with a luminous edge. */
+body[data-theme="Aurora"] .live_event.alert-card,
+body[data-theme="Aurora"] .fundraiser-card {
+  --alert-border: 1px solid rgba(124, 255, 203, 0.58);
+  --alert-radius: 22px;
+  --alert-background: radial-gradient(ellipse at 88% 0%, rgba(124, 255, 203, 0.18), transparent 42%), linear-gradient(120deg, rgba(39, 115, 151, 0.22), transparent 62%), var(--theme-background);
+  --alert-shadow: 0 18px 54px rgba(0, 0, 0, 0.32), 0 0 30px rgba(124, 255, 203, 0.12), inset 0 1px 0 rgba(234, 255, 248, 0.18);
+  --alert-name-color: #f1fff9;
+  --alert-message-color: rgba(234, 246, 255, 0.91);
+  --alert-muted-color: rgba(199, 239, 230, 0.62);
+  --alert-divider-color: rgba(124, 255, 203, 0.2);
+}
+body[data-theme="Aurora"] .alert-card::before,
+body[data-theme="Aurora"] .fundraiser-card::before {
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #7cffcb 28%, #66e0ff 68%, transparent);
+  opacity: 0.9;
+}
+body[data-theme="Aurora"] .alert-card__ornament { border-color: rgba(124, 255, 203, 0.2); }
+
+/* Autumn — warm amber, burnt orange and a soft harvest stripe. */
+body[data-theme="Autumn"] .live_event.alert-card,
+body[data-theme="Autumn"] .fundraiser-card {
+  --alert-border: 1px solid rgba(255, 179, 71, 0.56);
+  --alert-radius: 12px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 179, 71, 0.18), transparent 38%), linear-gradient(135deg, rgba(115, 58, 24, 0.24), transparent 65%), var(--theme-background);
+  --alert-shadow: 0 16px 44px rgba(25, 12, 4, 0.42), inset 0 1px 0 rgba(255, 225, 185, 0.12);
+  --alert-name-color: #fff0dc;
+  --alert-message-color: rgba(255, 241, 220, 0.9);
+  --alert-muted-color: rgba(255, 211, 163, 0.62);
+  --alert-divider-color: rgba(255, 179, 71, 0.22);
+}
+body[data-theme="Autumn"] .alert-card::before,
+body[data-theme="Autumn"] .fundraiser-card::before {
+  inset: 0 0 auto;
+  height: 4px;
+  background: repeating-linear-gradient(110deg, #ffb347 0 13px, #d96d35 13px 25px, #8b4a24 25px 31px);
+  opacity: 0.84;
+}
+
+/* Blueprint — measured grid, technical inset frame and drafting crosshair. */
+body[data-theme="Blueprint"] .live_event.alert-card,
+body[data-theme="Blueprint"] .fundraiser-card {
+  --alert-border: 1px solid rgba(200, 225, 255, 0.8);
+  --alert-radius: 2px;
+  --alert-background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 22px), linear-gradient(135deg, rgba(3, 34, 88, 0.2), transparent 70%), var(--theme-background);
+  --alert-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.04), 0 12px 36px rgba(0, 13, 45, 0.4);
+  --alert-name-color: #ffffff;
+  --alert-message-color: rgba(239, 247, 255, 0.9);
+  --alert-muted-color: rgba(218, 235, 255, 0.66);
+  --alert-divider-color: rgba(255, 255, 255, 0.24);
+  --alert-label-background: rgba(8, 45, 105, 0.78);
+  --alert-pill-radius: 2px;
+}
+body[data-theme="Blueprint"] .alert-card::before,
+body[data-theme="Blueprint"] .fundraiser-card::before { inset: 8px; border: 1px solid rgba(255, 255, 255, 0.27); border-radius: 0; }
+body[data-theme="Blueprint"] .alert-card::after,
+body[data-theme="Blueprint"] .fundraiser-card::after {
+  inset: auto 14px 13px auto;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(90deg, transparent 46%, #ffd54f 47% 53%, transparent 54%), linear-gradient(0deg, transparent 46%, #ffd54f 47% 53%, transparent 54%);
+  opacity: 0.76;
+}
+
+/* Casino — dark felt, restrained gold trim and a double-lined frame. */
+body[data-theme="Casino"] .live_event.alert-card,
+body[data-theme="Casino"] .fundraiser-card {
+  --alert-border: 3px double #d4af37;
+  --alert-radius: 10px;
+  --alert-background: radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.14), transparent 52%), linear-gradient(135deg, rgba(4, 49, 29, 0.44), transparent 68%), var(--theme-background);
+  --alert-shadow: 0 16px 42px rgba(0, 0, 0, 0.42), inset 0 0 26px rgba(212, 175, 55, 0.06);
+  --alert-text: #f5f1e3;
+  --alert-name-color: #fff5cf;
+  --alert-message-color: rgba(245, 241, 227, 0.9);
+  --alert-muted-color: rgba(236, 220, 170, 0.64);
+  --alert-divider-color: rgba(212, 175, 55, 0.32);
+  --alert-label-background: rgba(8, 49, 30, 0.9);
+}
+body[data-theme="Casino"] .alert-card::before,
+body[data-theme="Casino"] .fundraiser-card::before { inset: 7px; border: 1px solid rgba(212, 175, 55, 0.34); border-radius: 5px; }
+body[data-theme="Casino"] .alert-card::after,
+body[data-theme="Casino"] .fundraiser-card::after {
+  inset: auto 18px 12px auto;
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.7);
+  transform: rotate(45deg);
+}
+body[data-theme="Casino"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Comic — white speech panel, inked outline and halftone burst. */
+body[data-theme="Comic"] .live_event.alert-card,
+body[data-theme="Comic"] .fundraiser-card {
+  --alert-border: 3px solid #111111;
+  --alert-radius: 16px;
+  --alert-background: linear-gradient(135deg, #ffffff, #fffdf7);
+  --alert-shadow: 7px 7px 0 rgba(17, 17, 17, 0.78);
+  --alert-text: #111111;
+  --alert-name-color: #111111;
+  --alert-message-color: rgba(17, 17, 17, 0.88);
+  --alert-muted-color: rgba(17, 17, 17, 0.58);
+  --alert-divider-color: rgba(17, 17, 17, 0.24);
+  --alert-label-background: rgba(255, 255, 255, 0.94);
+}
+body[data-theme="Comic"] .alert-card::before,
+body[data-theme="Comic"] .fundraiser-card::before {
+  inset: 0 0 auto auto;
+  width: 34%;
+  height: 58%;
+  background: radial-gradient(rgba(230, 57, 70, 0.3) 1px, transparent 1.5px) 0 0 / 8px 8px;
+  opacity: 0.52;
+}
+body[data-theme="Comic"] .alert-card::after,
+body[data-theme="Comic"] .fundraiser-card::after {
+  inset: 0 0 auto auto;
+  width: 112px;
+  height: 112px;
+  background: repeating-conic-gradient(from 8deg, rgba(230, 57, 70, 0.1) 0deg 5deg, transparent 5deg 12deg);
+  opacity: 0.54;
+}
+body[data-theme="Comic"] .alert-card__message { font-family: var(--theme-font); font-weight: 700; }
+
+/* DOS — clean monochrome terminal with a dashed CRT-safe frame. */
+body[data-theme="Dos"] .live_event.alert-card,
+body[data-theme="Dos"] .fundraiser-card {
+  --alert-border: 1px solid rgba(242, 242, 242, 0.66);
+  --alert-radius: 0;
+  --alert-background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 52%), #050505;
+  --alert-shadow: 0 14px 38px rgba(0, 0, 0, 0.56), inset 0 0 24px rgba(255, 255, 255, 0.035);
+  --alert-text: #f2f2f2;
+  --alert-name-color: #f2f2f2;
+  --alert-message-color: rgba(242, 242, 242, 0.88);
+  --alert-muted-color: rgba(210, 210, 210, 0.62);
+  --alert-divider-color: rgba(242, 242, 242, 0.28);
+  --alert-label-background: rgba(255, 255, 255, 0.06);
+  --alert-pill-radius: 0;
+}
+body[data-theme="Dos"] .alert-card::before,
+body[data-theme="Dos"] .fundraiser-card::before { inset: 8px; border: 1px dashed rgba(242, 242, 242, 0.28); border-radius: 0; }
+body[data-theme="Dos"] .alert-card::after,
+body[data-theme="Dos"] .fundraiser-card::after {
+  inset: auto 15px 13px auto;
+  width: 8px;
+  height: 11px;
+  background: #f2f2f2;
+  opacity: 0.58;
+}
+
+/* Egypt — sandstone, lapis details and a simple carved inner rule. */
+body[data-theme="Egypt"] .live_event.alert-card,
+body[data-theme="Egypt"] .fundraiser-card {
+  --alert-border: 3px double #c99a2e;
+  --alert-radius: 2px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(201, 154, 46, 0.2), transparent 42%), linear-gradient(135deg, rgba(255, 248, 221, 0.5), rgba(218, 191, 132, 0.16)), var(--theme-background);
+  --alert-shadow: 0 14px 36px rgba(70, 48, 13, 0.24), inset 0 0 24px rgba(201, 154, 46, 0.12);
+  --alert-text: #3a2a12;
+  --alert-name-color: #30210f;
+  --alert-message-color: rgba(58, 42, 18, 0.88);
+  --alert-muted-color: rgba(58, 42, 18, 0.64);
+  --alert-divider-color: rgba(30, 58, 138, 0.24);
+  --alert-label-background: rgba(255, 248, 225, 0.78);
+}
+body[data-theme="Egypt"] .alert-card::before,
+body[data-theme="Egypt"] .fundraiser-card::before { inset: 8px; border: 1px solid rgba(30, 58, 138, 0.22); border-radius: 0; }
+body[data-theme="Egypt"] .alert-card::after,
+body[data-theme="Egypt"] .fundraiser-card::after {
+  inset: auto 18px 13px auto;
+  width: 42px;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, #c99a2e 0 3px, transparent 3px 7px);
+  opacity: 0.58;
+}
+body[data-theme="Egypt"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Fantasy — aged parchment, burgundy binding and a small sigil. */
+body[data-theme="Fantasy"] .live_event.alert-card,
+body[data-theme="Fantasy"] .fundraiser-card {
+  --alert-border: 2px solid #8b1e1e;
+  --alert-radius: 5px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(201, 154, 46, 0.18), transparent 44%), linear-gradient(135deg, rgba(255, 248, 220, 0.58), rgba(194, 151, 86, 0.12)), var(--theme-background);
+  --alert-shadow: 0 14px 38px rgba(59, 36, 16, 0.28), inset 0 0 0 3px rgba(139, 30, 30, 0.08);
+  --alert-text: #3b2410;
+  --alert-name-color: #5b1b16;
+  --alert-message-color: rgba(59, 36, 16, 0.9);
+  --alert-muted-color: rgba(91, 63, 37, 0.68);
+  --alert-divider-color: rgba(139, 30, 30, 0.24);
+  --alert-label-background: rgba(255, 246, 220, 0.8);
+}
+body[data-theme="Fantasy"] .alert-card::before,
+body[data-theme="Fantasy"] .fundraiser-card::before { inset: 8px; border: 1px solid rgba(139, 30, 30, 0.24); border-radius: 1px; }
+body[data-theme="Fantasy"] .alert-card::after,
+body[data-theme="Fantasy"] .fundraiser-card::after {
+  inset: auto 18px 13px auto;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(139, 30, 30, 0.38);
+  transform: rotate(45deg);
+}
+body[data-theme="Fantasy"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Game Boy — chunky four-tone greens and a crisp pixel inset. */
+body[data-theme="GameBoy"] .live_event.alert-card,
+body[data-theme="GameBoy"] .fundraiser-card {
+  --alert-border: 4px solid #0f380f;
+  --alert-radius: 0;
+  --alert-background: linear-gradient(180deg, rgba(155, 188, 15, 0.98), rgba(139, 172, 15, 0.98));
+  --alert-shadow: 0 0 0 2px #8bac0f, 7px 7px 0 rgba(15, 56, 15, 0.58);
+  --alert-text: #0f380f;
+  --alert-name-color: #0f380f;
+  --alert-message-color: rgba(15, 56, 15, 0.9);
+  --alert-muted-color: rgba(48, 98, 48, 0.78);
+  --alert-divider-color: rgba(15, 56, 15, 0.34);
+  --alert-label-background: rgba(155, 188, 15, 0.92);
+  --alert-pill-radius: 0;
+}
+body[data-theme="GameBoy"] .alert-card::before,
+body[data-theme="GameBoy"] .fundraiser-card::before { inset: 6px; border: 1px dashed rgba(15, 56, 15, 0.38); border-radius: 0; }
+body[data-theme="GameBoy"] .alert-card::after,
+body[data-theme="GameBoy"] .fundraiser-card::after {
+  inset: 10px 12px auto auto;
+  width: 28px;
+  height: 28px;
+  background: conic-gradient(#306230 25%, transparent 0 50%, #306230 0 75%, transparent 0) 0 0 / 12px 12px;
+  opacity: 0.34;
+}
+
+/* Halloween — plum shadows, pumpkin glow and a stitched border. */
+body[data-theme="Halloween"] .live_event.alert-card,
+body[data-theme="Halloween"] .fundraiser-card {
+  --alert-border: 1px dashed rgba(255, 122, 26, 0.8);
+  --alert-radius: 9px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 122, 26, 0.19), transparent 42%), linear-gradient(135deg, rgba(57, 17, 62, 0.46), transparent 64%), var(--theme-background);
+  --alert-shadow: 0 0 28px rgba(255, 122, 26, 0.13), 0 15px 44px rgba(0, 0, 0, 0.44), inset 0 0 22px rgba(183, 111, 255, 0.07);
+  --alert-name-color: #fff0d8;
+  --alert-message-color: rgba(243, 233, 255, 0.9);
+  --alert-muted-color: rgba(217, 190, 241, 0.62);
+  --alert-divider-color: rgba(255, 122, 26, 0.22);
+}
+body[data-theme="Halloween"] .alert-card::before,
+body[data-theme="Halloween"] .fundraiser-card::before {
+  inset: 0 0 auto auto;
+  width: 38%;
+  height: 100%;
+  background: repeating-radial-gradient(circle at 82% 20%, transparent 0 16px, rgba(183, 111, 255, 0.13) 17px 18px, transparent 19px 26px);
+}
+body[data-theme="Halloween"] .alert-card::after,
+body[data-theme="Halloween"] .fundraiser-card::after { inset: 8px; border: 1px dashed rgba(183, 111, 255, 0.24); border-radius: 4px; }
+
+/* Lo-fi — muted sunset colors and a quiet vinyl-groove accent. */
+body[data-theme="Lofi"] .live_event.alert-card,
+body[data-theme="Lofi"] .fundraiser-card {
+  --alert-border: 1px solid rgba(255, 179, 138, 0.44);
+  --alert-radius: 17px;
+  --alert-background: radial-gradient(circle at 88% 72%, rgba(255, 179, 138, 0.12), transparent 28%), linear-gradient(135deg, rgba(82, 56, 75, 0.56), transparent 70%), var(--theme-background);
+  --alert-shadow: 0 16px 44px rgba(14, 8, 16, 0.38), inset 0 1px 0 rgba(255, 230, 205, 0.1);
+  --alert-name-color: #fff0e2;
+  --alert-message-color: rgba(251, 239, 217, 0.88);
+  --alert-muted-color: rgba(230, 202, 190, 0.62);
+  --alert-divider-color: rgba(255, 179, 138, 0.2);
+}
+body[data-theme="Lofi"] .alert-card::before,
+body[data-theme="Lofi"] .fundraiser-card::before {
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ffb38a 24%, #d98eb1 74%, transparent);
+  opacity: 0.72;
+}
+body[data-theme="Lofi"] .alert-card::after,
+body[data-theme="Lofi"] .fundraiser-card::after {
+  inset: auto 18px 14px auto;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(255, 179, 138, 0.12);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 6px, rgba(255, 179, 138, 0.12) 7px 8px, transparent 9px 13px);
+}
+
+/* Manga — inked black-and-white panel with screentone and speed lines. */
+body[data-theme="Manga"] .live_event.alert-card,
+body[data-theme="Manga"] .fundraiser-card {
+  --alert-border: 3px solid #111111;
+  --alert-radius: 2px;
+  --alert-background: radial-gradient(rgba(17, 17, 17, 0.1) 0.7px, transparent 1.3px) 0 0 / 7px 7px, linear-gradient(135deg, #ffffff, #f8f8f8);
+  --alert-shadow: 6px 6px 0 rgba(17, 17, 17, 0.84);
+  --alert-text: #111111;
+  --alert-name-color: #111111;
+  --alert-message-color: rgba(17, 17, 17, 0.88);
+  --alert-muted-color: rgba(17, 17, 17, 0.58);
+  --alert-divider-color: rgba(17, 17, 17, 0.26);
+  --alert-label-background: rgba(255, 255, 255, 0.96);
+  --alert-pill-radius: 0;
+}
+body[data-theme="Manga"] .alert-card::before,
+body[data-theme="Manga"] .fundraiser-card::before {
+  inset: 0 0 auto auto;
+  width: 32%;
+  height: 55%;
+  background: repeating-conic-gradient(from 2deg at 100% 0%, rgba(17, 17, 17, 0.12) 0deg 3deg, transparent 3deg 9deg);
+  opacity: 0.6;
+}
+body[data-theme="Manga"] .alert-card::after,
+body[data-theme="Manga"] .fundraiser-card::after { inset: 8px; border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 0; }
+body[data-theme="Manga"] .alert-card__message { font-family: var(--theme-font); font-weight: 600; }
+
+/* Messenger — clean light chat surface with a familiar blue side rail. */
+body[data-theme="Messenger"] .live_event.alert-card,
+body[data-theme="Messenger"] .fundraiser-card {
+  --alert-border: 1px solid rgba(51, 144, 236, 0.3);
+  --alert-radius: 19px;
+  --alert-background: linear-gradient(135deg, rgba(232, 243, 255, 0.65), rgba(255, 255, 255, 0.98) 52%), #ffffff;
+  --alert-shadow: 0 15px 42px rgba(28, 89, 148, 0.18), inset 0 1px 0 #ffffff;
+  --alert-text: #182230;
+  --alert-name-color: #182230;
+  --alert-message-color: rgba(24, 34, 48, 0.86);
+  --alert-muted-color: rgba(37, 65, 95, 0.58);
+  --alert-divider-color: rgba(51, 144, 236, 0.2);
+  --alert-label-background: rgba(234, 245, 255, 0.94);
+}
+body[data-theme="Messenger"] .alert-card::before,
+body[data-theme="Messenger"] .fundraiser-card::before {
+  inset: 0 auto 0 0;
+  width: 5px;
+  border-radius: 18px 0 0 18px;
+  background: linear-gradient(180deg, #65b7ff, #3390ec 55%, #5b74e8);
+}
+body[data-theme="Messenger"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Metro — crisp white tile geometry and a saturated blue route marker. */
+body[data-theme="Metro"] .live_event.alert-card,
+body[data-theme="Metro"] .fundraiser-card {
+  --alert-border: 1px solid rgba(0, 120, 190, 0.26);
+  --alert-radius: 4px;
+  --alert-background: repeating-linear-gradient(0deg, rgba(0, 120, 190, 0.035) 0 1px, transparent 1px 24px), repeating-linear-gradient(90deg, rgba(0, 120, 190, 0.035) 0 1px, transparent 1px 24px), linear-gradient(135deg, #ffffff, #f5f9fc);
+  --alert-shadow: 0 12px 32px rgba(13, 48, 70, 0.14), inset 0 1px 0 #ffffff;
+  --alert-text: #1a1a1a;
+  --alert-name-color: #1a1a1a;
+  --alert-message-color: rgba(26, 26, 26, 0.85);
+  --alert-muted-color: rgba(26, 53, 71, 0.58);
+  --alert-divider-color: rgba(0, 120, 190, 0.22);
+  --alert-label-background: rgba(231, 244, 252, 0.94);
+}
+body[data-theme="Metro"] .alert-card::before,
+body[data-theme="Metro"] .fundraiser-card::before {
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: linear-gradient(180deg, #0078be 0 34%, #19a7d8 34% 67%, #005a91 67%);
+}
+body[data-theme="Metro"] .alert-card::after,
+body[data-theme="Metro"] .fundraiser-card::after {
+  inset: 0 0 auto auto;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(90deg, transparent 48%, rgba(0, 120, 190, 0.16) 49% 51%, transparent 52%), linear-gradient(0deg, transparent 48%, rgba(0, 120, 190, 0.16) 49% 51%, transparent 52%);
+}
+
+/* Minecraft — grass-block rim, dirt pixels and square-cut edges. */
+body[data-theme="Minecraft"] .live_event.alert-card,
+body[data-theme="Minecraft"] .fundraiser-card {
+  --alert-border: 2px solid #55ff55;
+  --alert-radius: 0;
+  --alert-background: linear-gradient(180deg, rgba(85, 255, 85, 0.09) 0 9px, transparent 9px), linear-gradient(135deg, rgba(24, 51, 24, 0.38), transparent 70%), var(--theme-background);
+  --alert-shadow: inset 0 0 0 2px rgba(37, 83, 36, 0.72), 0 9px 0 rgba(0, 0, 0, 0.3);
+  --alert-name-color: #ffffff;
+  --alert-message-color: rgba(243, 255, 243, 0.9);
+  --alert-muted-color: rgba(194, 228, 194, 0.68);
+  --alert-divider-color: rgba(85, 255, 85, 0.24);
+  --alert-label-background: rgba(0, 0, 0, 0.46);
+  --alert-pill-radius: 0;
+}
+body[data-theme="Minecraft"] .alert-card::before,
+body[data-theme="Minecraft"] .fundraiser-card::before {
+  inset: auto 0 0;
+  height: 11px;
+  border-top: 2px solid #55ff55;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #493322 0 14px, #382719 14px 28px);
+  opacity: 0.9;
+}
+body[data-theme="Minecraft"] .alert-card::after,
+body[data-theme="Minecraft"] .fundraiser-card::after {
+  inset: 10px 12px auto auto;
+  width: 26px;
+  height: 26px;
+  background: conic-gradient(#55ff55 25%, transparent 0 50%, #55ff55 0 75%, transparent 0) 0 0 / 13px 13px;
+  opacity: 0.24;
+}
+
+/* Neubrutalism — loud yellow, unapologetic ink border and hard offset shadow. */
+body[data-theme="Neubrutalism"] .live_event.alert-card,
+body[data-theme="Neubrutalism"] .fundraiser-card {
+  --alert-border: 3px solid #111111;
+  --alert-radius: 7px;
+  --alert-background: linear-gradient(135deg, #fff4a5 0%, #ffec45 62%, #ffe12e 100%);
+  --alert-shadow: 8px 8px 0 #111111;
+  --alert-text: #111111;
+  --alert-name-color: #111111;
+  --alert-message-color: rgba(17, 17, 17, 0.9);
+  --alert-muted-color: rgba(17, 17, 17, 0.62);
+  --alert-divider-color: rgba(17, 17, 17, 0.34);
+  --alert-label-background: rgba(255, 255, 255, 0.34);
+  --alert-pill-radius: 4px;
+}
+body[data-theme="Neubrutalism"] .alert-card::before,
+body[data-theme="Neubrutalism"] .fundraiser-card::before { inset: auto 0 0; height: 5px; border-radius: 0; background: #111111; }
+body[data-theme="Neubrutalism"] .alert-card::after,
+body[data-theme="Neubrutalism"] .fundraiser-card::after { inset: 0 0 auto auto; width: 15px; height: 15px; background: #111111; }
+body[data-theme="Neubrutalism"] .alert-card__name { text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.42); }
+
+/* New Year — midnight blue, gold trim and sparse celebratory lights. */
+body[data-theme="NewYear"] .live_event.alert-card,
+body[data-theme="NewYear"] .fundraiser-card {
+  --alert-border: 1px solid rgba(255, 211, 77, 0.66);
+  --alert-radius: 13px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 211, 77, 0.16), transparent 42%), linear-gradient(135deg, rgba(21, 40, 82, 0.36), transparent 66%), var(--theme-background);
+  --alert-shadow: 0 0 25px rgba(255, 211, 77, 0.1), 0 16px 44px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --alert-name-color: #fff8df;
+  --alert-message-color: rgba(246, 248, 255, 0.9);
+  --alert-muted-color: rgba(218, 226, 247, 0.62);
+  --alert-divider-color: rgba(255, 211, 77, 0.22);
+}
+body[data-theme="NewYear"] .alert-card::before,
+body[data-theme="NewYear"] .fundraiser-card::before {
+  inset: 0;
+  height: auto;
+  background: transparent;
+  background-image: radial-gradient(circle, #ffd34d 0 1.2px, transparent 1.6px), radial-gradient(circle, #ffffff 0 1px, transparent 1.5px), radial-gradient(circle, #e85d8a 0 1px, transparent 1.5px);
+  background-size: 37px 37px, 49px 49px, 61px 61px;
+  background-position: 0 0, 14px 19px, 27px 8px;
+  opacity: 0.38;
+}
+body[data-theme="NewYear"] .alert-card::after,
+body[data-theme="NewYear"] .fundraiser-card::after { inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, #ffd34d, #ffffff, #ffd34d, transparent); opacity: 0.72; }
+
+/* Newspaper — warm newsprint, ink rules and a restrained red edition mark. */
+body[data-theme="Newspaper"] .live_event.alert-card,
+body[data-theme="Newspaper"] .fundraiser-card {
+  --alert-border: 3px double #1a1a1a;
+  --alert-radius: 0;
+  --alert-background: repeating-linear-gradient(0deg, rgba(26, 26, 26, 0.022) 0 1px, transparent 1px 4px), linear-gradient(135deg, #fbf7ec, #f1ecdf);
+  --alert-shadow: 0 10px 28px rgba(27, 21, 13, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  --alert-text: #1a1a1a;
+  --alert-name-color: #1a1a1a;
+  --alert-message-color: rgba(26, 26, 26, 0.88);
+  --alert-muted-color: rgba(26, 26, 26, 0.58);
+  --alert-divider-color: rgba(26, 26, 26, 0.28);
+  --alert-label-background: rgba(193, 18, 31, 0.08);
+  --alert-pill-radius: 0;
+}
+body[data-theme="Newspaper"] .alert-card::before,
+body[data-theme="Newspaper"] .fundraiser-card::before { inset: 8px 12px; border-top: 1px solid rgba(26, 26, 26, 0.3); border-bottom: 1px solid rgba(26, 26, 26, 0.3); border-radius: 0; }
+body[data-theme="Newspaper"] .alert-card__name { font-weight: 900; letter-spacing: 0.015em; }
+body[data-theme="Newspaper"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Noir — restrained monochrome, film grain and one red strip of light. */
+body[data-theme="Noir"] .live_event.alert-card,
+body[data-theme="Noir"] .fundraiser-card {
+  --alert-border: 1px solid rgba(235, 235, 235, 0.24);
+  --alert-radius: 2px;
+  --alert-background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px), linear-gradient(120deg, rgba(255, 255, 255, 0.045), transparent 54%), var(--theme-background);
+  --alert-shadow: 0 18px 48px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --alert-text: #e6e6e6;
+  --alert-name-color: #ffffff;
+  --alert-message-color: rgba(230, 230, 230, 0.86);
+  --alert-muted-color: rgba(210, 210, 210, 0.55);
+  --alert-divider-color: rgba(255, 255, 255, 0.16);
+  --alert-label-background: rgba(0, 0, 0, 0.38);
+  --alert-pill-radius: 2px;
+}
+body[data-theme="Noir"] .alert-card::before,
+body[data-theme="Noir"] .fundraiser-card::before { inset: 0 auto 0 0; width: 3px; border-radius: 0; background: #c1121f; box-shadow: 0 0 14px rgba(193, 18, 31, 0.56); }
+body[data-theme="Noir"] .alert-card::after,
+body[data-theme="Noir"] .fundraiser-card::after { inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent); }
+body[data-theme="Noir"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Notebook — cream paper, blue rules and a red left margin. */
+body[data-theme="Notebook"] .live_event.alert-card,
+body[data-theme="Notebook"] .fundraiser-card {
+  --alert-border: 1px solid rgba(72, 98, 147, 0.28);
+  --alert-radius: 2px;
+  --alert-background: linear-gradient(90deg, transparent 0 17px, rgba(217, 69, 59, 0.38) 17px 19px, transparent 19px), repeating-linear-gradient(0deg, #fffdf6 0 27px, rgba(80, 140, 220, 0.24) 27px 28px);
+  --alert-shadow: 0 8px 24px rgba(36, 53, 83, 0.16), inset 0 1px 0 #ffffff;
+  --alert-text: #1f3a93;
+  --alert-name-color: #1f3a93;
+  --alert-message-color: rgba(31, 58, 147, 0.88);
+  --alert-muted-color: rgba(50, 69, 123, 0.62);
+  --alert-divider-color: rgba(80, 140, 220, 0.32);
+  --alert-label-background: rgba(255, 253, 246, 0.94);
+  --alert-pill-radius: 2px;
+}
+body[data-theme="Notebook"] .alert-card::before,
+body[data-theme="Notebook"] .fundraiser-card::before { inset: 0 auto 0 17px; width: 2px; background: rgba(217, 69, 59, 0.46); }
+body[data-theme="Notebook"] .alert-card__message,
+body[data-theme="Notebook"] .alert-card__detail { font-family: var(--theme-font); }
+body[data-theme="Notebook"] .alert-card__message { font-size: clamp(17px, 1.45vw, 23px); }
+
+/* Ocean — deep-water gradients, rounded glass and a cyan tide line. */
+body[data-theme="Ocean"] .live_event.alert-card,
+body[data-theme="Ocean"] .fundraiser-card {
+  --alert-border: 1px solid rgba(0, 210, 255, 0.48);
+  --alert-radius: 20px;
+  --alert-background: radial-gradient(ellipse at 52% 110%, rgba(0, 210, 255, 0.24), transparent 55%), linear-gradient(135deg, rgba(11, 105, 142, 0.34), transparent 64%), var(--theme-background);
+  --alert-shadow: 0 18px 52px rgba(0, 10, 28, 0.42), 0 0 26px rgba(0, 210, 255, 0.1), inset 0 1px 0 rgba(232, 251, 255, 0.13);
+  --alert-name-color: #f0fcff;
+  --alert-message-color: rgba(232, 251, 255, 0.9);
+  --alert-muted-color: rgba(190, 232, 243, 0.62);
+  --alert-divider-color: rgba(0, 210, 255, 0.23);
+}
+body[data-theme="Ocean"] .alert-card::before,
+body[data-theme="Ocean"] .fundraiser-card::before {
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #00d2ff 24%, #7fe7ff 52%, #00d2ff 78%, transparent);
+  opacity: 0.86;
+}
+body[data-theme="Ocean"] .alert-card::after,
+body[data-theme="Ocean"] .fundraiser-card::after {
+  inset: auto 0 0;
+  height: 18px;
+  background: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 8px, rgba(0, 210, 255, 0.12) 9px 10px, transparent 11px 17px);
+}
+
+/* Racing — charcoal bodywork, angled speed bands and a checkered header. */
+body[data-theme="Racing"] .live_event.alert-card,
+body[data-theme="Racing"] .fundraiser-card {
+  --alert-border: 1px solid rgba(225, 6, 0, 0.72);
+  --alert-radius: 4px;
+  --alert-background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.028) 0 7px, transparent 7px 15px), linear-gradient(110deg, rgba(225, 6, 0, 0.13), transparent 36%), var(--theme-background);
+  --alert-shadow: inset 4px 0 0 #e10600, 0 15px 42px rgba(0, 0, 0, 0.48);
+  --alert-name-color: #ffffff;
+  --alert-message-color: rgba(255, 255, 255, 0.88);
+  --alert-muted-color: rgba(235, 235, 235, 0.58);
+  --alert-divider-color: rgba(225, 6, 0, 0.3);
+  --alert-label-background: rgba(17, 19, 24, 0.82);
+  --alert-pill-radius: 3px;
+}
+body[data-theme="Racing"] .alert-card::before,
+body[data-theme="Racing"] .fundraiser-card::before {
+  inset: 0 0 auto;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #e10600 0 30px, #f3f3f3 30px 38px, #15171c 38px 46px);
+}
+body[data-theme="Racing"] .alert-card__name { font-style: italic; text-transform: uppercase; }
+
+/* Sakura — petal-pink glass with a soft blossom highlight. */
+body[data-theme="Sakura"] .live_event.alert-card,
+body[data-theme="Sakura"] .fundraiser-card {
+  --alert-border: 1px solid rgba(232, 93, 138, 0.44);
+  --alert-radius: 20px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 190, 214, 0.46), transparent 42%), linear-gradient(135deg, rgba(255, 247, 250, 0.9), rgba(255, 255, 255, 0.72)), var(--theme-background);
+  --alert-shadow: 0 16px 42px rgba(122, 47, 82, 0.16), inset 0 1px 0 #ffffff;
+  --alert-text: #4a2b3a;
+  --alert-name-color: #4a2b3a;
+  --alert-message-color: rgba(74, 43, 58, 0.86);
+  --alert-muted-color: rgba(105, 69, 87, 0.6);
+  --alert-divider-color: rgba(232, 93, 138, 0.22);
+  --alert-label-background: rgba(255, 255, 255, 0.8);
+}
+body[data-theme="Sakura"] .alert-card::before,
+body[data-theme="Sakura"] .fundraiser-card::before {
+  inset: 0 0 auto auto;
+  width: 38%;
+  height: 72%;
+  background: radial-gradient(circle at 72% 24%, rgba(232, 93, 138, 0.22) 0 3px, transparent 4px), radial-gradient(circle at 48% 42%, rgba(255, 170, 198, 0.44) 0 5px, transparent 6px), radial-gradient(circle at 86% 60%, rgba(232, 93, 138, 0.18) 0 4px, transparent 5px);
+}
+body[data-theme="Sakura"] .alert-card::after,
+body[data-theme="Sakura"] .fundraiser-card::after { inset: 8px; border: 1px solid rgba(232, 93, 138, 0.14); border-radius: 14px; }
+
+/* Split-flap — black departure-board casing with a distinct horizontal hinge. */
+body[data-theme="SplitFlap"] .live_event.alert-card,
+body[data-theme="SplitFlap"] .fundraiser-card {
+  --alert-border: 1px solid rgba(255, 211, 77, 0.48);
+  --alert-radius: 3px;
+  --alert-background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0 48%, rgba(0, 0, 0, 0.5) 49% 52%, rgba(255, 255, 255, 0.025) 53% 100%), linear-gradient(120deg, rgba(72, 62, 38, 0.24), transparent 56%), var(--theme-background);
+  --alert-shadow: 0 16px 42px rgba(0, 0, 0, 0.52), inset 0 0 0 2px rgba(255, 255, 255, 0.035);
+  --alert-text: #f2efe4;
+  --alert-name-color: #fff9e5;
+  --alert-message-color: rgba(242, 239, 228, 0.86);
+  --alert-muted-color: rgba(221, 214, 190, 0.58);
+  --alert-divider-color: rgba(255, 211, 77, 0.22);
+  --alert-label-background: rgba(0, 0, 0, 0.4);
+  --alert-pill-radius: 2px;
+}
+body[data-theme="SplitFlap"] .alert-card::before,
+body[data-theme="SplitFlap"] .fundraiser-card::before { inset: 8px; border-top: 1px solid rgba(255, 211, 77, 0.22); border-bottom: 1px solid rgba(255, 211, 77, 0.22); border-radius: 0; }
+body[data-theme="SplitFlap"] .alert-card__name,
+body[data-theme="SplitFlap"] .alert-card__amount-value { font-family: var(--theme-font); letter-spacing: 0.05em; }
+
+/* Stadium — green pitch markings, bright scoreboard trim and a center circle. */
+body[data-theme="Stadium"] .live_event.alert-card,
+body[data-theme="Stadium"] .fundraiser-card {
+  --alert-border: 2px solid rgba(255, 224, 102, 0.66);
+  --alert-radius: 6px;
+  --alert-background: linear-gradient(90deg, transparent 49.7%, rgba(255, 255, 255, 0.075) 49.9% 50.1%, transparent 50.3%), radial-gradient(circle at 50% 50%, transparent 0 42px, rgba(255, 255, 255, 0.07) 43px 44px, transparent 45px), linear-gradient(135deg, rgba(9, 66, 27, 0.28), transparent 62%), var(--theme-background);
+  --alert-shadow: 0 15px 42px rgba(0, 20, 8, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.035);
+  --alert-name-color: #ffffff;
+  --alert-message-color: rgba(255, 255, 255, 0.9);
+  --alert-muted-color: rgba(226, 244, 225, 0.64);
+  --alert-divider-color: rgba(255, 224, 102, 0.28);
+  --alert-label-background: rgba(8, 63, 25, 0.82);
+  --alert-pill-radius: 4px;
+}
+body[data-theme="Stadium"] .alert-card::before,
+body[data-theme="Stadium"] .fundraiser-card::before { inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, transparent, #ffe066 18%, #ffffff 50%, #ffe066 82%, transparent); }
+body[data-theme="Stadium"] .alert-card::after,
+body[data-theme="Stadium"] .fundraiser-card::after { inset: auto 0 0; height: 2px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.44) 0 1px, transparent 1px 24px); }
+
+/* Steampunk — soot-dark metal, brass double lines and a gear-like rivet. */
+body[data-theme="Steampunk"] .live_event.alert-card,
+body[data-theme="Steampunk"] .fundraiser-card {
+  --alert-border: 3px double rgba(233, 185, 90, 0.82);
+  --alert-radius: 6px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(233, 185, 90, 0.15), transparent 40%), linear-gradient(135deg, rgba(103, 62, 29, 0.34), transparent 60%), var(--theme-background);
+  --alert-shadow: 0 16px 44px rgba(0, 0, 0, 0.48), inset 0 0 24px rgba(233, 185, 90, 0.07);
+  --alert-text: #f3e3c3;
+  --alert-name-color: #fff0cb;
+  --alert-message-color: rgba(243, 227, 195, 0.9);
+  --alert-muted-color: rgba(219, 190, 140, 0.62);
+  --alert-divider-color: rgba(233, 185, 90, 0.26);
+  --alert-label-background: rgba(43, 26, 16, 0.82);
+}
+body[data-theme="Steampunk"] .alert-card::before,
+body[data-theme="Steampunk"] .fundraiser-card::before { inset: 7px; border: 1px solid rgba(233, 185, 90, 0.25); border-radius: 2px; }
+body[data-theme="Steampunk"] .alert-card::after,
+body[data-theme="Steampunk"] .fundraiser-card::after {
+  inset: auto 17px 13px auto;
+  width: 30px;
+  height: 30px;
+  border: 2px dashed rgba(233, 185, 90, 0.36);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 5px rgba(233, 185, 90, 0.06);
+}
+body[data-theme="Steampunk"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Summer — bright sea-glass, sunshine and a coral/turquoise edge. */
+body[data-theme="Summer"] .live_event.alert-card,
+body[data-theme="Summer"] .fundraiser-card {
+  --alert-border: 2px solid rgba(0, 180, 216, 0.5);
+  --alert-radius: 21px;
+  --alert-background: radial-gradient(circle at 94% 8%, rgba(255, 214, 102, 0.36) 0 44px, transparent 45px), linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(235, 251, 251, 0.94));
+  --alert-shadow: 0 16px 42px rgba(11, 79, 108, 0.16), inset 0 1px 0 #ffffff;
+  --alert-text: #0b4f6c;
+  --alert-name-color: #0b4f6c;
+  --alert-message-color: rgba(11, 79, 108, 0.88);
+  --alert-muted-color: rgba(31, 92, 111, 0.6);
+  --alert-divider-color: rgba(0, 180, 216, 0.24);
+  --alert-label-background: rgba(255, 255, 255, 0.78);
+}
+body[data-theme="Summer"] .alert-card::before,
+body[data-theme="Summer"] .fundraiser-card::before { inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #00b4d8, #72d9d6 45%, #ff6b35 78%, #ffd666); }
+body[data-theme="Summer"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Tactical — clipped HUD plate, lime brackets and a faint scan grid. */
+body[data-theme="Tactical"] .live_event.alert-card,
+body[data-theme="Tactical"] .fundraiser-card {
+  --alert-border: 1px solid rgba(157, 255, 106, 0.82);
+  --alert-radius: 0;
+  --alert-background: repeating-linear-gradient(0deg, rgba(157, 255, 106, 0.035) 0 1px, transparent 1px 5px), linear-gradient(125deg, rgba(27, 57, 30, 0.42), transparent 64%), var(--theme-background);
+  --alert-shadow: inset 0 0 24px rgba(157, 255, 106, 0.08), 0 0 22px rgba(157, 255, 106, 0.09);
+  --alert-text: #d7f5c8;
+  --alert-name-color: #edffe4;
+  --alert-message-color: rgba(215, 245, 200, 0.88);
+  --alert-muted-color: rgba(183, 226, 164, 0.62);
+  --alert-divider-color: rgba(157, 255, 106, 0.24);
+  --alert-label-background: rgba(14, 26, 16, 0.82);
+  --alert-pill-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+body[data-theme="Tactical"] .alert-card::before,
+body[data-theme="Tactical"] .fundraiser-card::before { inset: 8px; border: 1px solid rgba(157, 255, 106, 0.24); border-radius: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+body[data-theme="Tactical"] .alert-card::after,
+body[data-theme="Tactical"] .fundraiser-card::after { inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, #9dff6a, transparent 72%); }
+body[data-theme="Tactical"] .alert-card__brand,
+body[data-theme="Tactical"] .alert-card__detail,
+body[data-theme="Tactical"] .alert-card__footer { letter-spacing: 0.12em; }
+
+/* Valentine — rose glass with a quiet heart watermark and blush shadows. */
+body[data-theme="Valentine"] .live_event.alert-card,
+body[data-theme="Valentine"] .fundraiser-card {
+  --alert-border: 2px solid rgba(224, 36, 94, 0.58);
+  --alert-radius: 21px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 204, 220, 0.62), transparent 48%), linear-gradient(135deg, #fff9fb, #fff0f5 74%);
+  --alert-shadow: 0 16px 42px rgba(164, 39, 84, 0.16), inset 0 1px 0 #ffffff;
+  --alert-text: #6b2142;
+  --alert-name-color: #6b2142;
+  --alert-message-color: rgba(107, 33, 66, 0.88);
+  --alert-muted-color: rgba(126, 67, 91, 0.62);
+  --alert-divider-color: rgba(224, 36, 94, 0.24);
+  --alert-label-background: rgba(255, 255, 255, 0.78);
+}
+body[data-theme="Valentine"] .alert-card::before,
+body[data-theme="Valentine"] .fundraiser-card::before { inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, #e0245e, #ff9db7, #e0245e, transparent); }
+body[data-theme="Valentine"] .alert-card::after,
+body[data-theme="Valentine"] .fundraiser-card::after {
+  content: "♥";
+  inset: 3px 18px auto auto;
+  color: rgba(224, 36, 94, 0.12);
+  font: 64px/1 Arial, sans-serif;
+}
+body[data-theme="Valentine"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Vaporwave — neon dusk, cyan highlights and a perspective grid at the horizon. */
+body[data-theme="Vaporwave"] .live_event.alert-card,
+body[data-theme="Vaporwave"] .fundraiser-card {
+  --alert-border: 1px solid rgba(255, 113, 206, 0.72);
+  --alert-radius: 16px;
+  --alert-background: radial-gradient(ellipse at 50% 0%, rgba(255, 113, 206, 0.16), transparent 48%), linear-gradient(115deg, rgba(31, 11, 64, 0.94), rgba(13, 18, 52, 0.94)), var(--theme-background);
+  --alert-shadow: 0 0 25px rgba(255, 113, 206, 0.15), 0 0 48px rgba(1, 205, 254, 0.08), 0 16px 44px rgba(0, 0, 0, 0.44);
+  --alert-name-color: #fff0fb;
+  --alert-message-color: rgba(243, 232, 255, 0.9);
+  --alert-muted-color: rgba(210, 195, 240, 0.66);
+  --alert-divider-color: rgba(255, 113, 206, 0.28);
+  --alert-label-background: rgba(25, 13, 58, 0.86);
+}
+body[data-theme="Vaporwave"] .alert-card::before,
+body[data-theme="Vaporwave"] .fundraiser-card::before {
+  inset: auto 0 0;
+  height: 38%;
+  background: repeating-linear-gradient(0deg, rgba(1, 205, 254, 0.22) 0 1px, transparent 1px 9px), repeating-linear-gradient(90deg, rgba(255, 113, 206, 0.15) 0 1px, transparent 1px 22px);
+  transform: perspective(90px) rotateX(13deg);
+  transform-origin: bottom;
+  opacity: 0.72;
+}
+body[data-theme="Vaporwave"] .alert-card::after,
+body[data-theme="Vaporwave"] .fundraiser-card::after { inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, #ff71ce, #01cdfe, #b967ff, #ff71ce); }
+body[data-theme="Vaporwave"] .alert-card__name,
+body[data-theme="Vaporwave"] .alert-card__amount-value { text-shadow: 0 0 12px rgba(255, 113, 206, 0.32), 0 0 22px rgba(1, 205, 254, 0.2); }
+
+/* Wild West — dark saddle leather, parchment-gold piping and rivets. */
+body[data-theme="WildWest"] .live_event.alert-card,
+body[data-theme="WildWest"] .fundraiser-card {
+  --alert-border: 3px double #ffcf70;
+  --alert-radius: 4px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(255, 207, 112, 0.14), transparent 40%), linear-gradient(135deg, rgba(103, 63, 35, 0.58), transparent 66%), var(--theme-background);
+  --alert-shadow: 0 15px 42px rgba(22, 12, 5, 0.48), inset 0 0 0 2px rgba(255, 207, 112, 0.06);
+  --alert-text: #f7e7c6;
+  --alert-name-color: #fff0cf;
+  --alert-message-color: rgba(247, 231, 198, 0.9);
+  --alert-muted-color: rgba(222, 196, 151, 0.64);
+  --alert-divider-color: rgba(255, 207, 112, 0.24);
+  --alert-label-background: rgba(63, 38, 23, 0.84);
+}
+body[data-theme="WildWest"] .alert-card::before,
+body[data-theme="WildWest"] .fundraiser-card::before { inset: 8px; border: 1px dashed rgba(255, 207, 112, 0.34); border-radius: 1px; }
+body[data-theme="WildWest"] .alert-card::after,
+body[data-theme="WildWest"] .fundraiser-card::after {
+  inset: 12px 14px auto auto;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(255, 207, 112, 0.52);
+  border-radius: 50%;
+  box-shadow: -4px 0 0 -1px rgba(255, 207, 112, 0.34), 4px 0 0 -1px rgba(255, 207, 112, 0.34), 0 4px 0 -1px rgba(255, 207, 112, 0.34);
+}
+body[data-theme="WildWest"] .alert-card__message { font-family: var(--theme-font); }
+
+/* Windows 95 — beveled gray dialog with a classic blue title strip. */
+body[data-theme="Windows95"] .live_event.alert-card,
+body[data-theme="Windows95"] .fundraiser-card {
+  --alert-border: 2px solid #808080;
+  --alert-radius: 0;
+  --alert-background: #c0c0c0;
+  --alert-shadow: inset -1px -1px 0 #000000, inset 1px 1px 0 #ffffff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf, 4px 4px 0 rgba(0, 0, 0, 0.38);
+  --alert-text: #000000;
+  --alert-name-color: #000000;
+  --alert-message-color: rgba(0, 0, 0, 0.86);
+  --alert-muted-color: rgba(0, 0, 0, 0.62);
+  --alert-divider-color: #808080;
+  --alert-label-background: #c0c0c0;
+  --alert-pill-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-theme="Windows95"] .alert-card::before,
+body[data-theme="Windows95"] .fundraiser-card::before { inset: 4px; border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 0; }
+body[data-theme="Windows95"] .alert-card__topline {
+  margin: -10px -12px 14px;
+  padding: 7px 10px;
+  background: linear-gradient(90deg, #000080, #1084d0);
+}
+body[data-theme="Windows95"] .alert-card__brand { color: #ffffff; }
+body[data-theme="Windows95"] .alert-card__label { border-radius: 0; border-color: #000080; background: #c0c0c0; color: #000080; }
+body[data-theme="Windows95"] .alert-card__name { text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.8); }
+
+/* Winter — frosted glass, pale ice borders and scattered snow crystals. */
+body[data-theme="Winter"] .live_event.alert-card,
+body[data-theme="Winter"] .fundraiser-card {
+  --alert-border: 1px solid rgba(143, 211, 255, 0.62);
+  --alert-radius: 16px;
+  --alert-background: radial-gradient(ellipse at 100% 0%, rgba(225, 246, 255, 0.18), transparent 42%), linear-gradient(135deg, rgba(38, 80, 128, 0.32), transparent 66%), var(--theme-background);
+  --alert-shadow: 0 16px 48px rgba(1, 11, 31, 0.42), 0 0 26px rgba(143, 211, 255, 0.1), inset 0 1px 0 rgba(234, 246, 255, 0.16);
+  --alert-name-color: #f2fbff;
+  --alert-message-color: rgba(234, 246, 255, 0.9);
+  --alert-muted-color: rgba(198, 223, 243, 0.64);
+  --alert-divider-color: rgba(143, 211, 255, 0.24);
+}
+body[data-theme="Winter"] .alert-card::before,
+body[data-theme="Winter"] .fundraiser-card::before {
+  inset: 0;
+  height: auto;
+  background: transparent;
+  background-image: radial-gradient(circle, rgba(234, 246, 255, 0.9) 0 1px, transparent 1.7px), radial-gradient(circle, rgba(143, 211, 255, 0.78) 0 1px, transparent 1.8px), radial-gradient(circle, rgba(255, 255, 255, 0.72) 0 1.5px, transparent 2px);
+  background-size: 32px 32px, 47px 47px, 63px 63px;
+  background-position: 3px 8px, 18px 13px, 28px 2px;
+  opacity: 0.38;
+}
+body[data-theme="Winter"] .alert-card::after,
+body[data-theme="Winter"] .fundraiser-card::after { inset: auto 0 0; height: 3px; background: linear-gradient(90deg, transparent, #8fd3ff, #ffffff, #8fd3ff, transparent); opacity: 0.78; }
+
+/* Fundraiser-only finishes: the goal keeps the selected theme while remaining
+   a separate Browser Source from the notification stack. */
+body[data-theme="Neon"] .fundraiser-card::after { inset: 8px; border: 1px solid rgba(0, 240, 255, 0.2); }
+body[data-theme="CRT"] .fundraiser-card::after { inset: 8px; border: 1px dashed rgba(255, 204, 0, 0.26); border-radius: 0; }
+body[data-theme="Space"] .fundraiser-card::after { inset: 8px; border: 1px dashed rgba(102, 224, 255, 0.24); border-radius: 2px; }
+body[data-theme="Cyberpunk"] .fundraiser-card::after {
+  inset: 8px 14px;
+  border: 1px solid rgba(252, 238, 10, 0.18);
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+body[data-theme="Arcade"] .fundraiser-card::after { inset: 6px; border: 1px dashed rgba(255, 215, 0, 0.42); border-radius: 0; }
+body[data-theme="Matrix"] .fundraiser-card::after { inset: 8px; border: 1px dashed rgba(0, 255, 65, 0.25); border-radius: 2px; }
+body[data-theme="Aurora"] .fundraiser-card::after { inset: 8px; border: 1px solid rgba(124, 255, 203, 0.2); }
+
+/* Keep progress labels and fills legible on the lighter paper and pastel skins. */
+body[data-theme="Egypt"] .fundraiser-card {
+  --alert-accent-color: #78580b;
+  --alert-progress-fill: linear-gradient(90deg, #78580b, #c99a2e);
+  --alert-title-shadow: none;
+}
+body[data-theme="Comic"] .fundraiser-card {
+  --alert-accent-color: #c72836;
+  --alert-progress-fill: linear-gradient(90deg, #c72836, #e63946);
+  --alert-title-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+body[data-theme="GameBoy"] .fundraiser-card {
+  --alert-accent-color: #183f1e;
+  --alert-progress-fill: linear-gradient(90deg, #183f1e, #306230);
+  --alert-title-shadow: none;
+}
+body[data-theme="Fantasy"] .fundraiser-card { --alert-title-shadow: 0 1px 0 rgba(255, 248, 220, 0.72); }
+body[data-theme="Manga"] .fundraiser-card {
+  --alert-accent-color: #111111;
+  --alert-progress-fill: linear-gradient(90deg, #111111, #444444);
+  --alert-title-shadow: none;
+}
+body[data-theme="Messenger"] .fundraiser-card {
+  --alert-accent-color: #1568aa;
+  --alert-progress-fill: linear-gradient(90deg, #1568aa, #3390ec);
+  --alert-title-shadow: none;
+}
+body[data-theme="Metro"] .fundraiser-card {
+  --alert-accent-color: #005b90;
+  --alert-progress-fill: linear-gradient(90deg, #005b90, #19a7d8);
+  --alert-title-shadow: none;
+}
+body[data-theme="Neubrutalism"] .fundraiser-card {
+  --alert-accent-color: #111111;
+  --alert-progress-fill: linear-gradient(90deg, #111111, #444444);
+  --alert-title-shadow: 2px 2px 0 rgba(255, 255, 255, 0.55);
+}
+body[data-theme="Newspaper"] .fundraiser-card {
+  --alert-accent-color: #a90f1b;
+  --alert-progress-fill: linear-gradient(90deg, #a90f1b, #c1121f);
+  --alert-title-shadow: none;
+}
+body[data-theme="Notebook"] .fundraiser-card {
+  --alert-accent-color: #b4372e;
+  --alert-progress-fill: linear-gradient(90deg, #b4372e, #d9453b);
+  --alert-title-shadow: none;
+}
+body[data-theme="Sakura"] .fundraiser-card {
+  --alert-accent-color: #a93460;
+  --alert-progress-fill: linear-gradient(90deg, #a93460, #e85d8a);
+  --alert-title-shadow: none;
+}
+body[data-theme="Summer"] .fundraiser-card {
+  --alert-accent-color: #00738a;
+  --alert-progress-fill: linear-gradient(90deg, #00738a, #00b4d8);
+  --alert-title-shadow: none;
+}
+body[data-theme="Valentine"] .fundraiser-card {
+  --alert-accent-color: #b41445;
+  --alert-progress-fill: linear-gradient(90deg, #b41445, #e0245e);
+  --alert-title-shadow: none;
+}
+body[data-theme="Windows95"] .fundraiser-card {
+  --alert-accent-color: #000080;
+  --alert-progress-fill: linear-gradient(90deg, #000080, #1084d0);
+  --alert-title-shadow: 1px 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+body[data-theme="Arcade"] .fundraiser-card[data-design="theme"] .fundraiser-card__title,
+body[data-theme="Arcade"] .fundraiser-card[data-design="theme"] .fundraiser-card__totals strong,
+body[data-theme="Matrix"] .fundraiser-card[data-design="theme"] .fundraiser-card__title,
+body[data-theme="Matrix"] .fundraiser-card[data-design="theme"] .fundraiser-card__totals strong { text-shadow: 0 0 14px rgba(0, 255, 65, 0.35); }
+body[data-theme="Arcade"] .fundraiser-card[data-design="theme"] .fundraiser-card__title,
+body[data-theme="Arcade"] .fundraiser-card[data-design="theme"] .fundraiser-card__totals strong { text-shadow: 2px 0 #080418, -2px 0 #080418, 0 2px #080418, 0 -2px #080418, 3px 3px rgba(0, 0, 0, 0.6); }
+body[data-theme="Racing"] .fundraiser-card[data-design="theme"] .fundraiser-card__title { font-style: italic; text-transform: uppercase; }
+body[data-theme="Newspaper"] .fundraiser-card[data-design="theme"] .fundraiser-card__title { font-weight: 900; letter-spacing: 0.015em; }
+body[data-theme="Vaporwave"] .fundraiser-card[data-design="theme"] .fundraiser-card__title,
+body[data-theme="Vaporwave"] .fundraiser-card[data-design="theme"] .fundraiser-card__totals strong { text-shadow: 0 0 12px rgba(255, 113, 206, 0.32), 0 0 22px rgba(1, 205, 254, 0.2); }
+body[data-theme="Windows95"] .fundraiser-card[data-design="theme"] .fundraiser-card__topline {
+  margin: -10px -12px 14px;
+  padding: 7px 10px;
+  background: linear-gradient(90deg, #000080, #1084d0);
+}
+body[data-theme="Windows95"] .fundraiser-card[data-design="theme"] .fundraiser-card__eyebrow,
+body[data-theme="Windows95"] .fundraiser-card[data-design="theme"] .fundraiser-card__percent { color: #ffffff; }
 
 .alert-card--donation .alert-card__amount-value {
   filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.12));

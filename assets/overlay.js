@@ -7,6 +7,7 @@
   const body = document.body;
   const root = document.documentElement;
   const stack = document.getElementById('alert-stack');
+  const fundraiserWidget = document.getElementById('fundraiser-widget');
   const statusBox = document.getElementById('connection-status');
   const statusLabel = statusBox.querySelector('.connection-status__label');
   const queueLabel = statusBox.querySelector('.connection-status__queue');
@@ -18,6 +19,12 @@
   let controlPollInFlight = false;
   let latestControlState = 'connecting';
   let latestRetryMs = 0;
+  let latestFundraiserState = null;
+  const fundraiserProgress = new Engine.FundraiserProgress({
+    current: config.fundraiserCurrent,
+    currency: config.fundraiserCurrency,
+    auto: config.fundraiserAuto,
+  });
 
   function rgba(hex, alpha) {
     const value = String(hex || '#111111').replace('#', '');
@@ -59,6 +66,16 @@
     root.style.setProperty('--theme-font', theme.fontFamily || 'Arial, sans-serif');
     root.style.setProperty('--theme-radius', `${Math.max(0, Number(theme.borderRadius) || 0)}px`);
     root.style.setProperty('--theme-border-width', `${Math.max(0, Number(theme.borderWidth) || 0)}px`);
+    root.style.setProperty('--alert-scale', String(config.alertScale || 1));
+    root.style.setProperty('--alert-enter-scale', String((config.alertScale || 1) * 0.96));
+    root.style.setProperty('--alert-exit-scale', String((config.alertScale || 1) * 0.98));
+    stack.dataset.position = config.alertPosition || 'bottom';
+    stack.dataset.align = config.alertAlign || 'center';
+    fundraiserWidget.dataset.position = config.alertPosition || 'bottom';
+    fundraiserWidget.dataset.align = config.alertAlign || 'center';
+    stack.hidden = config.widgetType === 'fundraiser';
+    fundraiserWidget.hidden = config.widgetType !== 'fundraiser';
+    applyFundraiserDesign();
 
     const fontsReady = waitForStylesheet('theme-fonts', theme.fontCss);
     const styleReady = waitForStylesheet('theme-style', theme.themeCss);
@@ -111,6 +128,178 @@
     if (event.amount === null || event.amount === undefined || !Number.isFinite(Number(event.amount))) return '';
     const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Number(event.amount));
     return `${number} ${event.currency || config.currency || '₽'}`;
+  }
+
+  function formatGoalAmount(value) {
+    const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Math.max(0, Number(value) || 0));
+    const rawCurrency = String(config.fundraiserCurrencyInput || '').trim();
+    const currency = config.fundraiserCurrencyDisplay === 'code' && /^[a-z]{3}$/i.test(rawCurrency)
+      ? rawCurrency.toUpperCase()
+      : config.fundraiserCurrency;
+    return `${number} ${currency}`;
+  }
+
+  function formatFundraiserSummary(current, target, percent) {
+    const currentText = formatGoalAmount(current);
+    const targetText = formatGoalAmount(target);
+    if (config.fundraiserValueFormat === 'amount') return currentText;
+    if (config.fundraiserValueFormat === 'percent') return `${Math.round(percent)}%`;
+    if (config.fundraiserValueFormat === 'amount-target-percent') return `${currentText} / ${targetText} (${Math.round(percent)}%)`;
+    return `${currentText} / ${targetText}`;
+  }
+
+  function fundraiserCountdownText() {
+    const remaining = Number(config.fundraiserDeadline) - Date.now();
+    if (!Number.isFinite(remaining) || remaining <= 0) return 'Срок сбора истёк';
+    const totalMinutes = Math.ceil(remaining / 60000);
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return `Осталось: ${days} д ${hours} ч`;
+    if (hours > 0) return `Осталось: ${hours} ч ${minutes} мин`;
+    return `Осталось: ${Math.max(1, minutes)} мин`;
+  }
+
+  function updateFundraiserCountdown() {
+    const countdown = document.getElementById('fundraiser-countdown');
+    if (!countdown) return;
+    const visible = config.fundraiserCountdownMode === 'deadline' && config.fundraiserDeadline > 0;
+    countdown.hidden = !visible;
+    if (visible) countdown.textContent = fundraiserCountdownText();
+  }
+
+  function fontStack(key) {
+    const stacks = {
+      theme: 'var(--theme-font)',
+      system: 'system-ui, sans-serif',
+      arial: 'Arial, sans-serif',
+      georgia: 'Georgia, serif',
+      mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      trebuchet: '"Trebuchet MS", sans-serif',
+    };
+    return stacks[key] || stacks.theme;
+  }
+
+  function applyFundraiserDesign() {
+    const card = fundraiserWidget.querySelector('.fundraiser-card');
+    card.dataset.layout = config.fundraiserLayout;
+    card.dataset.titlePosition = config.fundraiserTitlePosition;
+    card.dataset.progressPosition = config.fundraiserProgressPosition;
+    card.dataset.design = config.fundraiserDesign;
+    card.dataset.panel = config.fundraiserPanel ? '1' : '0';
+    card.style.setProperty('--goal-width', `${config.fundraiserWidth}px`);
+    card.style.setProperty('--goal-title-align', config.fundraiserTitleAlign);
+
+    if (config.fundraiserDesign === 'custom') {
+      const panel = config.fundraiserPanel ? rgba(config.fundraiserPanelColor, config.fundraiserPanelOpacity / 100) : 'transparent';
+      const cardBorderWidth = config.fundraiserCardBorder ? config.fundraiserCardBorderWidth : 0;
+      const trackBorderWidth = config.fundraiserIndicatorBorder ? config.fundraiserIndicatorBorderWidth : 0;
+      const fill = config.fundraiserGradient
+        ? `linear-gradient(${config.fundraiserGradientAngle}deg, ${config.fundraiserFillColor}, ${config.fundraiserFillEndColor})`
+        : config.fundraiserFillColor;
+      card.style.setProperty('--goal-panel-background', panel);
+      card.style.setProperty('--goal-card-border', `${cardBorderWidth}px solid ${config.fundraiserCardBorderColor}`);
+      card.style.setProperty('--goal-card-radius', `${config.fundraiserCardRadius}px`);
+      card.style.setProperty('--goal-card-clip', 'none');
+      card.style.setProperty('--goal-card-shadow', config.fundraiserPanel ? '0 20px 60px rgba(0, 0, 0, 0.36)' : 'none');
+      card.style.setProperty('--goal-title-font', fontStack(config.fundraiserTitleFont));
+      card.style.setProperty('--goal-title-size', `${config.fundraiserTitleSize}px`);
+      card.style.setProperty('--goal-title-weight', String(config.fundraiserTitleWeight));
+      card.style.setProperty('--goal-title-color', config.fundraiserTitleColor);
+      card.style.setProperty('--goal-title-align', config.fundraiserTitleAlign);
+      card.style.setProperty('--goal-value-font', fontStack(config.fundraiserValueFont));
+      card.style.setProperty('--goal-value-size', `${config.fundraiserValueSize}px`);
+      card.style.setProperty('--goal-value-weight', String(config.fundraiserValueWeight));
+      card.style.setProperty('--goal-value-color', config.fundraiserValueColor);
+      card.style.setProperty('--goal-indicator-height', `${config.fundraiserIndicatorHeight}px`);
+      card.style.setProperty('--goal-indicator-radius', `${config.fundraiserIndicatorRadius}px`);
+      card.style.setProperty('--goal-track-border', `${trackBorderWidth}px solid ${config.fundraiserIndicatorBorderColor}`);
+      card.style.setProperty('--goal-track-background', rgba(config.fundraiserTrackColor, config.fundraiserTrackOpacity / 100));
+      card.style.setProperty('--goal-progress-fill', fill);
+    } else {
+      [
+        '--goal-panel-background', '--goal-card-border', '--goal-card-radius', '--goal-card-clip', '--goal-card-shadow',
+        '--goal-title-font', '--goal-title-size', '--goal-title-weight', '--goal-title-color',
+        '--goal-value-font', '--goal-value-size', '--goal-value-weight', '--goal-value-color',
+        '--goal-indicator-height', '--goal-indicator-radius', '--goal-track-border', '--goal-track-background', '--goal-progress-fill',
+      ].forEach((property) => card.style.removeProperty(property));
+    }
+    updateFundraiserCountdown();
+  }
+
+  function fundraiserStorageKey() {
+    return `minichat-fundraiser:${config.controlId || window.location.pathname}`;
+  }
+
+  function saveFundraiserProgress() {
+    try {
+      window.localStorage.setItem(fundraiserStorageKey(), JSON.stringify(fundraiserProgress.snapshot()));
+    } catch (_) {}
+  }
+
+  function renderFundraiserProgress() {
+    if (config.widgetType !== 'fundraiser') return;
+    const target = Math.max(1, Number(config.fundraiserTarget) || 1);
+    const percent = Math.max(0, Math.min(100, (fundraiserProgress.current / target) * 100));
+    const roundedPercent = Math.round(percent);
+    const summary = formatFundraiserSummary(fundraiserProgress.current, target, percent);
+    const track = document.getElementById('fundraiser-track');
+    track.setAttribute('aria-valuenow', String(roundedPercent));
+    track.setAttribute('aria-valuetext', summary);
+    document.getElementById('fundraiser-title').textContent = config.fundraiserTitle;
+    document.getElementById('fundraiser-inline-value').textContent = summary;
+    document.getElementById('fundraiser-summary').textContent = summary;
+    document.getElementById('fundraiser-percent').textContent = `${roundedPercent}%`;
+    document.getElementById('fundraiser-percent').hidden = config.fundraiserValueFormat.includes('percent');
+    document.getElementById('fundraiser-fill').style.width = `${percent}%`;
+    const note = fundraiserProgress.current >= target
+      ? 'Цель достигнута — спасибо за поддержку!'
+      : fundraiserProgress.lastDonor
+        ? `Последний донат: ${fundraiserProgress.lastDonor}`
+        : config.fundraiserAuto
+          ? 'Новые донаты автоматически прибавляются к сбору'
+          : 'Поддержи цель стрима';
+    const noteElement = document.getElementById('fundraiser-note');
+    noteElement.textContent = note;
+    noteElement.hidden = !config.fundraiserShowNote;
+    updateFundraiserCountdown();
+    latestFundraiserState = {
+      current: fundraiserProgress.current,
+      target,
+      seed: config.fundraiserCurrent,
+      currency: config.fundraiserCurrency,
+      auto: config.fundraiserAuto,
+    };
+    reportControlStatus(latestControlState, latestRetryMs);
+  }
+
+  function restoreFundraiserProgress() {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(fundraiserStorageKey()) || 'null');
+      fundraiserProgress.restore(stored);
+    } catch (_) {}
+    saveFundraiserProgress();
+    renderFundraiserProgress();
+  }
+
+  function setFundraiserCurrent(value, donor) {
+    if (!fundraiserProgress.setCurrent(value, donor)) return false;
+    saveFundraiserProgress();
+    renderFundraiserProgress();
+    return true;
+  }
+
+  function adjustFundraiser(amount, donor) {
+    if (!fundraiserProgress.adjust(amount, donor)) return false;
+    saveFundraiserProgress();
+    renderFundraiserProgress();
+    return true;
+  }
+
+  function countFundraiserDonation(event) {
+    if (!fundraiserProgress.countDonation(event)) return;
+    saveFundraiserProgress();
+    renderFundraiserProgress();
   }
 
   function russianPlural(value, forms) {
@@ -189,11 +378,13 @@
   function reportControlStatus(state, retryMs, keepalive) {
     const endpoint = controlEndpoint('status');
     if (!endpoint || typeof window.fetch !== 'function') return;
-    const payload = JSON.stringify({
+    const statusPayload = {
       controlId: config.controlId,
       state,
       retryMs: Math.max(0, Number(retryMs) || 0),
-    });
+    };
+    if (config.widgetType === 'fundraiser' && latestFundraiserState) statusPayload.fundraiser = latestFundraiserState;
+    const payload = JSON.stringify(statusPayload);
     if (keepalive && navigator.sendBeacon) {
       try {
         navigator.sendBeacon(endpoint, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
@@ -213,8 +404,26 @@
 
   function handleControlCommand(command) {
     if (!command || typeof command !== 'object') return;
+    if (['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type)) {
+      if (config.widgetType !== 'fundraiser') return;
+      if (command.type === 'fundraiser-adjust') adjustFundraiser(command.amount);
+      else if (command.type === 'fundraiser-set') setFundraiserCurrent(command.amount, '');
+      else setFundraiserCurrent(config.fundraiserCurrent, '');
+      return;
+    }
     if (command.type === 'test' && Engine.TYPE_ORDER.includes(command.kind)) {
       queue.enqueue(Engine.makeDemoEvent(command.kind, config.minAmount));
+      return;
+    }
+    if (command.type === 'testSound') {
+      const themeFx = window.ThemeFX;
+      if (!themeFx || !themeFx._glue || !config.sound || config.soundVolume <= 0) return;
+      themeFx._glue.vm = {
+        EnableSound: true,
+        SoundVolume: config.soundVolume,
+        SoundScheme: config.soundScheme,
+      };
+      themeFx.playSound('donation');
       return;
     }
     if (command.type === 'clear') {
@@ -232,8 +441,25 @@
     }
   }
 
+  function deliverNormalizedEvent(event) {
+    if (!event) return;
+    if (config.widgetType === 'fundraiser') {
+      countFundraiserDonation(event);
+      return;
+    }
+    queue.enqueue(event);
+  }
+
+  function handleProviderEvent(raw) {
+    if (!raw || !['donationalerts', 'donatepay'].includes(raw.provider) || raw.kind !== 'donation') return;
+    const event = Engine.normalizeEvent(raw, {
+      currency: config.widgetType === 'fundraiser' ? config.fundraiserCurrency : config.currency,
+    });
+    if (event) deliverNormalizedEvent(event);
+  }
+
   async function pollControlCommands() {
-    const endpoint = controlEndpoint(`commands?controlId=${encodeURIComponent(config.controlId)}`);
+    const endpoint = controlEndpoint(`poll?controlId=${encodeURIComponent(config.controlId)}`);
     if (!endpoint || controlPollInFlight || document.visibilityState === 'hidden') return;
     controlPollInFlight = true;
     try {
@@ -246,6 +472,7 @@
       if (!response.ok) return;
       const result = await response.json();
       if (Array.isArray(result.commands)) result.commands.forEach(handleControlCommand);
+      if (!config.demo && Array.isArray(result.events)) result.events.forEach(handleProviderEvent);
     } catch (_) {
       // The local Dock bridge may not be running; MiniChat alerts still work normally.
     } finally {
@@ -327,10 +554,18 @@
     },
   });
 
+  function handleSocketEvent(raw) {
+    const event = Engine.normalizeEvent(raw, {
+      currency: config.widgetType === 'fundraiser' ? config.fundraiserCurrency : config.currency,
+    });
+    if (!event || (config.ignoreMinichatDonations && event.kind === 'donation')) return;
+    deliverNormalizedEvent(event);
+  }
+
   function startSocket() {
     socket = new Engine.ReconnectingSocket({
       url: config.wsUrl,
-      onData: (event) => queue.enqueue(event),
+      onData: handleSocketEvent,
       onState: (state, detail, retryMs) => setStatus(state, detail, retryMs),
     });
     socket.start();
@@ -346,10 +581,16 @@
   });
 
   applyTheme().then(() => {
+    if (config.widgetType === 'fundraiser') {
+      restoreFundraiserProgress();
+      if (config.fundraiserCountdownMode === 'deadline' && config.fundraiserDeadline > 0) {
+        window.setInterval(updateFundraiserCountdown, 30000);
+      }
+    }
     setStatus(config.demo ? 'demo' : 'connecting');
     if (!config.demo) {
       startSocket();
-    } else if (config.preview || new URLSearchParams(window.location.search).get('demo') === '1') {
+    } else if (config.widgetType === 'alerts' && (config.preview || new URLSearchParams(window.location.search).get('demo') === '1')) {
       window.setTimeout(() => queue.enqueue(Engine.makeDemoEvent('donation', config.minAmount)), 750);
     }
     startControlBridge();
