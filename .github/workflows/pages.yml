@@ -7,29 +7,44 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Do not cancel an in-progress Pages deployment; newer runs wait their turn.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Keep upload and deployment in separate jobs so Pages has time to register
+  # the artifact before deploy-pages looks it up.
+  build:
+    name: Build Pages artifact
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v7
       - name: Prepare static gallery
         run: |
           mkdir -p _site
           cp index.html overlay.html README.md README.en.md .nojekyll _site/
           cp -R assets themes docs _site/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  deploy:
+    name: Deploy gallery
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
