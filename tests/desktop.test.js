@@ -35,6 +35,7 @@ test('package exposes installable Windows targets and a desktop development comm
   assert.equal(packageManifest.main, 'desktop/main.cjs');
   assert.equal(packageManifest.scripts['app:dev'], 'electron .');
   assert.match(packageManifest.scripts['dist:win'], /--win nsis portable/);
+  assert.match(packageManifest.scripts['dist:win'], /--publish never/);
   assert.deepEqual(packageManifest.build.win.target.map((target) => target.target), ['nsis', 'portable']);
   assert.ok(packageManifest.build.files.includes('desktop/**/*'));
   assert.ok(packageManifest.build.files.includes('scripts/**/*'));
