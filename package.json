@@ -1,15 +1,75 @@
 {
   "name": "chrkd-minichat-overlays",
-  "version": "0.2.0-rc.1",
+  "version": "0.3.0-rc.1",
   "private": true,
-  "description": "Transparent OBS Browser Source alerts and theme builder for Minichat",
+  "description": "OBS Browser Source alerts, fundraiser, and donor leaderboard for MiniChat",
+  "main": "desktop/main.cjs",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check assets/engine.js && node --check assets/goal-presets.js && node --check assets/overlay.js && node --check assets/builder.js && node --check assets/theme-catalog.js && node --check assets/themefx.js && node --check assets/obs-panel.js && node --check scripts/obs-websocket-client.js && node --check scripts/donation-providers.js && node --check scripts/obs-control-server.js && python3 -m py_compile scripts/sync_themes.py",
+    "check": "node --check assets/engine.js && node --check assets/goal-presets.js && node --check assets/overlay.js && node --check assets/builder.js && node --check assets/theme-catalog.js && node --check assets/themefx.js && node --check assets/obs-panel.js && node --check scripts/obs-websocket-client.js && node --check scripts/donation-providers.js && node --check scripts/twitch-provider.js && node --check scripts/obs-control-server.js && node --check desktop/security.cjs && node --check desktop/main.cjs && python3 -m py_compile scripts/sync_themes.py",
     "serve": "python3 -m http.server 8000 --bind 0.0.0.0",
-    "obs-panel": "node scripts/obs-control-server.js"
+    "obs-panel": "node scripts/obs-control-server.js",
+    "app:dev": "electron .",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --dir"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ru.cherdakmd.minichat-overlays",
+    "productName": "MiniChat OBS Overlays",
+    "icon": "desktop/icon.ico",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "scripts/**/*",
+      "assets/**/*",
+      "themes/**/*",
+      "index.html",
+      "obs-panel.html",
+      "overlay.html",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "README.md",
+      "README.en.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MiniChat OBS Overlays",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable.${ext}"
+    }
   }
 }

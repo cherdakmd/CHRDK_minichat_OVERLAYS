@@ -8,6 +8,8 @@
   const root = document.documentElement;
   const stack = document.getElementById('alert-stack');
   const fundraiserWidget = document.getElementById('fundraiser-widget');
+  const topDonorsWidget = document.getElementById('top-donors-widget');
+  const topDonorsList = document.getElementById('top-donors-list');
   const statusBox = document.getElementById('connection-status');
   const statusLabel = statusBox.querySelector('.connection-status__label');
   const queueLabel = statusBox.querySelector('.connection-status__queue');
@@ -16,6 +18,7 @@
   let socket = null;
   let controlPollTimer = null;
   let controlHeartbeatTimer = null;
+  let topDonorsRefreshTimer = null;
   let controlPollInFlight = false;
   let latestControlState = 'connecting';
   let latestRetryMs = 0;
@@ -25,6 +28,7 @@
     currency: config.fundraiserCurrency,
     auto: config.fundraiserAuto,
   });
+  const donorLeaderboard = new Engine.DonorLeaderboard();
 
   function rgba(hex, alpha) {
     const value = String(hex || '#111111').replace('#', '');
@@ -59,6 +63,9 @@
     const text = Engine.validColor(theme.textColor) || '#F7F8FC';
     body.dataset.theme = config.themeId;
     root.dataset.theme = config.themeId;
+    body.dataset.overlay = config.widgetType;
+    root.dataset.overlay = config.widgetType;
+    document.title = `Minichat — ${{ alerts: 'Уведомления', fundraiser: 'Сбор средств', 'top-donors': 'Топ донатеров' }[config.widgetType] || 'Уведомления'}`;
     body.dataset.fx = config.ambient ? '1' : '0';
     root.style.setProperty('--theme-accent', accent);
     root.style.setProperty('--theme-background', rgba(bg, opacity));
@@ -73,8 +80,11 @@
     stack.dataset.align = config.alertAlign || 'center';
     fundraiserWidget.dataset.position = config.alertPosition || 'bottom';
     fundraiserWidget.dataset.align = config.alertAlign || 'center';
-    stack.hidden = config.widgetType === 'fundraiser';
+    topDonorsWidget.dataset.position = config.alertPosition || 'bottom';
+    topDonorsWidget.dataset.align = config.alertAlign || 'center';
+    stack.hidden = config.widgetType !== 'alerts';
     fundraiserWidget.hidden = config.widgetType !== 'fundraiser';
+    topDonorsWidget.hidden = config.widgetType !== 'top-donors';
     applyFundraiserDesign();
 
     const fontsReady = waitForStylesheet('theme-fonts', theme.fontCss);
@@ -302,6 +312,54 @@
     renderFundraiserProgress();
   }
 
+  function topDonorsStorageKey() {
+    return `minichat-top-donors:${config.controlId || window.location.pathname}`;
+  }
+
+  function saveDonorLeaderboard() {
+    try { window.localStorage.setItem(topDonorsStorageKey(), JSON.stringify(donorLeaderboard.snapshot())); } catch (_) {}
+  }
+
+  function restoreDonorLeaderboard() {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(topDonorsStorageKey()) || 'null');
+      donorLeaderboard.restore(stored);
+    } catch (_) {}
+    saveDonorLeaderboard();
+    renderTopDonors();
+  }
+
+  function renderTopDonors() {
+    if (config.widgetType !== 'top-donors') return;
+    const periodLabels = { day: '24 ЧАСА', week: '7 ДНЕЙ', month: '30 ДНЕЙ', all: 'ВСЁ ВРЕМЯ' };
+    const entries = donorLeaderboard.ranking({
+      period: config.topDonorsPeriod,
+      currency: config.topDonorsCurrency,
+      limit: config.topDonorsLimit,
+    });
+    topDonorsList.replaceChildren();
+    entries.forEach((entry, index) => {
+      const row = makeElement('li', 'top-donors-row');
+      row.append(makeElement('span', 'top-donors-row__rank', String(index + 1).padStart(2, '0')));
+      const identity = makeElement('span', 'top-donors-row__identity');
+      identity.append(makeElement('span', 'top-donors-row__name', entry.name));
+      identity.append(makeElement('span', 'top-donors-row__count', `${entry.donations} ${russianPlural(entry.donations, ['донат', 'доната', 'донатов'])}`));
+      row.append(identity);
+      const amount = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(entry.total);
+      row.append(makeElement('strong', 'top-donors-row__total', `${amount} ${entry.currency}`));
+      topDonorsList.append(row);
+    });
+    document.getElementById('top-donors-empty').hidden = entries.length > 0;
+    document.getElementById('top-donors-period-label').textContent = periodLabels[config.topDonorsPeriod] || periodLabels.week;
+  }
+
+  function recordTopDonorDonation(event) {
+    if (!donorLeaderboard.recordDonation(event)) return false;
+    saveDonorLeaderboard();
+    renderTopDonors();
+    return true;
+  }
+
   function russianPlural(value, forms) {
     const count = Math.abs(Math.trunc(Number(value) || 0));
     const lastTwo = count % 100;
@@ -404,6 +462,21 @@
 
   function handleControlCommand(command) {
     if (!command || typeof command !== 'object') return;
+    if (command.type === 'top-donors-reset') {
+      if (config.widgetType !== 'top-donors') return;
+      donorLeaderboard.clear();
+      saveDonorLeaderboard();
+      renderTopDonors();
+      return;
+    }
+    if (command.type === 'top-donors-test') {
+      if (config.widgetType !== 'top-donors') return;
+      recordTopDonorDonation({
+        provider: 'donationalerts', id: `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        kind: 'donation', name: 'Тестовый донатер', amount: 1234, currency: config.topDonorsCurrency, createdAt: Date.now(),
+      });
+      return;
+    }
     if (['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type)) {
       if (config.widgetType !== 'fundraiser') return;
       if (command.type === 'fundraiser-adjust') adjustFundraiser(command.amount);
@@ -433,6 +506,8 @@
     if (command.type === 'reconnect') {
       if (config.demo) {
         setStatus('demo', 'Демо-режим не подключается к MiniChat');
+      } else if (config.widgetType === 'top-donors') {
+        renderTopDonors();
       } else if (socket) {
         socket.reconnect();
       } else {
@@ -441,21 +516,29 @@
     }
   }
 
-  function deliverNormalizedEvent(event) {
+  function deliverNormalizedEvent(event, source) {
     if (!event) return;
     if (config.widgetType === 'fundraiser') {
       countFundraiserDonation(event);
+      return;
+    }
+    if (config.widgetType === 'top-donors') {
+      if (source === 'provider') recordTopDonorDonation(event);
       return;
     }
     queue.enqueue(event);
   }
 
   function handleProviderEvent(raw) {
-    if (!raw || !['donationalerts', 'donatepay'].includes(raw.provider) || raw.kind !== 'donation') return;
-    const event = Engine.normalizeEvent(raw, {
+    if (!raw || typeof raw !== 'object') return;
+    const donationProvider = ['donationalerts', 'donatepay'].includes(raw.provider) && raw.kind === 'donation';
+    const streamProvider = raw.provider === 'twitch' && ['follow', 'subscription', 'giftSubscription', 'raid', 'reward', 'other'].includes(raw.kind);
+    if (!donationProvider && !streamProvider) return;
+    const event = Engine.normalizeRoutedEvent(raw, 'provider', {
       currency: config.widgetType === 'fundraiser' ? config.fundraiserCurrency : config.currency,
+      ignoreMinichatDonations: config.ignoreMinichatDonations,
     });
-    if (event) deliverNormalizedEvent(event);
+    if (event) deliverNormalizedEvent(event, 'provider');
   }
 
   async function pollControlCommands() {
@@ -502,7 +585,7 @@
       stopped: 'Соединение остановлено',
     };
     statusBox.dataset.state = state;
-    statusBox.hidden = !(config.debug || config.status);
+    statusBox.hidden = config.widgetType === 'top-donors' || !(config.debug || config.status);
     statusLabel.textContent = names[state] || detail || state;
     const payload = { source: 'minichat-overlays', type: 'status', state, detail: detail || '', retryMs: retryMs || 0 };
     if (window.parent && window.parent !== window) window.parent.postMessage(payload, '*');
@@ -555,11 +638,12 @@
   });
 
   function handleSocketEvent(raw) {
-    const event = Engine.normalizeEvent(raw, {
+    if (config.widgetType === 'top-donors') return;
+    const event = Engine.normalizeRoutedEvent(raw, 'minichat', {
       currency: config.widgetType === 'fundraiser' ? config.fundraiserCurrency : config.currency,
+      ignoreMinichatDonations: config.ignoreMinichatDonations,
     });
-    if (!event || (config.ignoreMinichatDonations && event.kind === 'donation')) return;
-    deliverNormalizedEvent(event);
+    if (event) deliverNormalizedEvent(event, 'minichat');
   }
 
   function startSocket() {
@@ -586,9 +670,12 @@
       if (config.fundraiserCountdownMode === 'deadline' && config.fundraiserDeadline > 0) {
         window.setInterval(updateFundraiserCountdown, 30000);
       }
+    } else if (config.widgetType === 'top-donors') {
+      restoreDonorLeaderboard();
+      topDonorsRefreshTimer = window.setInterval(renderTopDonors, 60000);
     }
-    setStatus(config.demo ? 'demo' : 'connecting');
-    if (!config.demo) {
+    setStatus(config.demo ? 'demo' : (config.widgetType === 'top-donors' ? 'connected' : 'connecting'));
+    if (!config.demo && config.widgetType !== 'top-donors') {
       startSocket();
     } else if (config.widgetType === 'alerts' && (config.preview || new URLSearchParams(window.location.search).get('demo') === '1')) {
       window.setTimeout(() => queue.enqueue(Engine.makeDemoEvent('donation', config.minAmount)), 750);
@@ -602,8 +689,10 @@
   window.addEventListener('beforeunload', () => {
     if (controlPollTimer !== null) window.clearInterval(controlPollTimer);
     if (controlHeartbeatTimer !== null) window.clearInterval(controlHeartbeatTimer);
+    if (topDonorsRefreshTimer !== null) window.clearInterval(topDonorsRefreshTimer);
     controlPollTimer = null;
     controlHeartbeatTimer = null;
+    topDonorsRefreshTimer = null;
     if (socket) socket.stop();
     else reportControlStatus('stopped', 0, true);
     queue.destroy();

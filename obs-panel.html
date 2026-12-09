@@ -16,8 +16,50 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span><strong>minichat<span>/</span>overlays</strong><small>OBS CONTROL DOCK</small></span>
       </a>
-      <a class="builder-link" href="index.html" target="_blank" rel="noopener">Конструктор ↗</a>
+      <div class="panel-header-actions">
+        <button id="copy-obs-url" class="button button--primary button--header" type="button">Скопировать ссылку OBS</button>
+        <button id="setup-wizard-toggle" class="button button--quiet button--header" type="button" aria-controls="setup-wizard" aria-expanded="true">Свернуть мастер</button>
+        <a class="builder-link" href="index.html" target="_blank" rel="noopener">Конструктор ↗</a>
+      </div>
     </header>
+
+    <section id="setup-wizard" class="panel-card setup-wizard" aria-labelledby="setup-wizard-heading">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">БЫСТРЫЙ СТАРТ</p>
+          <h2 id="setup-wizard-heading">Мастер настройки</h2>
+        </div>
+        <span id="setup-wizard-progress" class="state-pill" data-state="disconnected"><i></i><span>0 из 3 шагов</span></span>
+      </div>
+      <p class="hint setup-wizard-intro">Подключи OBS, при необходимости донатный сервис, затем скопируй ссылку Browser Source. Секреты остаются только в памяти этого приложения.</p>
+      <div class="setup-steps">
+        <article id="setup-step-obs" class="setup-step" data-complete="false">
+          <span class="setup-step-number" aria-hidden="true">1</span>
+          <div class="setup-step-copy">
+            <h2>Подключить OBS</h2>
+            <p>Включи WebSocket в OBS и введи пароль, если он задан.</p>
+          </div>
+          <button id="wizard-open-obs" class="button button--secondary" type="button">Перейти к OBS</button>
+        </article>
+        <article id="setup-step-provider" class="setup-step" data-complete="false">
+          <span class="setup-step-number" aria-hidden="true">2</span>
+          <div class="setup-step-copy">
+            <h2>Подключить сервис событий <small>необязательно</small></h2>
+            <p id="setup-provider-detail">Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.</p>
+          </div>
+          <button id="wizard-open-providers" class="button button--secondary" type="button">Открыть сервисы</button>
+        </article>
+        <article id="setup-step-url" class="setup-step" data-complete="false">
+          <span class="setup-step-number" aria-hidden="true">3</span>
+          <div class="setup-step-copy">
+            <h2>Добавить Browser Source</h2>
+            <p>Скопируй ссылку активного модуля и вставь её в OBS → Browser Source. Модуль выбирается ниже.</p>
+          </div>
+          <button id="wizard-copy-obs-url" class="button button--primary" type="button">Скопировать ссылку OBS</button>
+        </article>
+      </div>
+      <p id="setup-wizard-message" class="hint" role="status" aria-live="polite">Сначала добавь Browser Source с нужной ссылкой; затем привяжи его в соответствующей вкладке ниже.</p>
+    </section>
 
     <section class="panel-card" aria-labelledby="obs-heading">
       <div class="card-heading">
@@ -41,8 +83,8 @@
     <section class="panel-card provider-card" aria-labelledby="donation-sources-heading">
       <div class="card-heading">
         <div>
-          <p class="eyebrow">LIVE DONATIONS</p>
-          <h2 id="donation-sources-heading">Донатные сервисы</h2>
+          <p class="eyebrow">LIVE PROVIDERS</p>
+          <h2 id="donation-sources-heading">Сервисы событий</h2>
         </div>
         <span id="providers-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
       </div>
@@ -54,12 +96,17 @@
             <h3 id="donationalerts-heading">DonationAlerts</h3>
             <span id="donationalerts-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
           </div>
-          <label class="compact-field" for="da-client-id"><span>Client ID приложения</span><input id="da-client-id" type="text" inputmode="text" autocomplete="off" placeholder="Client ID из OAuth-приложения"></label>
-          <label class="compact-field compact-field--password" for="da-client-secret"><span>Client Secret <small>не отправляй в чат</small></span><input id="da-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
-          <p class="provider-callback">Callback URI <code id="da-redirect-uri">http://127.0.0.1:8765/api/donations/donationalerts/callback</code></p>
-          <p id="donationalerts-detail" class="hint" role="status" aria-live="polite">Нужны scopes <code>oauth-user-show</code> и <code>oauth-donation-subscribe</code>.</p>
+          <p class="hint provider-method">Авторизация аккаунта через OAuth. Данные OAuth-приложения вводятся только при первой настройке.</p>
+          <details id="donationalerts-advanced" class="provider-advanced">
+            <summary>Расширенные настройки OAuth-приложения</summary>
+            <label class="compact-field" for="da-client-id"><span>Client ID приложения</span><input id="da-client-id" type="text" inputmode="text" autocomplete="off" placeholder="Client ID из OAuth-приложения"></label>
+            <label class="compact-field compact-field--password" for="da-client-secret"><span>Client Secret <small>не отправляй в чат</small></span><input id="da-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
+            <p class="provider-callback">Callback URI <code id="da-redirect-uri">http://127.0.0.1:8765/api/donations/donationalerts/callback</code></p>
+            <p class="hint">Разреши scopes <code>oauth-user-show</code> и <code>oauth-donation-subscribe</code> в настройках приложения.</p>
+          </details>
+          <p id="donationalerts-detail" class="hint" role="status" aria-live="polite">После настройки OAuth-приложения нажми «Подключить DonationAlerts».</p>
           <div class="button-row">
-            <button id="connect-donationalerts" class="button button--primary" type="button">Авторизовать</button>
+            <button id="connect-donationalerts" class="button button--primary" type="button">Подключить DonationAlerts</button>
             <button id="disconnect-donationalerts" class="button button--quiet" type="button" hidden>Отключить</button>
           </div>
         </article>
@@ -69,31 +116,84 @@
             <h3 id="donatepay-heading">DonatePay</h3>
             <span id="donatepay-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
           </div>
-          <label class="compact-field compact-field--password" for="donatepay-api-token"><span>API-токен DonatePay <small>не пароль аккаунта</small></span><input id="donatepay-api-token" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
-          <p id="donatepay-detail" class="hint" role="status" aria-live="polite">Используй API-токен из кабинета DonatePay. Сервис подключается через защищённый WebSocket.</p>
+          <p class="hint provider-method">Подключение по API-токену DonatePay — не по паролю от аккаунта.</p>
+          <details id="donatepay-advanced" class="provider-advanced">
+            <summary>Расширенная настройка: API-токен</summary>
+            <label class="compact-field compact-field--password" for="donatepay-api-token"><span>API-токен DonatePay <small>не пароль аккаунта</small></span><input id="donatepay-api-token" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
+          </details>
+          <p id="donatepay-detail" class="hint" role="status" aria-live="polite">Нажми «Подключить DonatePay», затем введи токен в расширенных настройках.</p>
           <div class="button-row">
-            <button id="connect-donatepay" class="button button--primary" type="button">Подключить</button>
+            <button id="connect-donatepay" class="button button--primary" type="button">Подключить DonatePay</button>
             <button id="disconnect-donatepay" class="button button--quiet" type="button" hidden>Отключить</button>
           </div>
         </article>
+
+        <article class="provider-panel" aria-labelledby="twitch-heading">
+          <div class="provider-panel-heading">
+            <h3 id="twitch-heading">Twitch</h3>
+            <span id="twitch-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
+          </div>
+          <p class="hint provider-method">OAuth авторизация аккаунта-стримера. Получаем фоллоу, подписки и подарки, входящие рейды и баллы канала.</p>
+          <details id="twitch-advanced" class="provider-advanced">
+            <summary>Расширенные настройки Twitch OAuth</summary>
+            <label class="compact-field" for="twitch-client-id"><span>Client ID приложения</span><input id="twitch-client-id" type="text" inputmode="text" autocomplete="off" placeholder="Client ID из Twitch Developer Console"></label>
+            <label class="compact-field compact-field--password" for="twitch-client-secret"><span>Client Secret <small>только локально</small></span><input id="twitch-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
+            <label class="compact-field" for="twitch-channel-login"><span>Логин Twitch-канала</span><input id="twitch-channel-login" type="text" inputmode="text" autocomplete="off" maxlength="25" placeholder="например, streamer_name"></label>
+            <p class="provider-callback">Callback URI <code id="twitch-redirect-uri">http://127.0.0.1:8765/api/providers/twitch/callback</code></p>
+            <p class="hint">Создай OAuth-приложение в <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noreferrer">Twitch Developer Console</a>, укажи этот Callback URL и Website URL, затем введи Client ID и Secret. OAuth-права подтверждаются в отдельном окне.</p>
+          </details>
+          <p id="twitch-detail" class="hint" role="status" aria-live="polite">Настройки приложения хранятся только в памяти локального моста и исчезают после его остановки.</p>
+          <div class="button-row">
+            <button id="connect-twitch" class="button button--primary" type="button">Подключить Twitch</button>
+            <button id="disconnect-twitch" class="button button--quiet" type="button" hidden>Отключить</button>
+          </div>
+        </article>
       </div>
-      <p id="donation-providers-message" class="hint" role="status" aria-live="polite">Секреты не сохраняются после остановки локального моста. Если один и тот же донат уже приходит через MiniChat, включи в настройках Browser Source фильтр дублей.</p>
+      <p id="donation-providers-message" class="hint" role="status" aria-live="polite">Секреты не сохраняются после остановки локального моста. Если один донат приходит и через сервис, и через MiniChat, настрой фильтр отдельно во вкладках каждого нужного модуля.</p>
     </section>
 
     <section class="panel-card" aria-labelledby="module-heading">
       <div class="card-heading">
         <div>
-          <p class="eyebrow">BROWSER SOURCE</p>
-          <h2 id="module-heading">Статус модуля</h2>
+          <p class="eyebrow">BROWSER SOURCE · МОДУЛИ</p>
+          <h2 id="module-heading">Уведомления</h2>
         </div>
         <span id="module-state-pill" class="state-pill" data-state="offline"><i></i><span>Ожидает источник</span></span>
       </div>
-      <label class="compact-field source-field" for="overlay-source"><span>Оверлей в OBS</span><select id="overlay-source" disabled><option value="">Сначала подключите OBS</option></select></label>
+      <div class="module-tabs" role="tablist" aria-label="Модули оверлея">
+        <button id="module-tab-alerts" class="module-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="module-panel-alerts" data-module-tab="alerts">Уведомления</button>
+        <button id="module-tab-fundraiser" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-fundraiser" data-module-tab="fundraiser">Сбор средств</button>
+        <button id="module-tab-top-donors" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-top-donors" data-module-tab="top-donors">Топ донатеров</button>
+      </div>
+      <div id="module-panel-alerts" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-alerts" data-module-panel="alerts">
+        <label class="compact-field source-field" for="overlay-source-alerts"><span>Browser Source уведомлений</span><select id="overlay-source-alerts" data-module-source="alerts" disabled><option value="">Сначала подключите OBS</option></select></label>
+        <div class="module-address-field">
+          <label class="compact-field" for="module-url-alerts"><span>Отдельная ссылка для OBS</span><input id="module-url-alerts" type="url" readonly spellcheck="false"></label>
+          <button id="copy-module-url-alerts" class="button button--quiet" type="button">Копировать ссылку</button>
+        </div>
+        <p class="hint">Добавь этот адрес отдельным Browser Source в OBS. Настройки и ссылка уведомлений не меняют источник сбора.</p>
+      </div>
+      <div id="module-panel-fundraiser" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-fundraiser" data-module-panel="fundraiser" hidden>
+        <label class="compact-field source-field" for="overlay-source-fundraiser"><span>Browser Source сбора средств</span><select id="overlay-source-fundraiser" data-module-source="fundraiser" disabled><option value="">Сначала подключите OBS</option></select></label>
+        <div class="module-address-field">
+          <label class="compact-field" for="module-url-fundraiser"><span>Отдельная ссылка для OBS</span><input id="module-url-fundraiser" type="url" readonly spellcheck="false"></label>
+          <button id="copy-module-url-fundraiser" class="button button--quiet" type="button">Копировать ссылку</button>
+        </div>
+        <p class="hint">Добавь этот адрес отдельным Browser Source в OBS. Цель, прогресс и пресеты хранятся отдельно от уведомлений.</p>
+      </div>
+      <div id="module-panel-top-donors" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-top-donors" data-module-panel="top-donors" hidden>
+        <label class="compact-field source-field" for="overlay-source-top-donors"><span>Browser Source топ-донатеров</span><select id="overlay-source-top-donors" data-module-source="top-donors" disabled><option value="">Сначала подключите OBS</option></select></label>
+        <div class="module-address-field">
+          <label class="compact-field" for="module-url-top-donors"><span>Отдельная ссылка для OBS</span><input id="module-url-top-donors" type="url" readonly spellcheck="false"></label>
+          <button id="copy-module-url-top-donors" class="button button--quiet" type="button">Копировать ссылку</button>
+        </div>
+        <p class="hint">Отдельный рейтинг по DonationAlerts и DonatePay. MiniChat в этом модуле не учитывается; история накапливается локально на этом Browser Source.</p>
+      </div>
       <button id="refresh-sources" class="button button--quiet" type="button" disabled>Обновить список Browser Source</button>
-      <p id="module-detail" class="hint">Панель покажет состояние выбранного Browser Source.</p>
+      <p id="module-detail" class="hint">Сначала подключи OBS, затем привяжи отдельный Browser Source к каждому модулю.</p>
       <details class="source-help">
-        <summary>Как подключить оверлей в OBS</summary>
-        <p>В OBS добавьте источник «Браузер» обычным способом и укажите ссылку на <code>overlay.html</code>. Затем обновите список Browser Source выше. Dock меняет только параметры выбранного оверлея.</p>
+        <summary>Как подключить модули в OBS</summary>
+        <p>Добавь три Browser Source вручную: отдельную ссылку для уведомлений, сбора средств и топ-донатеров. Dock не создаёт источники, а привязывает выбранный Browser Source к активной вкладке и сохраняет настройки каждого модуля отдельно.</p>
       </details>
     </section>
 
@@ -106,9 +206,10 @@
       </div>
 
       <label class="compact-field" for="theme-select"><span>Тема</span><select id="theme-select"></select></label>
-      <label class="compact-field" for="overlay-mode"><span>Что показывает этот Browser Source</span><select id="overlay-mode"><option value="alerts">Уведомления MiniChat</option><option value="fundraiser">Сбор средств</option></select></label>
-      <label class="compact-field" for="overlay-ws-url"><span>MiniChat WebSocket</span><input id="overlay-ws-url" type="url" value="ws://localhost:4848/Chat" spellcheck="false" autocomplete="off"></label>
-      <label class="provider-dedup-toggle"><input id="ignore-minichat-donations" type="checkbox"><span>Игнорировать донаты MiniChat, если они уже приходят напрямую из подключённых сервисов</span></label>
+      <input id="overlay-mode" type="hidden" value="alerts">
+      <p id="active-module-description" class="hint module-settings-description">Настройки этого Browser Source для уведомлений.</p>
+      <label id="minichat-ws-field" class="compact-field" for="overlay-ws-url"><span>MiniChat WebSocket</span><input id="overlay-ws-url" type="url" value="ws://localhost:4848/Chat" spellcheck="false" autocomplete="off"></label>
+      <label id="ignore-minichat-donations-row" class="provider-dedup-toggle"><input id="ignore-minichat-donations" type="checkbox"><span>Игнорировать донаты MiniChat в этом Browser Source<small>Оставляет прямые DonationAlerts/DonatePay; действует только после «Применить в OBS» в текущем разделе</small></span></label>
 
       <fieldset class="event-fieldset size-fieldset">
         <legend>Размер и расположение</legend>
@@ -125,10 +226,10 @@
       </fieldset>
 
       <div class="switch-list">
-        <label class="switch-row" for="status-enabled"><span><strong>Статус в Browser Source</strong><small>Показывать подключение в кадре</small></span><span class="switch"><input id="status-enabled" type="checkbox"><i></i></span></label>
-        <label class="switch-row" for="demo-enabled"><span><strong>Демо без MiniChat</strong><small>Для проверки, не для эфира</small></span><span class="switch"><input id="demo-enabled" type="checkbox"><i></i></span></label>
+        <label id="status-setting-row" class="switch-row" for="status-enabled"><span><strong>Статус в Browser Source</strong><small>Показывать подключение в кадре</small></span><span class="switch"><input id="status-enabled" type="checkbox"><i></i></span></label>
+        <label id="demo-setting-row" class="switch-row" for="demo-enabled"><span><strong>Демо без MiniChat</strong><small>Для проверки, не для эфира</small></span><span class="switch"><input id="demo-enabled" type="checkbox"><i></i></span></label>
       </div>
-      <div class="button-row button-row--compact">
+      <div id="overlay-reconnect-row" class="button-row button-row--compact">
         <button id="reconnect-overlay" class="button button--secondary" type="button">Переподключить модуль</button>
       </div>
 
@@ -310,6 +411,23 @@
           <div class="button-row button-row--compact">
             <button id="goal-set" class="button button--primary" type="button">Задать сумму</button>
             <button id="goal-reset" class="button button--quiet" type="button">Сбросить к старту</button>
+          </div>
+        </fieldset>
+      </div>
+
+      <div id="top-donors-settings" hidden>
+        <p class="hint top-donors-settings-intro">Рейтинг строится только по событиям DonationAlerts и DonatePay, полученным этим Browser Source. История хранится локально и не загружается из кабинетов провайдеров.</p>
+        <div class="two-column-fields">
+          <label class="compact-field" for="top-donors-period"><span>Период рейтинга</span><select id="top-donors-period"><option value="day">Последние 24 часа</option><option value="week" selected>Последние 7 дней</option><option value="month">Последние 30 дней</option><option value="all">За всё время</option></select></label>
+          <label class="compact-field" for="top-donors-limit"><span>Количество мест</span><select id="top-donors-limit"><option value="3" selected>Топ 3</option><option value="5">Топ 5</option><option value="10">Топ 10</option></select></label>
+        </div>
+        <label class="compact-field" for="top-donors-currency"><span>Валюта рейтинга (символ или код)</span><input id="top-donors-currency" type="text" maxlength="8" value="₽"></label>
+        <fieldset class="event-fieldset">
+          <legend>Проверка и история</legend>
+          <p class="hint">Одинаковые имена в одной валюте объединяются. На каждом Browser Source хранится до 5 000 последних платежей.</p>
+          <div class="button-row button-row--compact">
+            <button id="top-donors-test" class="button button--secondary" type="button">Добавить тестовый донат</button>
+            <button id="top-donors-reset" class="button button--quiet" type="button">Очистить рейтинг</button>
           </div>
         </fieldset>
       </div>

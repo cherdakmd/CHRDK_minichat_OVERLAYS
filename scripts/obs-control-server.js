@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ObsWebSocketClient } = require('./obs-websocket-client.js');
 const { DonationProviderManager } = require('./donation-providers.js');
+const { TwitchProviderManager } = require('./twitch-provider.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PORT = 8765;
@@ -119,7 +120,7 @@ function normalizeProviderDonation(value) {
   const amount = Number(value.amount);
   const currency = safeDonationText(value.currency, 8);
   if (!id || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 || !currency) return null;
-  return {
+  const donation = {
     provider: value.provider,
     id: `${value.provider}:${id}`.slice(0, 180),
     kind: 'donation',
@@ -128,6 +129,36 @@ function normalizeProviderDonation(value) {
     currency,
     message: safeDonationText(value.message, 2000),
   };
+  if (Number.isFinite(value.createdAt)) donation.createdAt = value.createdAt;
+  else if (typeof value.createdAt === 'string' && value.createdAt.trim()) donation.createdAt = value.createdAt.trim().slice(0, 64);
+  return donation;
+}
+
+function normalizeProviderEvent(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const provider = safeDonationText(value.provider, 32).toLowerCase();
+  if (provider === 'donationalerts' || provider === 'donatepay') return normalizeProviderDonation(value);
+  if (provider !== 'twitch') return null;
+  const kind = safeDonationText(value.kind, 32);
+  if (!EVENT_KINDS.has(kind) || kind === 'donation') return null;
+  const rawId = safeDonationText(value.id, 160);
+  if (!rawId) return null;
+  const id = rawId.startsWith(`${provider}:`) ? rawId : `${provider}:${rawId}`;
+  const event = {
+    provider,
+    id: id.slice(0, 180),
+    kind,
+    name: safeDonationText(value.name, 100) || 'Аноним',
+    message: safeDonationText(value.message, 2000),
+    recipient: safeDonationText(value.recipient, 100),
+    customLabel: safeDonationText(value.customLabel, 160),
+    sourceType: safeDonationText(value.sourceType, 40) || 'Twitch',
+  };
+  const count = Number(value.count);
+  if (Number.isFinite(count) && count > 0) event.count = Math.min(100000, Math.round(count));
+  if (typeof value.createdAt === 'number' && Number.isFinite(value.createdAt)) event.createdAt = value.createdAt;
+  else if (typeof value.createdAt === 'string' && value.createdAt.trim()) event.createdAt = value.createdAt.trim().slice(0, 64);
+  return event;
 }
 
 function sendJson(res, status, value) {
@@ -189,20 +220,20 @@ function createObsControlServer(options = {}) {
   const controlOrigins = new Map();
   const createObsClient = options.createObsClient || ((config) => new ObsWebSocketClient(config));
 
-  function publishProviderDonation(value) {
-    const donation = normalizeProviderDonation(value);
-    if (!donation) return false;
+  function publishProviderEvent(value) {
+    const providerEvent = normalizeProviderEvent(value);
+    if (!providerEvent) return false;
     const now = Date.now();
     for (const [id, seenAt] of providerDonationIds) if (now - seenAt > 86400000) providerDonationIds.delete(id);
-    if (providerDonationIds.has(donation.id)) return false;
-    providerDonationIds.set(donation.id, now);
+    if (providerDonationIds.has(providerEvent.id)) return false;
+    providerDonationIds.set(providerEvent.id, now);
     while (providerDonationIds.size > 1000) providerDonationIds.delete(providerDonationIds.keys().next().value);
 
     for (const [controlId, status] of overlayStatuses) {
       if (!status || now - Number(status.updatedAt) > 15000 || ['demo', 'stopped'].includes(status.state)) continue;
       const queue = overlayDonationEvents.get(controlId) || [];
-      if (queue.some((event) => event.id === donation.id)) continue;
-      queue.push(donation);
+      if (queue.some((event) => event.id === providerEvent.id)) continue;
+      queue.push(providerEvent);
       while (queue.length > 50) queue.shift();
       overlayDonationEvents.set(controlId, queue);
     }
@@ -210,9 +241,14 @@ function createObsControlServer(options = {}) {
   }
 
   const donationProviders = options.donationProviders || new DonationProviderManager({
-    onDonation: publishProviderDonation,
+    onDonation: publishProviderEvent,
     fetch: options.providerFetch,
     WebSocketImpl: options.providerWebSocket,
+  });
+  const twitchProvider = options.twitchProvider || new TwitchProviderManager({
+    onEvent: publishProviderEvent,
+    fetch: options.twitchFetch,
+    WebSocketImpl: options.twitchWebSocket,
   });
 
   function requireObs() {
@@ -280,6 +316,7 @@ function createObsControlServer(options = {}) {
     }
 
     const isDonationCallback = pathname === '/api/donations/donationalerts/callback';
+    const isTwitchCallback = pathname === '/api/providers/twitch/callback';
     if (pathname.startsWith('/api/obs/')) {
       if (!isLoopbackHostHeader(req.headers.host) || !sameOriginRequest(req)) {
         throw new HttpError(403, 'OBS можно управлять только из локальной Dock-панели.');
@@ -287,6 +324,10 @@ function createObsControlServer(options = {}) {
     } else if (pathname.startsWith('/api/donations/')) {
       if (!isLoopbackHostHeader(req.headers.host) || (!isDonationCallback && !sameOriginRequest(req))) {
         throw new HttpError(403, 'Донатные сервисы можно подключать только из локальной Dock-панели.');
+      }
+    } else if (pathname.startsWith('/api/providers/')) {
+      if (!isLoopbackHostHeader(req.headers.host) || (!isTwitchCallback && !sameOriginRequest(req))) {
+        throw new HttpError(403, 'Сервисы можно подключать только из локальной Dock-панели.');
       }
     } else if (!isControlRoute && !sameOriginRequest(req)) {
       throw new HttpError(403, 'Разрешены только запросы с этой панели.');
@@ -297,7 +338,38 @@ function createObsControlServer(options = {}) {
     }
 
     if (pathname === '/api/donations/status' && method === 'GET') {
-      return sendJson(res, 200, donationProviders.getStatus());
+      const status = donationProviders.getStatus();
+      return sendJson(res, 200, {
+        ...status,
+        providers: { ...(status.providers || {}), twitch: twitchProvider.getStatus() },
+      });
+    }
+
+    if (pathname === '/api/providers/twitch/authorize' && method === 'POST') {
+      const body = await readJson(req);
+      const redirectUri = new URL('/api/providers/twitch/callback', `http://${req.headers.host}`).href;
+      try {
+        return sendJson(res, 200, twitchProvider.beginOAuth(body.clientId, body.clientSecret, body.channelLogin, redirectUri));
+      } catch (error) {
+        throw new HttpError(400, error.message || 'Не удалось начать авторизацию Twitch.');
+      }
+    }
+
+    if (pathname === '/api/providers/twitch/callback' && method === 'GET') {
+      try {
+        await twitchProvider.completeOAuth({
+          code: url.searchParams.get('code') || '',
+          state: url.searchParams.get('state') || '',
+          error: url.searchParams.get('error') || '',
+        });
+        return sendHtml(res, 200, '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Авторизация Twitch завершена</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>Авторизация Twitch завершена</h1><p>Вернитесь в OBS Dock: подключение EventSub ещё проверяется, статус обновится автоматически.</p></body></html>');
+      } catch (_) {
+        return sendHtml(res, 400, '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Подключение Twitch</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>Подключение не завершено</h1><p>Вернитесь в OBS Dock, проверьте статус Twitch и запустите подключение заново.</p></body></html>');
+      }
+    }
+
+    if (pathname === '/api/providers/twitch/disconnect' && method === 'POST') {
+      return sendJson(res, 200, { status: twitchProvider.disconnect() });
     }
 
     if (pathname === '/api/donations/donationalerts/authorize' && method === 'POST') {
@@ -515,7 +587,8 @@ function createObsControlServer(options = {}) {
       const validTest = command.type === 'test' && EVENT_KINDS.has(String(command.kind || ''));
       const validAction = ['reconnect', 'clear', 'testSound'].includes(command.type);
       const validFundraiser = ['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type);
-      if (!validTest && !validAction && !validFundraiser) throw new HttpError(400, 'Неизвестная команда для оверлея.');
+      const validTopDonors = ['top-donors-reset', 'top-donors-test'].includes(command.type);
+      if (!validTest && !validAction && !validFundraiser && !validTopDonors) throw new HttpError(400, 'Неизвестная команда для оверлея.');
       const queued = { type: command.type, kind: validTest ? command.kind : '', id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` };
       if (validFundraiser && command.type !== 'fundraiser-reset') {
         const rawAmount = command.amount;
@@ -592,6 +665,7 @@ function createObsControlServer(options = {}) {
     if (obsClient) obsClient.close();
     obsClient = null;
     if (donationProviders && typeof donationProviders.close === 'function') donationProviders.close();
+    if (twitchProvider && typeof twitchProvider.close === 'function') twitchProvider.close();
     overlayStatuses.clear();
     overlayCommands.clear();
     overlayDonationEvents.clear();
@@ -599,7 +673,13 @@ function createObsControlServer(options = {}) {
     controlOrigins.clear();
   });
 
-  return { server, donationProviders, publishProviderDonation };
+  return {
+    server,
+    donationProviders,
+    twitchProvider,
+    publishProviderDonation: publishProviderEvent,
+    publishProviderEvent,
+  };
 }
 
 if (require.main === module) {
@@ -619,6 +699,7 @@ if (require.main === module) {
 module.exports = {
   createObsControlServer,
   isControlId,
+  normalizeProviderEvent,
   isLoopbackHostHeader,
   isOverlayUrl,
   isWebOrigin,

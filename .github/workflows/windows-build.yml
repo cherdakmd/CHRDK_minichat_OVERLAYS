@@ -1,0 +1,40 @@
+name: Windows desktop build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'arena/**'
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'assets/**'
+      - 'desktop/**'
+      - 'obs-panel.html'
+      - 'overlay.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/**'
+      - 'themes/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build NSIS installer and portable executable
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-executables
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 7

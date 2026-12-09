@@ -80,21 +80,33 @@ function waitFor(predicate, timeoutMs = 1500) {
 
 test('normalizes DonationAlerts and DonatePay publications and rejects non-donation or unsafe values', () => {
   assert.deepEqual(normalizeDonationAlerts({
-    data: { data: { id: 44, alert_type: 1, username: '  Ира  ', amount: '150.25', currency: 'RUB', message: 'Спасибо!' } },
+    data: { data: { id: 44, alert_type: 1, username: '  Ира  ', amount: '150.25', currency: 'RUB', message: 'Спасибо!', created_at: '2026-11-30T12:15:00.000Z' } },
   }), {
-    provider: 'donationalerts', id: '44', kind: 'donation', name: 'Ира', amount: 150.25, currency: 'RUB', message: 'Спасибо!',
+    provider: 'donationalerts', id: '44', kind: 'donation', name: 'Ира', amount: 150.25, currency: 'RUB', message: 'Спасибо!', createdAt: '2026-11-30T12:15:00.000Z',
   });
   assert.equal(normalizeDonationAlerts({ id: 45, alert_type: 2, username: 'Ира', amount: 10, currency: 'RUB' }), null);
   assert.equal(normalizeDonationAlerts({ id: 46, username: 'Ира', amount: '1e20', currency: 'RUB' }), null);
   assert.equal(normalizeDonationAlerts({ username: 'Ира', amount: 10, currency: 'RUB' }), null);
 
+  const replayOne = normalizeDonationAlerts({
+    id: 'centrifugo-publication-1', donation_id: 'da-payment-47', username: 'Ира', amount: 10, currency: 'RUB',
+  });
+  const replayTwo = normalizeDonationAlerts({
+    id: 'centrifugo-publication-2', donation_id: 'da-payment-47', username: 'Ира', amount: 10, currency: 'RUB',
+  });
+  assert.equal(replayOne.id, 'da-payment-47');
+  assert.equal(replayTwo.id, replayOne.id, 'a retry with a different transport ID must retain the payment ID');
+  assert.equal(normalizeDonationAlerts({
+    donation_id: '', id: 48, username: 'Ира', amount: 10, currency: 'RUB',
+  }).id, '48', 'an empty optional payment ID should fall back to the event ID');
+
   assert.deepEqual(normalizeDonatePay({
     data: {
       notification: { id: 81, type: 'donation', vars: JSON.stringify({ name: 'Миша', sum: '25,50', comment: 'Привет' }) },
-      transaction: { currency: 'EUR' },
+      transaction: { currency: 'EUR', created_at: 1796040900000 },
     },
   }), {
-    provider: 'donatepay', id: '81', kind: 'donation', name: 'Миша', amount: 25.5, currency: 'EUR', message: 'Привет',
+    provider: 'donatepay', id: '81', kind: 'donation', name: 'Миша', amount: 25.5, currency: 'EUR', message: 'Привет', createdAt: 1796040900000,
   });
   assert.equal(normalizeDonatePay({ notification: { id: 82, type: 'subscription', vars: '{}' } }), null);
   assert.equal(normalizeDonatePay({ notification: { id: 83, type: 'donation', vars: '{broken' } }), null);

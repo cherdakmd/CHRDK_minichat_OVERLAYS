@@ -95,6 +95,58 @@ body {
 .fundraiser-widget[data-align="center"] { align-items: center; }
 .fundraiser-widget[data-align="right"] { align-items: flex-end; }
 
+.top-donors-widget {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 28px 7vh;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.top-donors-widget[data-position="top"] { justify-content: flex-start; padding-top: 7vh; padding-bottom: 0; }
+.top-donors-widget[data-position="center"] { justify-content: center; padding-top: 0; padding-bottom: 0; }
+.top-donors-widget[data-position="bottom"] { justify-content: flex-end; padding-top: 0; padding-bottom: 7vh; }
+.top-donors-widget[data-align="left"] { align-items: flex-start; }
+.top-donors-widget[data-align="center"] { align-items: center; }
+.top-donors-widget[data-align="right"] { align-items: flex-end; }
+.top-donors-widget[hidden] { display: none !important; }
+.top-donors-card.fundraiser-card {
+  width: min(560px, 88vw);
+  padding: 22px 24px 18px;
+  text-align: left;
+}
+.top-donors-card {
+  overflow: hidden;
+  border: var(--alert-border, max(1px, var(--theme-border-width, 1px)) solid rgba(255,255,255,0.18));
+  border-radius: var(--alert-radius, var(--theme-radius, 14px));
+  background: var(--alert-background, var(--theme-background));
+  color: var(--alert-text, var(--theme-text));
+  font-family: var(--theme-font);
+  box-shadow: var(--alert-shadow, 0 22px 64px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.08));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: scale(var(--alert-scale, 1));
+  transform-origin: center center;
+}
+.top-donors-card__eyebrow { color: var(--alert-accent-color, var(--theme-accent)); font: 800 9px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.16em; }
+.top-donors-card__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 10px 0 14px; }
+.top-donors-card__heading h1 { min-width: 0; margin: 0; color: var(--alert-name-color, var(--theme-text)); font: 800 clamp(20px, 2.4vw, 32px)/1.12 var(--theme-font); overflow-wrap: anywhere; }
+.top-donors-card__period { flex: 0 0 auto; color: var(--alert-muted-color, rgba(241,245,255,0.64)); font: 700 9px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; }
+.top-donors-list { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.top-donors-row { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; align-items: center; gap: 10px; min-height: 46px; padding: 7px 10px; border: 1px solid var(--alert-divider-color, rgba(255,255,255,0.12)); border-radius: var(--alert-radius, 10px); background: var(--alert-track-background, rgba(0,0,0,0.2)); }
+.top-donors-row__rank { color: var(--alert-accent-color, var(--theme-accent)); font: 900 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; }
+.top-donors-row__identity { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.top-donors-row__name { overflow: hidden; color: var(--alert-name-color, var(--theme-text)); font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.top-donors-row__count { color: var(--alert-muted-color, rgba(241,245,255,0.58)); font: 600 8px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.top-donors-row__total { color: var(--alert-accent-color, var(--theme-accent)); font: 850 14px/1.2 var(--theme-font); text-align: right; white-space: nowrap; }
+.top-donors-card__empty { margin: 0; padding: 11px 0 3px; color: var(--alert-muted-color, rgba(241,245,255,0.62)); font-size: 11px; }
+.top-donors-card__empty[hidden] { display: none !important; }
+.top-donors-card__note { margin: 12px 0 0; color: var(--alert-muted-color, rgba(241,245,255,0.46)); font: 700 8px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+
 .fundraiser-card {
   --event-accent: var(--theme-accent);
   position: relative;

@@ -1,4 +1,4 @@
-name: Release ZIP
+name: Windows app and source ZIP
 
 on:
   push:
@@ -9,21 +9,55 @@ permissions:
   contents: write
 
 jobs:
-  package:
+  package-zip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build archive
+      - name: Build source archive
         run: |
           archive="Minichat-OBS-Overlays-${GITHUB_REF_NAME}.zip"
           python3 -c "from pathlib import Path; p=Path('start.bat'); p.write_bytes(p.read_bytes().replace(b'\\r\\n', b'\\n').replace(b'\\n', b'\\r\\n'))"
           zip -r "$archive" \
-            index.html overlay.html obs-panel.html start.bat package.json assets themes scripts docs \
+            index.html overlay.html obs-panel.html start.bat package.json package-lock.json desktop assets themes scripts docs \
             README.md README.en.md LICENSE THIRD_PARTY_NOTICES.md \
             -x '*/__pycache__/*' '*.pyc'
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-zip
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install packaging dependencies
+        run: npm ci
+      - name: Build Windows installer and portable app
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-executables
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [package-zip, windows-app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: ${{ env.ARCHIVE }}
+          files: release-assets/*

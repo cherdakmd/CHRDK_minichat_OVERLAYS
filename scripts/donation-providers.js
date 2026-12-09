@@ -45,6 +45,11 @@ function parseDonationAmount(value) {
   return Math.round(amount * 100000000) / 100000000;
 }
 
+function firstTimestamp(...values) {
+  return values.find((value) => (typeof value === 'number' && Number.isFinite(value))
+    || (typeof value === 'string' && value.trim())) ?? null;
+}
+
 function normalizeCurrency(value) {
   if (typeof value !== 'string' && typeof value !== 'number') return 'UNKNOWN';
   const currency = cleanText(value, 8);
@@ -71,10 +76,14 @@ function normalizeDonationAlerts(payload) {
   const record = unwrapPublication(payload);
   if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
   if (record.alert_type !== undefined && Number(record.alert_type) !== 1) return null;
-  const id = cleanText(record.id ?? record.alert_id ?? record.donation_id, 160);
+  // Prefer a donation-specific key over a transport/frame ID so a provider
+  // retry cannot count the same payment again under a different publication ID.
+  const id = [record.donation_id, record.alert_id, record.id]
+    .map((candidate) => cleanText(candidate, 160))
+    .find(Boolean) || '';
   const amount = parseDonationAmount(record.amount ?? record.amount_in_user_currency ?? record.amount_main);
   if (!id || amount === null) return null;
-  return {
+  const donation = {
     provider: 'donationalerts',
     id,
     kind: 'donation',
@@ -83,6 +92,9 @@ function normalizeDonationAlerts(payload) {
     currency: normalizeCurrency(record.currency ?? record.currency_code ?? record.currency_name),
     message: cleanText(record.message ?? record.comment, 2000),
   };
+  const createdAt = firstTimestamp(record.created_at, record.createdAt, record.created, record.timestamp, record.time, record.date, record.date_created);
+  if (createdAt !== null) donation.createdAt = createdAt;
+  return donation;
 }
 
 function normalizeDonatePay(payload) {
@@ -95,7 +107,7 @@ function normalizeDonatePay(payload) {
   const id = cleanText(notification.id ?? record.id ?? record.transaction?.id, 160);
   const amount = parseDonationAmount(vars.sum ?? record.transaction?.amount);
   if (!id || amount === null) return null;
-  return {
+  const donation = {
     provider: 'donatepay',
     id,
     kind: 'donation',
@@ -104,6 +116,13 @@ function normalizeDonatePay(payload) {
     currency: normalizeCurrency(record.transaction?.currency ?? record.currency),
     message: cleanText(vars.comment ?? vars.message, 2000),
   };
+  const createdAt = firstTimestamp(
+    record.transaction?.created_at, record.transaction?.createdAt, record.transaction?.timestamp,
+    record.created_at, record.createdAt, record.created, record.timestamp, record.time, record.date,
+    notification.created_at, notification.createdAt, notification.timestamp, vars.created_at, vars.createdAt,
+  );
+  if (createdAt !== null) donation.createdAt = createdAt;
+  return donation;
 }
 
 function decodeWebSocketMessage(data) {

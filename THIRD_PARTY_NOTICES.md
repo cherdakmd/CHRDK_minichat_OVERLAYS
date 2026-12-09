@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Electron desktop runtime
+
+The optional Windows desktop application bundles Electron 45.7.0, including its Chromium and Node.js runtime. Electron is distributed under the MIT License; the bundled Electron distribution also includes `LICENSES.chromium.html` for Chromium and its third-party components. Keep the Electron and Chromium notices supplied with the installed application when redistributing it.
+
 ## Minichat themes and ThemeFX
 
 All 39 bundled theme styles, icons and local font files, plus the shared ThemeFX library, are synchronized from [cherdakmd/minichat_THEMES](https://github.com/cherdakmd/minichat_THEMES). Theme source code and ThemeFX are distributed under the upstream MIT License; see [`themes/MINICHAT_THEMES-LICENSE.txt`](themes/MINICHAT_THEMES-LICENSE.txt).

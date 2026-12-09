@@ -196,10 +196,10 @@
     const countValue = firstValue(objects, ['GiftCount', 'ViewerCount', 'Viewers', 'Count', 'Quantity']);
     const count = parseNumber(countValue);
     const id = textValue(firstValue(objects, ['GUID', 'Id', 'ID', 'EventId', 'EventID', 'TransactionId']));
-    const customLabel = plainText(firstValue(objects, ['EventTitle', 'RewardName', 'RewardTitle', 'Title']));
+    const customLabel = plainText(firstValue(objects, ['CustomLabel', 'EventTitle', 'RewardName', 'RewardTitle', 'Title']));
     const createdAt = firstValue(objects, ['Time', 'Timestamp', 'CreatedAt', 'Date']);
 
-    return {
+    const event = {
       id: id || '',
       kind,
       name,
@@ -210,8 +210,19 @@
       count,
       customLabel,
       createdAt: createdAt || null,
-      sourceType: textValue(caseValue(record, ['Type', 'type'])) || 'Live',
+      sourceType: textValue(caseValue(record, ['SourceType', 'Type', 'type'])) || 'Live',
     };
+    const provider = textValue(caseValue(record, ['provider'])).toLowerCase();
+    if (['donationalerts', 'donatepay', 'twitch'].includes(provider)) event.provider = provider;
+    return event;
+  }
+
+  function normalizeRoutedEvent(record, source, options) {
+    const settings = options || {};
+    const event = normalizeEvent(record, settings);
+    if (!event) return null;
+    if (source === 'minichat' && settings.ignoreMinichatDonations && event.kind === 'donation') return null;
+    return event;
   }
 
   function parseFrame(raw) {
@@ -302,12 +313,13 @@
     const durationSeconds = clampNumber(params.get('duration'), 6, 2, 30);
     const scheme = ['classic', 'retro', 'bubble', 'crystal', 'spooky'].includes(params.get('soundScheme'))
       ? params.get('soundScheme') : 'classic';
+    const widgetType = ['alerts', 'fundraiser', 'top-donors'].includes(params.get('type')) ? params.get('type') : 'alerts';
 
     return {
       theme,
       themeId: theme.id,
       wsUrl: validSocketUrl(params.get('ws') || DEFAULT_WS),
-      demo: boolParam(params, 'demo', false),
+      demo: widgetType === 'top-donors' ? false : boolParam(params, 'demo', false),
       preview: boolParam(params, 'preview', false),
       debug: boolParam(params, 'debug', false),
       minAmount,
@@ -321,7 +333,10 @@
       alertScale: clampNumber(params.get('alertScale'), 100, 50, 150) / 100,
       alertPosition: ['top', 'center', 'bottom'].includes(params.get('alertPosition')) ? params.get('alertPosition') : 'bottom',
       alertAlign: ['left', 'center', 'right'].includes(params.get('alertAlign')) ? params.get('alertAlign') : 'center',
-      widgetType: ['alerts', 'fundraiser'].includes(params.get('type')) ? params.get('type') : 'alerts',
+      widgetType,
+      topDonorsPeriod: enumParam(params, 'topPeriod', ['day', 'week', 'month', 'all'], 'week'),
+      topDonorsLimit: [3, 5, 10].includes(Number(params.get('topLimit'))) ? Number(params.get('topLimit')) : 3,
+      topDonorsCurrency: toCurrency(params.get('topCurrency'), '₽').slice(0, 8) || '₽',
       fundraiserTitle: String(params.get('goalTitle') || 'Цель стрима').trim().slice(0, 80) || 'Цель стрима',
       fundraiserTarget: clampNumber(params.get('goalTarget'), 10000, 1, 1000000000),
       fundraiserCurrent: clampNumber(params.get('goalCurrent'), 0, 0, 1000000000),
@@ -551,6 +566,98 @@
     }
   }
 
+  class DonorLeaderboard {
+    constructor(options) {
+      const opts = options || {};
+      this.maxEvents = Math.max(100, Math.min(10000, Math.round(Number(opts.maxEvents) || 5000)));
+      this.events = [];
+      this.seenDonationIds = new Map();
+    }
+
+    clear() {
+      this.events = [];
+      this.seenDonationIds.clear();
+    }
+
+    restore(snapshot, now = Date.now()) {
+      this.clear();
+      if (!snapshot || Number(snapshot.version) !== 1 || !Array.isArray(snapshot.events)) return false;
+      snapshot.events.slice(-this.maxEvents).forEach((entry) => {
+        if (!entry || typeof entry !== 'object') return;
+        const provider = String(entry.provider || '').toLowerCase();
+        const id = String(entry.id || '').trim().slice(0, 256);
+        const amount = Number(entry.amount);
+        const timestamp = Number(entry.timestamp);
+        const currency = toCurrency(entry.currency, '');
+        const name = String(entry.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (!['donationalerts', 'donatepay'].includes(provider) || !id || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000
+          || !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now + 5 * 60 * 1000 || !currency || !name) return;
+        const key = `${provider}:${id}`;
+        if (this.seenDonationIds.has(key)) return;
+        const event = { provider, id, name, amount, currency, timestamp };
+        this.events.push(event);
+        this.seenDonationIds.set(key, timestamp);
+      });
+      while (this.events.length > this.maxEvents) {
+        const removed = this.events.shift();
+        this.seenDonationIds.delete(`${removed.provider}:${removed.id}`);
+      }
+      return true;
+    }
+
+    snapshot() {
+      return { version: 1, events: this.events.slice(-this.maxEvents).map((event) => ({ ...event })) };
+    }
+
+    recordDonation(event, now = Date.now()) {
+      if (!event || event.kind !== 'donation' || !['donationalerts', 'donatepay'].includes(String(event.provider || '').toLowerCase())) return false;
+      const provider = String(event.provider).toLowerCase();
+      const id = String(event.id || '').trim().slice(0, 256);
+      const amount = Number(event.amount);
+      const currency = toCurrency(event.currency, '');
+      const name = String(event.name || 'Аноним').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Аноним';
+      if (!id || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 || !currency) return false;
+      const key = `${provider}:${id}`;
+      if (this.seenDonationIds.has(key)) return false;
+      let timestamp = Number(event.createdAt);
+      if (!Number.isFinite(timestamp)) timestamp = Date.parse(String(event.createdAt || ''));
+      if (Number.isFinite(timestamp) && timestamp > 0 && timestamp < 1000000000000) timestamp *= 1000;
+      if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now + 5 * 60 * 1000) timestamp = now;
+      const record = { provider, id, name, amount, currency, timestamp };
+      this.events.push(record);
+      this.seenDonationIds.set(key, timestamp);
+      while (this.events.length > this.maxEvents) {
+        const removed = this.events.shift();
+        this.seenDonationIds.delete(`${removed.provider}:${removed.id}`);
+      }
+      return true;
+    }
+
+    ranking(options) {
+      const opts = options || {};
+      const periodMs = { day: 24 * 60 * 60 * 1000, week: 7 * 24 * 60 * 60 * 1000, month: 30 * 24 * 60 * 60 * 1000 }[opts.period] || Infinity;
+      const currency = opts.currency ? toCurrency(opts.currency, '') : '';
+      const now = Number.isFinite(Number(opts.now)) ? Number(opts.now) : Date.now();
+      const limit = Math.max(1, Math.min(10, Math.round(Number(opts.limit) || 3)));
+      const totals = new Map();
+      this.events.forEach((event) => {
+        if (currency && event.currency !== currency) return;
+        if (Number.isFinite(periodMs) && now - event.timestamp > periodMs) return;
+        const normalizedName = event.name.normalize('NFKC').toLocaleLowerCase('ru-RU');
+        const key = `${event.currency}\u0000${normalizedName}`;
+        const current = totals.get(key) || { name: event.name, currency: event.currency, total: 0, donations: 0, latestAt: 0 };
+        current.total += event.amount;
+        current.donations += 1;
+        if (event.timestamp >= current.latestAt) current.name = event.name;
+        current.latestAt = Math.max(current.latestAt, event.timestamp);
+        totals.set(key, current);
+      });
+      return Array.from(totals.values())
+        .sort((left, right) => right.total - left.total || right.donations - left.donations || right.latestAt - left.latestAt || left.name.localeCompare(right.name, 'ru'))
+        .slice(0, limit);
+    }
+  }
+
   class ReconnectingSocket {
     constructor(options) {
       const opts = options || {};
@@ -692,6 +799,7 @@
     TYPE_INFO,
     normalizeKind,
     normalizeEvent,
+    normalizeRoutedEvent,
     parseFrame,
     readConfig,
     validSocketUrl,
@@ -700,6 +808,7 @@
     eventColor,
     AlertQueue,
     FundraiserProgress,
+    DonorLeaderboard,
     ReconnectingSocket,
     makeDemoEvent,
   });

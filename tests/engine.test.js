@@ -8,6 +8,13 @@ const catalog = [
 ];
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitFor(predicate, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() >= deadline) throw new Error('Timed out waiting for the expected test state.');
+    await delay(5);
+  }
+}
 
 test('normalizes direct Donation and keeps the amount, currency and message', () => {
   const event = Engine.normalizeEvent({
@@ -29,12 +36,14 @@ test('normalizes direct Donation and keeps the amount, currency and message', ()
 
 test('normalizes direct-provider donations for alerts and matching-currency fundraiser counting', () => {
   const rubleDonation = Engine.normalizeEvent({
-    provider: 'donatepay', id: 'donatepay:123', kind: 'donation', name: 'Ника', amount: 125.5, currency: 'RUB', message: 'На сбор',
+    provider: 'donatepay', id: 'donatepay:123', kind: 'donation', name: 'Ника', amount: 125.5, currency: 'RUB', message: 'На сбор', createdAt: '2026-11-30T12:15:00.000Z',
   }, { currency: '₽' });
   assert.equal(rubleDonation.kind, 'donation');
   assert.equal(rubleDonation.currency, '₽');
   assert.equal(rubleDonation.amount, 125.5);
   assert.equal(rubleDonation.name, 'Ника');
+  assert.equal(rubleDonation.provider, 'donatepay');
+  assert.equal(rubleDonation.createdAt, '2026-11-30T12:15:00.000Z');
 
   const fundraiser = new Engine.FundraiserProgress({ current: 10, currency: '₽' });
   assert.equal(fundraiser.countDonation(rubleDonation), true);
@@ -47,6 +56,45 @@ test('normalizes direct-provider donations for alerts and matching-currency fund
   assert.equal(euroDonation.currency, '€');
   assert.equal(fundraiser.countDonation(euroDonation), false);
   assert.equal(fundraiser.current, 135.5);
+});
+
+test('MiniChat donation filtering is source-aware and direct-provider donations remain deduplicated', () => {
+  const options = { currency: '₽', ignoreMinichatDonations: true };
+  const minichatDonation = {
+    Type: 'Live', EventType: 'Donation', GUID: 'da-test-701', UserName: 'Лена', Amount: 330.75, Currency: 'RUB',
+  };
+  assert.equal(Engine.normalizeRoutedEvent(minichatDonation, 'minichat', options), null);
+  assert.equal(Engine.normalizeRoutedEvent(minichatDonation, 'minichat', { ...options, ignoreMinichatDonations: false }).kind, 'donation');
+  assert.equal(Engine.normalizeRoutedEvent({ Type: 'Live', EventType: 'Follow', UserName: 'Лена' }, 'minichat', options).kind, 'follow');
+
+  const providerDonation = {
+    provider: 'donationalerts', id: 'donationalerts:da-test-701', kind: 'donation',
+    name: 'Лена', amount: 330.75, currency: 'RUB', message: 'Спасибо!',
+  };
+  const normalizedProviderEvent = Engine.normalizeRoutedEvent(providerDonation, 'provider', options);
+  assert.equal(normalizedProviderEvent.kind, 'donation');
+  assert.equal(normalizedProviderEvent.id, providerDonation.id);
+
+  const progress = new Engine.FundraiserProgress({ current: 0, currency: 'RUB' });
+  assert.equal(progress.countDonation(normalizedProviderEvent, 1000), true);
+  assert.equal(progress.countDonation(normalizedProviderEvent, 1001), false);
+  assert.equal(progress.current, 330.75);
+});
+
+test('normalizes Twitch EventSub notifications as provider live events', () => {
+  const twitchEvent = {
+    provider: 'twitch', id: 'twitch:gift-1', kind: 'giftSubscription', name: 'Streamer',
+    message: '', count: 3, customLabel: '1000', sourceType: 'Twitch', createdAt: '2026-12-01T12:00:00Z',
+  };
+  const normalized = Engine.normalizeRoutedEvent(twitchEvent, 'provider', { currency: '₽' });
+  assert.equal(normalized.provider, 'twitch');
+  assert.equal(normalized.kind, 'giftSubscription');
+  assert.equal(normalized.id, twitchEvent.id);
+  assert.equal(normalized.name, 'Streamer');
+  assert.equal(normalized.count, 3);
+  assert.equal(normalized.customLabel, '1000');
+  assert.equal(normalized.sourceType, 'Twitch');
+  assert.equal(normalized.createdAt, twitchEvent.createdAt);
 });
 
 test('normalizes Live subtypes from common Minichat envelope shapes', () => {
@@ -114,6 +162,9 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(defaults.alertPosition, 'bottom');
   assert.equal(defaults.alertAlign, 'center');
   assert.equal(defaults.widgetType, 'alerts');
+  assert.equal(defaults.topDonorsPeriod, 'week');
+  assert.equal(defaults.topDonorsLimit, 3);
+  assert.equal(defaults.topDonorsCurrency, '₽');
   assert.equal(defaults.fundraiserTarget, 10000);
   assert.equal(defaults.fundraiserCurrent, 0);
   assert.equal(defaults.fundraiserCurrency, '₽');
@@ -135,6 +186,14 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(fundraiser.fundraiserCurrency, '$');
   assert.equal(fundraiser.fundraiserCurrencyInput, 'USD');
   assert.equal(fundraiser.fundraiserAuto, false);
+  const leaderboardConfig = Engine.readConfig('?type=top-donors&topPeriod=month&topLimit=5&topCurrency=USD', catalog);
+  assert.equal(leaderboardConfig.widgetType, 'top-donors');
+  assert.equal(leaderboardConfig.topDonorsPeriod, 'month');
+  assert.equal(leaderboardConfig.topDonorsLimit, 5);
+  assert.equal(leaderboardConfig.topDonorsCurrency, '$');
+  assert.equal(Engine.readConfig('?type=top-donors&demo=1', catalog).demo, false);
+  assert.equal(Engine.readConfig('?type=top-donors&topPeriod=year&topLimit=99', catalog).topDonorsPeriod, 'week');
+  assert.equal(Engine.readConfig('?type=top-donors&topPeriod=year&topLimit=99', catalog).topDonorsLimit, 3);
   assert.equal(Engine.readConfig('?goalCurrency=RUB&goalCurrencyDisplay=code', catalog).fundraiserCurrencyDisplay, 'code');
   const styledGoal = Engine.readConfig('?goalDesign=custom&goalLayout=vertical&goalWidth=1200&goalTitlePosition=bottom&goalTitleAlign=right&goalProgressPosition=inside&goalValueFormat=amount-target-percent&goalCountdownMode=deadline&goalDeadline=1800000000000&goalCardBorder=0&goalCardBorderWidth=12&goalCardRadius=72&goalPanel=0&goalPanelColor=%23abcdef&goalPanelOpacity=-10&goalIndicatorHeight=2&goalIndicatorRadius=60&goalIndicatorBorder=0&goalIndicatorBorderWidth=11&goalTrackColor=%23abcdef&goalGradient=0&goalFillColor=%23010203&goalFillEndColor=%23040506&goalGradientAngle=450&goalTitleFont=mono&goalTitleSize=100&goalTitleWeight=200&goalTitleColor=%23000000&goalValueFont=system&goalValueSize=5&goalValueWeight=950&goalValueColor=%23fff&goalShowNote=0', catalog);
   assert.equal(styledGoal.fundraiserDesign, 'custom');
@@ -219,6 +278,33 @@ test('fundraiser progress restores its seed, amount, donor and dedupe window', (
   assert.equal(expired.countDonation({ kind: 'donation', id: 'persistent-donation', amount: 75, currency: '₽' }, 1000 + 86400002), true);
 });
 
+test('provider-only donor leaderboard supports currency, selectable periods, replay protection and persistence', () => {
+  const now = 1_700_000_000_000;
+  const day = 24 * 60 * 60 * 1000;
+  const board = new Engine.DonorLeaderboard();
+  assert.equal(board.recordDonation({ kind: 'donation', id: 'mini-1', amount: 900, currency: 'RUB', name: 'MiniChat' }, now), false);
+  assert.equal(board.recordDonation({ provider: 'minichat', kind: 'donation', id: 'mini-2', amount: 900, currency: 'RUB', name: 'MiniChat' }, now), false);
+  assert.equal(board.recordDonation({ provider: 'donationalerts', kind: 'donation', id: 'da-old', amount: 100, currency: 'RUB', name: 'Ира', createdAt: now - 8 * day }, now), true);
+  assert.equal(board.recordDonation({ provider: 'donationalerts', kind: 'donation', id: 'da-1', amount: 50, currency: 'RUB', name: 'Ира', createdAt: now - 2 * day }, now), true);
+  assert.equal(board.recordDonation({ provider: 'donatepay', kind: 'donation', id: 'dp-1', amount: 70, currency: 'RUB', name: 'ира', createdAt: now - day }, now), true);
+  assert.equal(board.recordDonation({ provider: 'donatepay', kind: 'donation', id: 'dp-2', amount: 150, currency: 'RUB', name: 'Борис', createdAt: now - day }, now), true);
+  assert.equal(board.recordDonation({ provider: 'donatepay', kind: 'donation', id: 'dp-usd', amount: 999, currency: 'USD', name: 'Dollar' }, now), true);
+  assert.equal(board.recordDonation({ provider: 'donatepay', kind: 'donation', id: 'dp-1', amount: 70, currency: 'RUB', name: 'ира' }, now), false);
+
+  const weekly = board.ranking({ period: 'week', currency: 'RUB', limit: 3, now });
+  assert.deepEqual(weekly.map((item) => [item.name, item.total, item.donations]), [['Борис', 150, 1], ['ира', 120, 2]]);
+  const allTime = board.ranking({ period: 'all', currency: 'RUB', limit: 3, now });
+  assert.deepEqual(allTime.map((item) => [item.name, item.total]), [['ира', 220], ['Борис', 150]]);
+  assert.equal(board.ranking({ period: 'day', currency: 'USD', now })[0].name, 'Dollar');
+
+  const restored = new Engine.DonorLeaderboard();
+  assert.equal(restored.restore(board.snapshot(), now + 1), true);
+  assert.equal(restored.recordDonation({ provider: 'donatepay', kind: 'donation', id: 'dp-1', amount: 70, currency: 'RUB', name: 'ира' }, now + 2), false);
+  assert.deepEqual(restored.ranking({ period: 'all', currency: 'RUB', limit: 3, now }).map((item) => item.total), [220, 150]);
+  restored.clear();
+  assert.deepEqual(restored.ranking({ period: 'all', currency: 'RUB', now }), []);
+});
+
 test('fundraiser progress clamps manual adjustments and respects disabled auto-counting', () => {
   const progress = new Engine.FundraiserProgress({ current: 50, currency: '₽', auto: false });
   assert.equal(progress.countDonation({ kind: 'donation', id: 'don-off', amount: 20, currency: '₽' }), false);
@@ -258,13 +344,9 @@ test('alert queue filters by minimum amount and enabled types, then serializes a
   assert.equal(shown.length, 1);
   assert.equal(shown[0].name, 'A');
 
-  await delay(26);
-  assert.equal(shown.length, 2);
+  await waitFor(() => shown.length === 2);
   assert.equal(shown[1].kind, 'follow');
-  await delay(25);
-  assert.equal(hidden.length, 2);
-  assert.equal(queue.active, null);
-  assert.equal(queue.pending.length, 0);
+  await waitFor(() => hidden.length === 2 && queue.active === null && queue.pending.length === 0);
   queue.destroy();
 });
 
@@ -285,8 +367,7 @@ test('clear dismisses the active alert and discards pending test notifications',
   assert.equal(hidden.length, 1);
   assert.equal(queue.active.kind, 'follow');
 
-  await delay(20);
-  assert.equal(queue.active, null);
+  await waitFor(() => queue.active === null);
   assert.equal(shown.length, 1);
   queue.destroy();
 });

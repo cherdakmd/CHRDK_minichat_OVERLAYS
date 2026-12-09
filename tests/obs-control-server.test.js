@@ -52,9 +52,12 @@ class MockObsClient extends EventEmitter {
   }
 }
 
-async function startPanelServer() {
+async function startPanelServer(options = {}) {
   let mockClient;
-  const app = createObsControlServer({ createObsClient: () => (mockClient = new MockObsClient()) });
+  const app = createObsControlServer({
+    ...options,
+    createObsClient: options.createObsClient || (() => (mockClient = new MockObsClient())),
+  });
   await new Promise((resolve, reject) => {
     app.server.once('error', reject);
     app.server.listen(0, '127.0.0.1', resolve);
@@ -232,6 +235,23 @@ test('bridges overlay status and commands only to the recorded source origin', a
   assert.equal(receivedFundraiserAdjustment.data.commands[0].type, 'fundraiser-adjust');
   assert.equal(receivedFundraiserAdjustment.data.commands[0].amount, -250);
 
+  const topDonorsTest = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'top-donors-test' } }),
+  });
+  assert.equal(topDonorsTest.response.status, 202);
+  const receivedTopDonorsTest = await request(base, `/api/control/commands?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.equal(receivedTopDonorsTest.data.commands[0].type, 'top-donors-test');
+  const topDonorsReset = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'top-donors-reset' } }),
+  });
+  assert.equal(topDonorsReset.response.status, 202);
+
   const invalidFundraiserSet = await request(base, '/api/control/command', {
     method: 'POST',
     headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
@@ -282,7 +302,7 @@ test('routes provider donations only to active authorised overlays and deduplica
   });
   assert.equal(activeStatus.response.status, 200);
 
-  const donation = { provider: 'donatepay', id: 'pay-1', kind: 'donation', name: 'Саша', amount: 125.5, currency: 'RUB', message: 'На микрофон' };
+  const donation = { provider: 'donatepay', id: 'pay-1', kind: 'donation', name: 'Саша', amount: 125.5, currency: 'RUB', message: 'На микрофон', createdAt: '2026-11-30T12:15:00.000Z' };
   assert.equal(app.publishProviderDonation(donation), true);
   assert.equal(app.publishProviderDonation(donation), false);
 
@@ -296,7 +316,36 @@ test('routes provider donations only to active authorised overlays and deduplica
   });
   assert.equal(poll.response.status, 200);
   assert.deepEqual(poll.data.events, [{
-    provider: 'donatepay', id: 'donatepay:pay-1', kind: 'donation', name: 'Саша', amount: 125.5, currency: 'RUB', message: 'На микрофон',
+    provider: 'donatepay', id: 'donatepay:pay-1', kind: 'donation', name: 'Саша', amount: 125.5, currency: 'RUB', message: 'На микрофон', createdAt: '2026-11-30T12:15:00.000Z',
+  }]);
+
+  const donationAlertsTest = {
+    provider: 'donationalerts', id: 'da-test-702', kind: 'donation', name: 'Лена', amount: 330.75, currency: 'RUB', message: 'Тестовый донат',
+  };
+  assert.equal(app.publishProviderDonation(donationAlertsTest), true);
+  assert.equal(app.publishProviderDonation(donationAlertsTest), false, 'a repeated DonationAlerts ID must be suppressed');
+  const donationAlertsPoll = await request(base, `/api/control/poll?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(donationAlertsPoll.data.events, [{
+    provider: 'donationalerts', id: 'donationalerts:da-test-702', kind: 'donation',
+    name: 'Лена', amount: 330.75, currency: 'RUB', message: 'Тестовый донат',
+  }]);
+  assert.equal(app.publishProviderDonation(donationAlertsTest), false, 'a replay after polling must not re-enter the event queue');
+  const replayPoll = await request(base, `/api/control/poll?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(replayPoll.data.events, []);
+
+  const twitchEvent = { provider: 'twitch', id: 'twitch:follow-123', kind: 'follow', name: 'TwitchFan', message: '', sourceType: 'Twitch', createdAt: '2026-12-01T12:00:00Z' };
+  assert.equal(app.publishProviderEvent(twitchEvent), true);
+  assert.equal(app.publishProviderEvent(twitchEvent), false, 'a repeated Twitch EventSub ID must be suppressed');
+  const twitchPoll = await request(base, `/api/control/poll?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(twitchPoll.data.events, [{
+    provider: 'twitch', id: 'twitch:follow-123', kind: 'follow', name: 'TwitchFan', message: '',
+    recipient: '', customLabel: '', sourceType: 'Twitch', createdAt: '2026-12-01T12:00:00Z',
   }]);
 
   const demoStatus = await request(base, '/api/control/status', {
@@ -338,4 +387,73 @@ test('OBS endpoints reject non-panel origins and disconnect cleanly', async (t) 
   });
   assert.equal(disconnected.data.state, 'disconnected');
   assert.equal(panel.mockClient.connected, false);
+});
+
+test('local Twitch routes expose status, start OAuth, accept only same-origin setup, and disconnect', async (t) => {
+  const twitchProvider = {
+    status: { provider: 'twitch', label: 'Twitch', state: 'disconnected', connected: false, detail: '', updatedAt: 1 },
+    lastBegin: null,
+    lastCallback: null,
+    getStatus() { return { ...this.status }; },
+    beginOAuth(clientId, clientSecret, channelLogin, redirectUri) {
+      this.lastBegin = { clientId, clientSecret, channelLogin, redirectUri };
+      this.status = { ...this.status, state: 'connecting', detail: 'Ожидает подтверждения в браузере.' };
+      return { authorizationUrl: 'https://id.twitch.tv/oauth2/authorize?state=server-test', redirectUri };
+    },
+    async completeOAuth(params) {
+      this.lastCallback = params;
+      this.status = { ...this.status, state: 'connecting', detail: 'Проверяем EventSub.' };
+      return this.getStatus();
+    },
+    disconnect() {
+      this.status = { ...this.status, state: 'disconnected', connected: false, detail: '' };
+      return this.getStatus();
+    },
+    close() {},
+  };
+  const panel = await startPanelServer({ twitchProvider });
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  const rejected = await request(base, '/api/providers/twitch/authorize', {
+    method: 'POST',
+    headers: { Origin: 'https://attacker.example', 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ clientId: 'id', clientSecret: 'secret', channelLogin: 'streamer' }),
+  });
+  assert.equal(rejected.response.status, 403);
+  assert.equal(twitchProvider.lastBegin, null);
+
+  const started = await request(base, '/api/providers/twitch/authorize', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ clientId: 'client-123', clientSecret: 'secret-value', channelLogin: 'streamer' }),
+  });
+  assert.equal(started.response.status, 200);
+  assert.equal(started.data.authorizationUrl, 'https://id.twitch.tv/oauth2/authorize?state=server-test');
+  assert.equal(started.data.redirectUri, `${base}/api/providers/twitch/callback`);
+  assert.deepEqual(twitchProvider.lastBegin, {
+    clientId: 'client-123', clientSecret: 'secret-value', channelLogin: 'streamer',
+    redirectUri: `${base}/api/providers/twitch/callback`,
+  });
+
+  const status = await request(base, '/api/donations/status');
+  assert.equal(status.response.status, 200);
+  assert.equal(status.data.providers.twitch.state, 'connecting');
+  assert.equal(JSON.stringify(status.data).includes('secret-value'), false);
+
+  const callbackResponse = await fetch(`${base}/api/providers/twitch/callback?code=auth-code&state=callback-state`, {
+    headers: { Connection: 'close' },
+  });
+  assert.equal(callbackResponse.status, 200);
+  assert.match(await callbackResponse.text(), /Авторизация Twitch завершена/);
+  assert.deepEqual(twitchProvider.lastCallback, { code: 'auth-code', state: 'callback-state', error: '' });
+
+  const disconnected = await request(base, '/api/providers/twitch/disconnect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({}),
+  });
+  assert.equal(disconnected.response.status, 200);
+  assert.equal(disconnected.data.status.state, 'disconnected');
+  assert.ok(app.twitchProvider === twitchProvider);
 });

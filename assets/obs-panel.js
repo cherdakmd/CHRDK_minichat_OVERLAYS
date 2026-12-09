@@ -166,9 +166,179 @@
     }),
   ];
   const byId = (id) => document.getElementById(id);
-  const state = { connected: false, sourceName: '', sourceUrl: '', controlId: '', pollTimer: null, providerPollTimer: null, providerApiAvailable: false, sourceLoadSequence: 0, sources: [], moduleStatus: null, goalPreviewTimer: null, goalPresetFilter: 'all', activeGoalPreset: 'current', savedGoalPresets: [] };
+  const MODULES = Object.freeze({
+    alerts: { id: 'alerts', label: 'Уведомления', type: 'alerts', description: 'Настройки этого Browser Source для уведомлений.' },
+    fundraiser: { id: 'fundraiser', label: 'Сбор средств', type: 'fundraiser', description: 'Настройки этого Browser Source для сбора средств.' },
+    'top-donors': { id: 'top-donors', label: 'Топ донатеров', type: 'top-donors', description: 'Рейтинг донатов DonationAlerts и DonatePay на этом Browser Source.' },
+  });
+  const MODULE_IDS = Object.keys(MODULES);
+  const SETUP_WIZARD_EXPANDED_KEY = 'minichat-setup-wizard-expanded';
+  const SETUP_WIZARD_COPIED_KEY = 'minichat-setup-obs-url-copied';
+  function readLocalFlag(key, fallback) {
+    try {
+      const value = window.localStorage.getItem(key);
+      return value === null ? fallback : value === '1';
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function writeLocalFlag(key, value) {
+    try { window.localStorage.setItem(key, value ? '1' : '0'); } catch (_) {}
+  }
+  const desktopApp = new URLSearchParams(window.location.search).get('desktop') === '1';
+  if (desktopApp) document.body.dataset.desktopApp = 'true';
+  const state = {
+    connected: false,
+    connectedProviders: [],
+    setupWizardExpanded: readLocalFlag(SETUP_WIZARD_EXPANDED_KEY, true),
+    obsUrlCopied: readLocalFlag(SETUP_WIZARD_COPIED_KEY, false),
+    activeModule: 'alerts',
+    moduleBindings: Object.fromEntries(MODULE_IDS.map((moduleId) => [
+      moduleId,
+      { sourceName: '', sourceUrl: '', controlId: '', status: null },
+    ])),
+    sourceName: '', sourceUrl: '', controlId: '', pollTimer: null, providerPollTimer: null,
+    providerApiAvailable: false, sourceLoadSequence: 0, sourceRefreshSequence: 0, sources: [], moduleStatus: null,
+    goalPreviewTimer: null, goalPresetFilter: 'all', activeGoalPreset: 'current', savedGoalPresets: [],
+  };
   const hostIsLocal = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname.replace(/^\[|\]$/g, '').toLowerCase());
   const designPreviewMode = new URLSearchParams(window.location.search).get('designPreview') === '1';
+
+  function sourceSelect(moduleId = state.activeModule) {
+    return byId(`overlay-source-${moduleId}`);
+  }
+
+  function activeModuleConfig() {
+    return MODULES[state.activeModule] || MODULES.alerts;
+  }
+
+  function saveActiveModuleBinding() {
+    const binding = state.moduleBindings[state.activeModule];
+    if (!binding) return;
+    if (!state.connected && !state.sourceName && !state.sourceUrl && !state.controlId && !state.moduleStatus) return;
+    Object.assign(binding, {
+      sourceName: state.sourceName,
+      sourceUrl: state.sourceUrl,
+      controlId: state.controlId,
+      status: state.moduleStatus,
+    });
+  }
+
+  function defaultModuleUrl(moduleId) {
+    if (!hostIsLocal || designPreviewMode) return '';
+    const url = new URL('/overlay.html', window.location.origin);
+    url.searchParams.set('type', MODULES[moduleId].type);
+    return url.href;
+  }
+
+  function renderModuleAddress(moduleId = state.activeModule) {
+    const binding = state.moduleBindings[moduleId];
+    const input = byId(`module-url-${moduleId}`);
+    if (!input) return;
+    input.value = binding && binding.sourceUrl || defaultModuleUrl(moduleId);
+    byId(`copy-module-url-${moduleId}`).disabled = !input.value || designPreviewMode;
+    const topCopyButton = byId('copy-obs-url');
+    const wizardCopyButton = byId('wizard-copy-obs-url');
+    if (topCopyButton) topCopyButton.disabled = !input.value || designPreviewMode;
+    if (wizardCopyButton) wizardCopyButton.disabled = !input.value || designPreviewMode;
+  }
+
+  function renderModuleNavigation() {
+    MODULE_IDS.forEach((moduleId) => {
+      const active = moduleId === state.activeModule;
+      const button = byId(`module-tab-${moduleId}`);
+      const panel = byId(`module-panel-${moduleId}`);
+      if (button) {
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      if (panel) panel.hidden = !active;
+      if (sourceSelect(moduleId)) sourceSelect(moduleId).value = state.moduleBindings[moduleId].sourceName || '';
+      renderModuleAddress(moduleId);
+    });
+    const module = activeModuleConfig();
+    byId('module-heading').textContent = module.label;
+    byId('settings-heading').textContent = `Настройки · ${module.label.toLowerCase()}`;
+    byId('active-module-description').textContent = module.description;
+    byId('overlay-mode').value = module.type;
+    updateOverlayMode();
+    renderSetupWizard();
+  }
+
+  function isSourceAssignedElsewhere(sourceName, moduleId) {
+    return MODULE_IDS.some((otherId) => otherId !== moduleId && state.moduleBindings[otherId].sourceName === sourceName);
+  }
+
+  async function switchModule(moduleId) {
+    if (!MODULES[moduleId] || moduleId === state.activeModule) return;
+    saveActiveModuleBinding();
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = null;
+    state.sourceLoadSequence += 1;
+    state.activeModule = moduleId;
+    const binding = state.moduleBindings[moduleId];
+    state.sourceName = binding.sourceName;
+    state.sourceUrl = binding.sourceUrl;
+    state.controlId = binding.controlId;
+    state.moduleStatus = binding.status;
+    renderModuleNavigation();
+    if (state.connected && binding.sourceName) {
+      await loadSource(binding.sourceName);
+      return;
+    }
+    state.sourceName = '';
+    state.sourceUrl = '';
+    state.controlId = '';
+    state.moduleStatus = null;
+    byId('overlay-controls').hidden = true;
+    setPill(byId('module-state-pill'), 'offline', binding.sourceName ? 'Источник не загружен' : 'Источник не выбран');
+    setMessage(byId('module-detail'), `Выбери отдельный Browser Source для раздела «${MODULES[moduleId].label}».`, '');
+    renderModuleAddress(moduleId);
+  }
+
+  async function copyModuleUrl(moduleId = state.activeModule) {
+    const input = byId(`module-url-${moduleId}`);
+    if (!input || !input.value || designPreviewMode) return false;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      copied = true;
+    } catch (_) {
+      input.focus();
+      input.select();
+      copied = Boolean(document.execCommand && document.execCommand('copy'));
+    }
+    if (copied) {
+      state.obsUrlCopied = true;
+      writeLocalFlag(SETUP_WIZARD_COPIED_KEY, true);
+      setMessage(byId('module-detail'), `Ссылка «${MODULES[moduleId].label}» скопирована.`, 'success');
+      setMessage(byId('setup-wizard-message'), `Ссылка активного модуля «${MODULES[moduleId].label}» скопирована. Добавь её как Browser Source в OBS.`, 'success');
+    } else {
+      setMessage(byId('module-detail'), 'Не удалось скопировать автоматически. Выдели ссылку и скопируй её вручную.', '');
+      setMessage(byId('setup-wizard-message'), 'Автокопирование недоступно. Выдели ссылку в поле активного модуля и скопируй её вручную.', '');
+    }
+    renderSetupWizard();
+    return copied;
+  }
+
+  function renderSetupWizard() {
+    const wizard = byId('setup-wizard');
+    if (!wizard) return;
+    wizard.hidden = !state.setupWizardExpanded;
+    const toggle = byId('setup-wizard-toggle');
+    toggle.textContent = state.setupWizardExpanded ? 'Свернуть мастер' : 'Мастер настройки';
+    toggle.setAttribute('aria-expanded', state.setupWizardExpanded ? 'true' : 'false');
+
+    const providerConnected = state.connectedProviders.length > 0;
+    const completed = [state.connected, providerConnected, state.obsUrlCopied].filter(Boolean).length;
+    setPill(byId('setup-wizard-progress'), completed === 3 ? 'connected' : 'disconnected', `${completed} из 3 шагов`);
+    byId('setup-step-obs').dataset.complete = String(state.connected);
+    byId('setup-step-provider').dataset.complete = String(providerConnected);
+    byId('setup-step-url').dataset.complete = String(state.obsUrlCopied);
+    byId('wizard-open-obs').textContent = state.connected ? 'Настройки OBS' : 'Перейти к OBS';
+    byId('wizard-open-providers').textContent = providerConnected ? 'Настроить сервисы' : 'Открыть сервисы';
+    byId('wizard-copy-obs-url').disabled = !byId(`module-url-${state.activeModule}`).value || designPreviewMode;
+  }
 
   function setMessage(element, text, kind) {
     element.textContent = text;
@@ -210,23 +380,32 @@
 
   function renderDonationProviderStatus(result) {
     const providers = result && result.providers || {};
-    const entries = ['donationalerts', 'donatepay'].map((provider) => {
+    const providerIds = ['donationalerts', 'donatepay', 'twitch'];
+    const providerNames = { donationalerts: 'DonationAlerts', donatepay: 'DonatePay', twitch: 'Twitch' };
+    const defaultDetails = {
+      donationalerts: 'Для OAuth нужны Client ID и Client Secret приложения.',
+      donatepay: 'Нужен API-токен из кабинета DonatePay, не пароль аккаунта.',
+      twitch: 'OAuth подключает события фоллоу, подписок, подарков, рейдов и наград.',
+    };
+    const entries = providerIds.map((provider) => {
       const status = providers[provider] || { state: 'disconnected', detail: '' };
       const [stateName, label] = providerStatusLabels[status.state] || providerStatusLabels.disconnected;
       setPill(byId(`${provider}-state-pill`), stateName, label);
-      const detail = status.detail || (provider === 'donationalerts'
-        ? 'Нужны scopes oauth-user-show и oauth-donation-subscribe.'
-        : 'Используй API-токен из кабинета DonatePay. Секрет не записывается на диск.');
-      setMessage(byId(`${provider}-detail`), detail, status.state === 'error' ? 'error' : status.state === 'connected' ? 'success' : '');
+      setMessage(byId(`${provider}-detail`), status.detail || defaultDetails[provider], status.state === 'error' ? 'error' : status.state === 'connected' ? 'success' : '');
       setProviderButtonStates(provider, status);
       return status;
     });
     const active = entries.filter((entry) => entry.state === 'connected').length;
+    state.connectedProviders = providerIds.filter((provider) => providers[provider] && providers[provider].state === 'connected');
+    byId('setup-provider-detail').textContent = state.connectedProviders.length
+      ? `Подключено: ${state.connectedProviders.map((provider) => providerNames[provider]).join(', ')}. VK Play можно добавить после проверки официального API.`
+      : 'Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.';
     const transitional = entries.some((entry) => ['connecting', 'reconnecting'].includes(entry.state));
     const failed = entries.some((entry) => entry.state === 'error');
     const globalState = active ? 'connected' : transitional ? 'connecting' : failed ? 'error' : 'offline';
-    const globalLabel = active === 2 ? '2 подключены' : active === 1 ? '1 подключён' : transitional ? 'Подключаются…' : failed ? 'Нужна проверка' : 'Не подключено';
+    const globalLabel = active === 3 ? '3 подключены' : active === 2 ? '2 подключены' : active === 1 ? '1 подключён' : transitional ? 'Подключаются…' : failed ? 'Нужна проверка' : 'Не подключено';
     setPill(byId('providers-state-pill'), globalState, globalLabel);
+    renderSetupWizard();
   }
 
   async function pollDonationProviderStatus() {
@@ -238,11 +417,14 @@
       if (!state.providerPollTimer) state.providerPollTimer = window.setInterval(pollDonationProviderStatus, 3000);
     } catch (_) {
       state.providerApiAvailable = false;
+      state.connectedProviders = [];
+      byId('setup-provider-detail').textContent = 'Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.';
       setPill(byId('providers-state-pill'), 'offline', 'Локальный мост не найден');
-      ['donationalerts', 'donatepay'].forEach((provider) => {
+      ['donationalerts', 'donatepay', 'twitch'].forEach((provider) => {
         setProviderButtonStates(provider, { state: 'disconnected' });
       });
-      setMessage(byId('donation-providers-message'), 'Для подключения сервисов запусти npm run obs-panel и открой Dock на http://127.0.0.1:8765/obs-panel.html. Секреты не вводи в демо/предпросмотр.', 'error');
+      setMessage(byId('donation-providers-message'), 'Для подключения сервисов запусти локальный OBS Dock. Секреты не вводи в демо/предпросмотр.', 'error');
+      renderSetupWizard();
       if (!state.providerPollTimer) state.providerPollTimer = window.setInterval(pollDonationProviderStatus, 5000);
     }
   }
@@ -251,7 +433,9 @@
     const clientId = byId('da-client-id').value.trim();
     const clientSecret = byId('da-client-secret').value;
     if (!clientId || !clientSecret) {
-      setMessage(byId('donation-providers-message'), 'Введи Client ID и Client Secret своего OAuth-приложения DonationAlerts.', 'error');
+      byId('donationalerts-advanced').open = true;
+      setMessage(byId('donation-providers-message'), 'Для первого подключения открой расширенные настройки и введи Client ID и Client Secret OAuth-приложения DonationAlerts.', 'error');
+      byId(clientId ? 'da-client-secret' : 'da-client-id').focus({ preventScroll: true });
       return;
     }
     const popup = window.open('about:blank', 'donationalerts-oauth', 'popup,width=660,height=760');
@@ -284,7 +468,9 @@
     const tokenInput = byId('donatepay-api-token');
     const apiToken = tokenInput.value.trim();
     if (!apiToken) {
-      setMessage(byId('donation-providers-message'), 'Введи API-токен DonatePay. Не используй пароль от аккаунта.', 'error');
+      byId('donatepay-advanced').open = true;
+      setMessage(byId('donation-providers-message'), 'Введи API-токен в расширенных настройках. Не используй пароль от аккаунта.', 'error');
+      tokenInput.focus({ preventScroll: true });
       return;
     }
     byId('connect-donatepay').disabled = true;
@@ -309,29 +495,86 @@
     }
   }
 
+  async function connectTwitch() {
+    const clientId = byId('twitch-client-id').value.trim();
+    const clientSecret = byId('twitch-client-secret').value;
+    const channelLogin = byId('twitch-channel-login').value.trim();
+    if (!clientId || !clientSecret || !channelLogin) {
+      byId('twitch-advanced').open = true;
+      const missing = !clientId ? 'twitch-client-id' : !clientSecret ? 'twitch-client-secret' : 'twitch-channel-login';
+      setMessage(byId('donation-providers-message'), 'Открой расширенные настройки Twitch и укажи Client ID, Client Secret и логин канала.', 'error');
+      byId(missing).focus({ preventScroll: true });
+      return;
+    }
+    const popup = window.open('about:blank', 'twitch-oauth', 'popup,width=660,height=760');
+    if (!popup) {
+      setMessage(byId('donation-providers-message'), 'Разреши всплывающее окно для авторизации Twitch и повтори попытку.', 'error');
+      return;
+    }
+    try { popup.opener = null; } catch (_) {}
+    try {
+      const result = await api('/api/providers/twitch/authorize', {
+        method: 'POST',
+        body: { clientId, clientSecret, channelLogin },
+      });
+      const authorizeUrl = new URL(result.authorizationUrl);
+      if (authorizeUrl.origin !== 'https://id.twitch.tv' || authorizeUrl.pathname !== '/oauth2/authorize') {
+        throw new Error('Получена некорректная ссылка авторизации Twitch.');
+      }
+      byId('twitch-redirect-uri').textContent = result.redirectUri;
+      byId('twitch-client-id').value = '';
+      byId('twitch-client-secret').value = '';
+      popup.location.href = authorizeUrl.href;
+      setMessage(byId('donation-providers-message'), 'Подтверди права Twitch в браузере. Dock подключит канал после возврата OAuth.', 'success');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      popup.close();
+      byId('twitch-client-secret').value = '';
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось начать авторизацию Twitch.', 'error');
+    }
+  }
+
+  async function disconnectTwitch() {
+    try {
+      await api('/api/providers/twitch/disconnect', { method: 'POST', body: {} });
+      setMessage(byId('donation-providers-message'), 'Twitch отключён.', '');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось отключить Twitch.', 'error');
+    }
+  }
+
   function setObsConnected(connected, detail) {
     state.connected = Boolean(connected);
     const pill = byId('obs-state-pill');
     setPill(pill, state.connected ? 'connected' : (detail ? 'error' : 'disconnected'), state.connected ? 'OBS подключён' : 'Не подключено');
     byId('obs-connect').hidden = state.connected;
     byId('obs-disconnect').hidden = !state.connected;
-    byId('overlay-source').disabled = !state.connected;
+    MODULE_IDS.forEach((moduleId) => { sourceSelect(moduleId).disabled = !state.connected; });
     byId('refresh-sources').disabled = !state.connected;
     if (!state.connected) {
+      saveActiveModuleBinding();
       state.sourceLoadSequence += 1;
+      state.sourceRefreshSequence += 1;
       byId('overlay-controls').hidden = true;
       if (state.pollTimer) clearInterval(state.pollTimer);
       state.pollTimer = null;
-      byId('overlay-source').replaceChildren(new Option('Сначала подключите OBS', ''));
+      MODULE_IDS.forEach((moduleId) => {
+        const select = sourceSelect(moduleId);
+        select.replaceChildren(new Option('Сначала подключите OBS', ''));
+        state.moduleBindings[moduleId].status = null;
+      });
       state.sourceName = '';
       state.sourceUrl = '';
       state.controlId = '';
       state.sources = [];
       state.moduleStatus = null;
+      MODULE_IDS.forEach(renderModuleAddress);
       setPill(byId('module-state-pill'), 'offline', 'Нет источника');
-      setMessage(byId('module-detail'), 'Подключите OBS и выберите Browser Source с overlay.html.', '');
+      setMessage(byId('module-detail'), 'Подключите OBS и привяжите отдельный Browser Source к каждой вкладке.', '');
     }
     if (detail) setMessage(byId('obs-message'), detail, 'error');
+    renderSetupWizard();
   }
 
   function validateSocketUrl(value) {
@@ -375,9 +618,16 @@
   }
 
   function updateOverlayMode() {
-    const fundraiser = byId('overlay-mode').value === 'fundraiser';
-    byId('alerts-settings').hidden = fundraiser;
-    byId('fundraiser-settings').hidden = !fundraiser;
+    const widgetType = activeModuleConfig().type;
+    byId('overlay-mode').value = widgetType;
+    byId('alerts-settings').hidden = widgetType !== 'alerts';
+    byId('fundraiser-settings').hidden = widgetType !== 'fundraiser';
+    byId('top-donors-settings').hidden = widgetType !== 'top-donors';
+    byId('minichat-ws-field').hidden = widgetType === 'top-donors';
+    byId('ignore-minichat-donations-row').hidden = widgetType === 'top-donors';
+    byId('overlay-reconnect-row').hidden = widgetType === 'top-donors';
+    byId('status-setting-row').hidden = widgetType === 'top-donors';
+    byId('demo-setting-row').hidden = widgetType === 'top-donors';
   }
 
   function formatFundraiserValue(value, currency) {
@@ -789,8 +1039,10 @@
       const currency = state.sourceUrl ? Engine.readConfig(new URL(state.sourceUrl).search, themes).fundraiserCurrency : '₽';
       const percent = Math.min(100, status.fundraiser.current / Math.max(1, status.fundraiser.target) * 100);
       live.textContent = `В источнике: ${formatFundraiserValue(status.fundraiser.current, currency)} из ${formatFundraiserValue(status.fundraiser.target, currency)} (${Math.round(percent)}%).`;
-    } else if (byId('overlay-mode').value === 'fundraiser') {
+    } else if (state.activeModule === 'fundraiser') {
       live.textContent = 'Ожидаем состояние виджета. Убедитесь, что Browser Source включён и подключён к Dock.';
+    } else {
+      live.textContent = '';
     }
   }
 
@@ -837,12 +1089,15 @@
     const url = new URL(urlValue);
     const params = url.searchParams;
     const overlayConfig = Engine.readConfig(params, themes);
-    byId('overlay-mode').value = params.get('type') === 'fundraiser' ? 'fundraiser' : 'alerts';
+    byId('overlay-mode').value = activeModuleConfig().type;
     updateOverlayMode();
     const selectedTheme = themes.some((theme) => theme.id === params.get('theme')) ? params.get('theme') : (themes[0] && themes[0].id) || 'Neon';
     byId('theme-select').value = selectedTheme;
     byId('overlay-ws-url').value = params.get('ws') || Engine.DEFAULT_WS;
     byId('ignore-minichat-donations').checked = booleanParam(params, 'ignoreMinichatDonations', false);
+    byId('top-donors-period').value = overlayConfig.topDonorsPeriod;
+    byId('top-donors-limit').value = String(overlayConfig.topDonorsLimit);
+    byId('top-donors-currency').value = overlayConfig.topDonorsCurrency;
     byId('minimum').value = String(Math.max(0, Number(params.get('min')) || 0));
     const duration = Math.max(2, Math.min(30, Number(params.get('duration')) || 6));
     byId('duration').value = String(duration);
@@ -884,6 +1139,7 @@
     const now = Date.now();
     const status = result && result.status;
     state.moduleStatus = status || null;
+    saveActiveModuleBinding();
     renderFundraiserStatus(status);
     const fresh = status && now - Number(status.updatedAt) <= 10000;
     const pill = byId('module-state-pill');
@@ -929,8 +1185,9 @@
   }
 
   async function applyUrl(urlValue, successMessage, targetName) {
+    const moduleId = state.activeModule;
     const inputName = targetName || state.sourceName;
-    if (!inputName) throw new Error('Сначала выберите Browser Source.');
+    if (!inputName) throw new Error('Сначала выберите Browser Source в текущем разделе.');
     const body = { inputName, url: urlValue };
     const width = Number(byId('source-width').value);
     const height = Number(byId('source-height').value);
@@ -945,8 +1202,10 @@
     });
     const selectedSource = state.sources.find((source) => source.inputName === inputName);
     if (selectedSource) selectedSource.url = result.url;
-    if (inputName === state.sourceName) {
+    if (inputName === state.sourceName && moduleId === state.activeModule) {
       state.sourceUrl = result.url;
+      saveActiveModuleBinding();
+      renderModuleAddress(moduleId);
       setMessage(byId('settings-message'), successMessage || 'Настройки применены к Browser Source.', 'success');
       window.setTimeout(pollModuleStatus, 900);
     }
@@ -954,97 +1213,186 @@
   }
 
   async function loadSource(inputName) {
+    const moduleId = state.activeModule;
+    const binding = state.moduleBindings[moduleId];
     const sequence = ++state.sourceLoadSequence;
+    if (inputName && isSourceAssignedElsewhere(inputName, moduleId)) {
+      sourceSelect(moduleId).value = binding.sourceName || '';
+      setMessage(byId('module-detail'), `Этот Browser Source уже назначен разделу «${MODULES[MODULE_IDS.find((id) => state.moduleBindings[id].sourceName === inputName)].label}». Выбери другой источник.`, 'error');
+      return;
+    }
     if (state.pollTimer) clearInterval(state.pollTimer);
     state.pollTimer = null;
     state.sourceName = '';
     state.sourceUrl = '';
     state.controlId = '';
     state.moduleStatus = null;
+    binding.sourceName = inputName || '';
+    binding.sourceUrl = '';
+    binding.controlId = '';
+    binding.status = null;
+    populateModuleSourceSelects(state.sources);
     byId('overlay-controls').hidden = true;
+    renderModuleAddress(moduleId);
     if (!inputName) {
-      setPill(byId('module-state-pill'), 'offline', 'Нет источника');
+      setPill(byId('module-state-pill'), 'offline', 'Источник не выбран');
+      setMessage(byId('module-detail'), `Выбери отдельный Browser Source для раздела «${MODULES[moduleId].label}».`, '');
       return;
     }
     setPill(byId('module-state-pill'), 'connecting', 'Читаем источник…');
     try {
       const source = await api(`/api/obs/source?name=${encodeURIComponent(inputName)}`);
-      if (sequence !== state.sourceLoadSequence) return;
+      if (sequence !== state.sourceLoadSequence || moduleId !== state.activeModule) return;
       byId('source-width').value = String(Math.round(Number(source.width) || 1920));
       byId('source-height').value = String(Math.round(Number(source.height) || 1080));
       state.sourceName = source.inputName;
       let url = new URL(source.url);
+      const originalType = url.searchParams.get('type');
+      const moduleType = MODULES[moduleId].type;
       const originalControlId = url.searchParams.get('controlId');
       const controlId = getSourceControlId(source.inputName, originalControlId);
       const localControlUrl = window.location.origin;
-      const needsBridgeUpdate = originalControlId !== controlId
+      const needsBridgeUpdate = originalType !== moduleType
+        || originalControlId !== controlId
         || url.searchParams.get('controlUrl') !== localControlUrl
         || (!url.searchParams.has('status') && !url.searchParams.has('debug'));
+      url.searchParams.set('type', moduleType);
       url.searchParams.set('controlId', controlId);
       if (needsBridgeUpdate) {
         url.searchParams.set('controlUrl', localControlUrl);
         if (!url.searchParams.has('status') && !url.searchParams.has('debug')) url.searchParams.set('status', '1');
-        const applied = await applyUrl(url.href, 'Оверлей подключён к локальному мосту OBS Dock.', source.inputName);
+        const applied = await applyUrl(url.href, 'Оверлей привязан к разделу Dock.', source.inputName);
         url = new URL(applied.url);
       }
-      if (sequence !== state.sourceLoadSequence) return;
+      if (sequence !== state.sourceLoadSequence || moduleId !== state.activeModule) return;
       state.sourceUrl = url.href;
       state.controlId = controlId;
+      saveActiveModuleBinding();
+      renderModuleAddress(moduleId);
       fillSettings(state.sourceUrl);
       byId('overlay-controls').hidden = false;
-      setMessage(byId('settings-message'), 'Выберите настройки и примените их в OBS.', '');
+      setMessage(byId('settings-message'), 'Изменения сохраняются только в активном разделе. Нажми «Применить в OBS» после редактирования.', '');
       setPill(byId('module-state-pill'), 'connecting', 'Ждём ответ оверлея…');
-      setMessage(byId('module-detail'), `Источник «${state.sourceName}» выбран.`, '');
+      setMessage(byId('module-detail'), `Источник «${state.sourceName}» закреплён за разделом «${MODULES[moduleId].label}».`, '');
       startModulePolling();
+      renderModuleNavigation();
     } catch (error) {
-      if (sequence !== state.sourceLoadSequence) return;
+      if (sequence !== state.sourceLoadSequence || moduleId !== state.activeModule) return;
       state.sourceName = '';
       state.sourceUrl = '';
       state.controlId = '';
       state.moduleStatus = null;
+      binding.sourceName = '';
+      binding.sourceUrl = '';
+      binding.controlId = '';
+      binding.status = null;
+      populateModuleSourceSelects(state.sources);
       byId('overlay-controls').hidden = true;
+      renderModuleAddress(moduleId);
       setPill(byId('module-state-pill'), 'error', 'Не удалось открыть источник');
       setMessage(byId('module-detail'), error.message, 'error');
     }
   }
 
-  async function refreshSources(preferredName) {
-    if (!state.connected) return;
-    const select = byId('overlay-source');
-    const previous = preferredName || select.value || state.sourceName;
+  function moduleFromUrl(value) {
     try {
-      const result = await api('/api/obs/sources');
-      const sources = Array.isArray(result.sources) ? result.sources : [];
-      state.sources = sources;
+      const type = new URL(value).searchParams.get('type');
+      return MODULES[type] ? type : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function populateModuleSourceSelects(sources) {
+    MODULE_IDS.forEach((moduleId) => {
+      const select = sourceSelect(moduleId);
       select.replaceChildren();
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = sources.length ? 'Выберите Browser Source…' : 'Оверлеи не найдены';
+      placeholder.textContent = sources.length ? 'Выбери Browser Source…' : 'Оверлеи не найдены';
       select.append(placeholder);
       sources.forEach((source) => {
         const option = document.createElement('option');
         option.value = source.inputName;
         option.textContent = source.inputName;
+        option.disabled = isSourceAssignedElsewhere(source.inputName, moduleId);
         select.append(option);
       });
-      select.disabled = false;
+      select.disabled = !state.connected;
+      select.value = state.moduleBindings[moduleId].sourceName || '';
+    });
+  }
+
+  async function refreshSources(preferredName) {
+    if (!state.connected) return;
+    saveActiveModuleBinding();
+    const activeId = state.activeModule;
+    const loadSequence = state.sourceLoadSequence;
+    const refreshSequence = ++state.sourceRefreshSequence;
+    const preferred = preferredName || sourceSelect(activeId).value || state.moduleBindings[activeId].sourceName;
+    try {
+      const result = await api('/api/obs/sources');
+      if (refreshSequence !== state.sourceRefreshSequence) return;
+      const sources = Array.isArray(result.sources) ? result.sources : [];
+      if (activeId !== state.activeModule || loadSequence !== state.sourceLoadSequence) {
+        state.sources = sources;
+        populateModuleSourceSelects(sources);
+        return;
+      }
+      state.sources = sources;
+      const sourceNames = new Set(sources.map((source) => source.inputName));
+      const claimed = new Set();
+      MODULE_IDS.forEach((moduleId) => {
+        const binding = state.moduleBindings[moduleId];
+        if (!sourceNames.has(binding.sourceName) || claimed.has(binding.sourceName)) {
+          binding.sourceName = '';
+          binding.sourceUrl = '';
+          binding.controlId = '';
+          binding.status = null;
+        } else if (binding.sourceName) {
+          claimed.add(binding.sourceName);
+        }
+      });
+      if (preferred && sourceNames.has(preferred) && !MODULE_IDS.some((id) => id !== activeId && state.moduleBindings[id].sourceName === preferred)) {
+        const activeBinding = state.moduleBindings[activeId];
+        if (activeBinding.sourceName && activeBinding.sourceName !== preferred) claimed.delete(activeBinding.sourceName);
+        activeBinding.sourceName = preferred;
+        claimed.add(preferred);
+      }
+      MODULE_IDS.forEach((moduleId) => {
+        const binding = state.moduleBindings[moduleId];
+        if (binding.sourceName) return;
+        const candidate = sources.find((source) => !claimed.has(source.inputName) && moduleFromUrl(source.url) === moduleId);
+        if (candidate) {
+          binding.sourceName = candidate.inputName;
+          binding.sourceUrl = candidate.url;
+          claimed.add(candidate.inputName);
+        }
+      });
+      populateModuleSourceSelects(sources);
       byId('refresh-sources').disabled = false;
       if (!sources.length) {
+        MODULE_IDS.forEach((moduleId) => {
+          state.moduleBindings[moduleId] = { sourceName: '', sourceUrl: '', controlId: '', status: null };
+        });
         state.sourceLoadSequence += 1;
         state.sourceName = '';
         state.sourceUrl = '';
         state.controlId = '';
         state.moduleStatus = null;
         byId('overlay-controls').hidden = true;
-        setPill(byId('module-state-pill'), 'offline', 'Нет источника');
         if (state.pollTimer) clearInterval(state.pollTimer);
         state.pollTimer = null;
-        setMessage(byId('module-detail'), 'Не найден Browser Source с overlay.html. Добавьте источник вручную в OBS и нажмите «Обновить список Browser Source».', '');
+        setPill(byId('module-state-pill'), 'offline', 'Нет источника');
+        setMessage(byId('module-detail'), 'Не найден Browser Source с overlay.html. Добавь отдельные источники для уведомлений и сбора, затем обнови список.', '');
+        MODULE_IDS.forEach(renderModuleAddress);
+        populateModuleSourceSelects(sources);
         return;
       }
-      const selected = sources.find((source) => source.inputName === previous) || sources[0];
-      select.value = selected.inputName;
-      await loadSource(selected.inputName);
+      const selected = state.moduleBindings[activeId].sourceName;
+      sourceSelect(activeId).value = selected || '';
+      await loadSource(selected || '');
+      MODULE_IDS.forEach(renderModuleAddress);
     } catch (error) {
       setMessage(byId('obs-message'), error.message, 'error');
     }
@@ -1052,16 +1400,16 @@
 
   function buildSettingsUrl() {
     if (!state.sourceUrl || !state.controlId) throw new Error('Сначала выберите Browser Source.');
-    if (!validateSocketUrl(byId('overlay-ws-url').value)) throw new Error('Укажите корректный ws:// или wss:// адрес MiniChat.');
+    const widgetType = activeModuleConfig().type;
+    if (widgetType !== 'top-donors' && !validateSocketUrl(byId('overlay-ws-url').value)) throw new Error('Укажите корректный ws:// или wss:// адрес MiniChat.');
     const url = new URL(state.sourceUrl);
     const params = url.searchParams;
     const min = Math.max(0, Math.min(1000000000, Number(byId('minimum').value) || 0));
     const duration = Math.max(2, Math.min(30, Number(byId('duration').value) || 6));
-    const widgetType = byId('overlay-mode').value === 'fundraiser' ? 'fundraiser' : 'alerts';
     params.set('type', widgetType);
     params.set('theme', byId('theme-select').value || 'Neon');
-    params.set('ws', byId('overlay-ws-url').value.trim());
-    params.set('ignoreMinichatDonations', byId('ignore-minichat-donations').checked ? '1' : '0');
+    if (widgetType !== 'top-donors') params.set('ws', byId('overlay-ws-url').value.trim());
+    params.set('ignoreMinichatDonations', widgetType === 'top-donors' ? '0' : (byId('ignore-minichat-donations').checked ? '1' : '0'));
     params.set('min', String(min));
     params.set('duration', String(duration));
     params.set('types', Array.from(document.querySelectorAll('.event-grid input[type="checkbox"]:checked')).map((input) => input.value).join(','));
@@ -1087,12 +1435,19 @@
         throw new Error('Укажи дату окончания сбора в будущем или отключи таймер.');
       }
       Object.entries(goalDesignSettings).forEach(([key, value]) => params.set(key, value));
+    } else if (widgetType === 'top-donors') {
+      const period = ['day', 'week', 'month', 'all'].includes(byId('top-donors-period').value) ? byId('top-donors-period').value : 'week';
+      const limit = [3, 5, 10].includes(Number(byId('top-donors-limit').value)) ? Number(byId('top-donors-limit').value) : 3;
+      const currency = byId('top-donors-currency').value.trim().slice(0, 8) || '₽';
+      params.set('topPeriod', period);
+      params.set('topLimit', String(limit));
+      params.set('topCurrency', currency);
     }
     params.set('confetti', byId('confetti-enabled').checked ? '1' : '0');
     params.set('fx', byId('ambient-enabled').checked ? '1' : '0');
     params.set('status', byId('status-enabled').checked ? '1' : '0');
     params.delete('debug');
-    params.set('demo', byId('demo-enabled').checked ? '1' : '0');
+    params.set('demo', widgetType === 'top-donors' ? '0' : (byId('demo-enabled').checked ? '1' : '0'));
     params.set('controlId', state.controlId);
     params.set('controlUrl', window.location.origin);
     return url.href;
@@ -1116,7 +1471,7 @@
   }
 
   async function sendFundraiserCommand(type, amount, successMessage) {
-    if (byId('overlay-mode').value !== 'fundraiser' || !fundraiserWidgetReady()) {
+    if (state.activeModule !== 'fundraiser' || !fundraiserWidgetReady()) {
       throw new Error('Примени настройки сбора и дождись свежего статуса виджета в Dock перед корректировкой.');
     }
     const command = { type };
@@ -1139,7 +1494,6 @@
   }
 
   addThemeOptions();
-  byId('overlay-mode').addEventListener('change', updateOverlayMode);
   byId('goal-currency').addEventListener('input', () => {
     updateGoalCurrencySuffix();
     scheduleGoalPreview();
@@ -1195,13 +1549,34 @@
   state.savedGoalPresets = loadSavedGoalPresets();
   renderGoalPresets();
   scheduleGoalPreview();
-  updateOverlayMode();
+  renderModuleNavigation();
   updateGoalCurrencySuffix();
+  renderSetupWizard();
+  byId('setup-wizard-toggle').addEventListener('click', () => {
+    state.setupWizardExpanded = !state.setupWizardExpanded;
+    writeLocalFlag(SETUP_WIZARD_EXPANDED_KEY, state.setupWizardExpanded);
+    renderSetupWizard();
+    if (state.setupWizardExpanded) byId('setup-wizard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  byId('wizard-open-obs').addEventListener('click', () => {
+    byId('obs-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    byId('obs-password').focus({ preventScroll: true });
+  });
+  byId('wizard-open-providers').addEventListener('click', () => {
+    byId('donationalerts-advanced').open = true;
+    byId('donation-sources-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    byId('da-client-id').focus({ preventScroll: true });
+  });
+  byId('copy-obs-url').addEventListener('click', () => copyModuleUrl(state.activeModule));
+  byId('wizard-copy-obs-url').addEventListener('click', () => copyModuleUrl(state.activeModule));
   byId('da-redirect-uri').textContent = new URL('/api/donations/donationalerts/callback', window.location.origin).href;
+  byId('twitch-redirect-uri').textContent = new URL('/api/providers/twitch/callback', window.location.origin).href;
   byId('connect-donationalerts').addEventListener('click', connectDonationAlerts);
   byId('disconnect-donationalerts').addEventListener('click', () => disconnectDonationProvider('donationalerts'));
   byId('connect-donatepay').addEventListener('click', connectDonatePay);
   byId('disconnect-donatepay').addEventListener('click', () => disconnectDonationProvider('donatepay'));
+  byId('connect-twitch').addEventListener('click', connectTwitch);
+  byId('disconnect-twitch').addEventListener('click', disconnectTwitch);
   byId('duration').addEventListener('input', () => {
     byId('duration-output').textContent = `${byId('duration').value} с`;
   });
@@ -1237,9 +1612,18 @@
     setObsConnected(false);
     setMessage(byId('obs-message'), 'Подключение к OBS закрыто.', '');
   });
-  byId('overlay-source').addEventListener('change', () => loadSource(byId('overlay-source').value));
+  document.querySelectorAll('[data-module-tab]').forEach((button) => {
+    button.addEventListener('click', () => switchModule(button.dataset.moduleTab));
+  });
+  MODULE_IDS.forEach((moduleId) => {
+    sourceSelect(moduleId).addEventListener('change', () => loadSource(sourceSelect(moduleId).value));
+    byId(`copy-module-url-${moduleId}`).addEventListener('click', () => copyModuleUrl(moduleId));
+  });
   byId('refresh-sources').addEventListener('click', () => refreshSources());
   byId('apply-settings').addEventListener('click', applySettings);
+  byId('ignore-minichat-donations').addEventListener('change', () => {
+    setMessage(byId('settings-message'), `Фильтр изменён только для раздела «${MODULES[state.activeModule].label}». Нажми «Применить в OBS», чтобы сохранить его в этом источнике.`, '');
+  });
   byId('test-buttons').addEventListener('click', async (event) => {
     const button = event.target.closest('[data-test-kind]');
     if (!button) return;
@@ -1266,6 +1650,23 @@
     try {
       await sendCommand({ type: 'testSound' });
       setMessage(byId('settings-message'), 'Тестовый звук отправлен. Если тишина — проверь уровень Browser Source в микшере OBS.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('top-donors-test').addEventListener('click', async () => {
+    try {
+      await sendCommand({ type: 'top-donors-test' });
+      setMessage(byId('settings-message'), 'Тестовый донат добавлен в рейтинг.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('top-donors-reset').addEventListener('click', async () => {
+    if (!window.confirm('Очистить локальную историю топ-донатеров этого Browser Source?')) return;
+    try {
+      await sendCommand({ type: 'top-donors-reset' });
+      setMessage(byId('settings-message'), 'История рейтинга очищена.', 'success');
     } catch (error) {
       setMessage(byId('settings-message'), error.message, 'error');
     }
@@ -1320,6 +1721,9 @@
   });
 
   if (designPreviewMode) {
+    state.activeModule = 'fundraiser';
+    renderModuleNavigation();
+    document.querySelectorAll('[data-module-tab]').forEach((button) => { button.disabled = true; });
     const sampleUrl = new URL('overlay.html', window.location.href);
     sampleUrl.searchParams.set('type', 'fundraiser');
     sampleUrl.searchParams.set('theme', 'Neon');
@@ -1342,9 +1746,10 @@
     byId('obs-connect').disabled = true;
     byId('obs-port').disabled = true;
     byId('obs-password').disabled = true;
-    byId('overlay-source').disabled = true;
+    MODULE_IDS.forEach((moduleId) => { sourceSelect(moduleId).disabled = true; });
+    byId('refresh-sources').disabled = true;
     byId('apply-settings').disabled = true;
-    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay'].forEach((id) => { byId(id).disabled = true; });
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch'].forEach((id) => { byId(id).disabled = true; });
     setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
     setMessage(byId('donation-providers-message'), 'Демо-предпросмотр не подключается к сервисам и не принимает реальные донаты.', '');
     ['goal-add', 'goal-subtract', 'goal-set', 'goal-reset'].forEach((id) => { byId(id).disabled = true; });
@@ -1354,7 +1759,7 @@
     byId('obs-connect').disabled = true;
     byId('obs-port').disabled = true;
     byId('obs-password').disabled = true;
-    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay'].forEach((id) => { byId(id).disabled = true; });
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch'].forEach((id) => { byId(id).disabled = true; });
     setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
     setMessage(byId('donation-providers-message'), 'Предпросмотр не получает доступ к донатным сервисам. Открой локальный OBS Dock; не вводи сюда секреты.', 'error');
     setMessage(byId('obs-message'), 'Предпросмотр не может подключиться к твоему OBS. Запусти npm run obs-panel на компьютере с OBS и открой локальный Dock URL.', 'error');
