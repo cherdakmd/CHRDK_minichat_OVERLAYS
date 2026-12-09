@@ -31,10 +31,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build NSIS installer and portable executable
-        run: npm run dist:win
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm run dist:win 2>&1 | Tee-Object -FilePath windows-build.log
+          $buildExit = $LASTEXITCODE
+          if ($buildExit -ne 0) {
+            $tail = (Get-Content windows-build.log -Tail 30) -join "`n"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```text'
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $tail
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            $escaped = $tail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Windows build failed::$escaped"
+            exit $buildExit
+          }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: windows-executables
-          path: dist/*.exe
-          if-no-files-found: error
+          name: windows-build-output
+          path: |
+            dist/*.exe
+            windows-build.log
+          if-no-files-found: warn
           retention-days: 7
