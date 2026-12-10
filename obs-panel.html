@@ -45,7 +45,7 @@
           <span class="setup-step-number" aria-hidden="true">2</span>
           <div class="setup-step-copy">
             <h2>Подключить сервис событий <small>необязательно</small></h2>
-            <p id="setup-provider-detail">Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.</p>
+            <p id="setup-provider-detail">Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. Баллы канала VK — награды, а не денежные донаты; подключение сервиса необязательно.</p>
           </div>
           <button id="wizard-open-providers" class="button button--secondary" type="button">Открыть сервисы</button>
         </article>
@@ -146,6 +146,29 @@
           <div class="button-row">
             <button id="connect-twitch" class="button button--primary" type="button">Подключить Twitch</button>
             <button id="disconnect-twitch" class="button button--quiet" type="button" hidden>Отключить</button>
+          </div>
+        </article>
+
+        <article class="provider-panel" aria-labelledby="vklive-heading">
+          <div class="provider-panel-heading">
+            <h3 id="vklive-heading">VK Video Live</h3>
+            <span id="vklive-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
+          </div>
+          <p class="hint provider-method">Экспериментальный CodeFlow OAuth; PubSub/WebHook для кандидатных Live-/points-событий. Уведомления о состоянии эфира не управляют эфиром.</p>
+          <details id="vklive-advanced" class="provider-advanced">
+            <summary>Настройки приложения VK Video Live</summary>
+            <label class="compact-field" for="vklive-client-id"><span>Client ID приложения</span><input id="vklive-client-id" type="text" inputmode="text" autocomplete="off" placeholder="Client ID приложения VK Video Live"></label>
+            <label class="compact-field compact-field--password" for="vklive-client-secret"><span>Client Secret <small>только локально</small></span><input id="vklive-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
+            <p class="provider-callback">Callback URI <code id="vklive-redirect-uri">http://127.0.0.1:8765/api/providers/vklive/callback</code></p>
+            <label class="compact-field compact-field--password" for="vklive-webhook-key"><span>App signature key для WebHook <small>не Client Secret</small></span><input id="vklive-webhook-key" type="password" autocomplete="new-password" placeholder="Необязательно для PubSub"></label>
+            <div class="button-row"><button id="save-vklive-webhook-key" class="button button--quiet" type="button">Сохранить ключ WebHook</button></div>
+            <p class="provider-callback">Локальный WebHook-приёмник <code id="vklive-webhook-target">http://127.0.0.1:8765/api/providers/vklive/webhook</code></p>
+            <p class="hint">Создай приложение в <a href="https://dev.live.vkvideo.ru/docs/index" target="_blank" rel="noreferrer">VK Video Live DevAPI</a>, добавь точный Callback URI и scope <code>channel:points</code>. Авторизуй аккаунт владельца канала. Для WebHook-доставки событий подписок, фоллоу и рейдов задай в настройках приложения публичный HTTPS <code>web-push URL</code>, который через свой reverse tunnel направляется на локальный WebHook-приёмник выше; включи нужные типы событий и сохрани App signature key здесь. Без публичного URL работают только доступные PubSub-события. Секреты и токены остаются в памяти локального моста.</p>
+          </details>
+          <p id="vklive-detail" class="hint" role="status" aria-live="polite">В доступном каталоге не подтверждён отдельный тип события денежных донатов: баллы канала — это награды, не деньги. Для денежных донатов подключи DonationAlerts или DonatePay.</p>
+          <div class="button-row">
+            <button id="connect-vklive" class="button button--primary" type="button">Подключить VK Video Live</button>
+            <button id="disconnect-vklive" class="button button--quiet" type="button" hidden>Отключить</button>
           </div>
         </article>
       </div>

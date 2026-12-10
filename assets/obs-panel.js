@@ -380,30 +380,37 @@
 
   function renderDonationProviderStatus(result) {
     const providers = result && result.providers || {};
-    const providerIds = ['donationalerts', 'donatepay', 'twitch'];
-    const providerNames = { donationalerts: 'DonationAlerts', donatepay: 'DonatePay', twitch: 'Twitch' };
+    const providerIds = ['donationalerts', 'donatepay', 'twitch', 'vklive'];
+    const providerNames = { donationalerts: 'DonationAlerts', donatepay: 'DonatePay', twitch: 'Twitch', vklive: 'VK Video Live' };
     const defaultDetails = {
       donationalerts: 'Для OAuth нужны Client ID и Client Secret приложения.',
       donatepay: 'Нужен API-токен из кабинета DonatePay, не пароль аккаунта.',
       twitch: 'OAuth подключает события фоллоу, подписок, подарков, рейдов и наград.',
+      vklive: 'Экспериментальный WebHook-путь требует публичного web-push URL; PubSub может отдавать доступные Live/points-события.',
     };
     const entries = providerIds.map((provider) => {
       const status = providers[provider] || { state: 'disconnected', detail: '' };
       const [stateName, label] = providerStatusLabels[status.state] || providerStatusLabels.disconnected;
       setPill(byId(`${provider}-state-pill`), stateName, label);
-      setMessage(byId(`${provider}-detail`), status.detail || defaultDetails[provider], status.state === 'error' ? 'error' : status.state === 'connected' ? 'success' : '');
+      let detail = status.detail || defaultDetails[provider];
+      if (provider === 'vklive') {
+        detail += status.webhookConfigured
+          ? ' Ключ подписи WebHook сохранён в памяти; проверь публичный URL и список событий в настройках приложения.'
+          : ' Для WebHook-приёма сохрани App signature key; текущий контракт VK ещё не подтверждён.';
+      }
+      setMessage(byId(`${provider}-detail`), detail, status.state === 'error' ? 'error' : status.state === 'connected' ? 'success' : '');
       setProviderButtonStates(provider, status);
       return status;
     });
     const active = entries.filter((entry) => entry.state === 'connected').length;
     state.connectedProviders = providerIds.filter((provider) => providers[provider] && providers[provider].state === 'connected');
     byId('setup-provider-detail').textContent = state.connectedProviders.length
-      ? `Подключено: ${state.connectedProviders.map((provider) => providerNames[provider]).join(', ')}. VK Play можно добавить после проверки официального API.`
-      : 'Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.';
+      ? `Подключено: ${state.connectedProviders.map((provider) => providerNames[provider]).join(', ')}. Для денежных донатов VK Video Live не предоставляет отдельный тип события.`
+      : 'Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. VK channel points — награды, не денежные донаты; подключение сервисов необязательно.';
     const transitional = entries.some((entry) => ['connecting', 'reconnecting'].includes(entry.state));
     const failed = entries.some((entry) => entry.state === 'error');
     const globalState = active ? 'connected' : transitional ? 'connecting' : failed ? 'error' : 'offline';
-    const globalLabel = active === 3 ? '3 подключены' : active === 2 ? '2 подключены' : active === 1 ? '1 подключён' : transitional ? 'Подключаются…' : failed ? 'Нужна проверка' : 'Не подключено';
+    const globalLabel = active === 4 ? '4 подключены' : active === 3 ? '3 подключены' : active === 2 ? '2 подключены' : active === 1 ? '1 подключён' : transitional ? 'Подключаются…' : failed ? 'Нужна проверка' : 'Не подключено';
     setPill(byId('providers-state-pill'), globalState, globalLabel);
     renderSetupWizard();
   }
@@ -418,9 +425,9 @@
     } catch (_) {
       state.providerApiAvailable = false;
       state.connectedProviders = [];
-      byId('setup-provider-detail').textContent = 'Доступны DonationAlerts, DonatePay и Twitch. VK Play добавим после проверки официального API; подключение сервиса необязательно.';
+      byId('setup-provider-detail').textContent = 'Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. Подключение сервисов необязательно.';
       setPill(byId('providers-state-pill'), 'offline', 'Локальный мост не найден');
-      ['donationalerts', 'donatepay', 'twitch'].forEach((provider) => {
+      ['donationalerts', 'donatepay', 'twitch', 'vklive'].forEach((provider) => {
         setProviderButtonStates(provider, { state: 'disconnected' });
       });
       setMessage(byId('donation-providers-message'), 'Для подключения сервисов запусти локальный OBS Dock. Секреты не вводи в демо/предпросмотр.', 'error');
@@ -541,6 +548,70 @@
       await pollDonationProviderStatus();
     } catch (error) {
       setMessage(byId('donation-providers-message'), error.message || 'Не удалось отключить Twitch.', 'error');
+    }
+  }
+
+  async function connectVkLive() {
+    const clientId = byId('vklive-client-id').value.trim();
+    const clientSecret = byId('vklive-client-secret').value;
+    if (!clientId || !clientSecret) {
+      byId('vklive-advanced').open = true;
+      setMessage(byId('donation-providers-message'), 'Открой настройки VK Video Live и укажи Client ID и Client Secret приложения.', 'error');
+      byId(clientId ? 'vklive-client-secret' : 'vklive-client-id').focus({ preventScroll: true });
+      return;
+    }
+    const popup = window.open('about:blank', 'vklive-oauth', 'popup,width=660,height=760');
+    if (!popup) {
+      setMessage(byId('donation-providers-message'), 'Разреши всплывающее окно для авторизации VK Video Live и повтори попытку.', 'error');
+      return;
+    }
+    try { popup.opener = null; } catch (_) {}
+    try {
+      const result = await api('/api/providers/vklive/authorize', {
+        method: 'POST',
+        body: { clientId, clientSecret },
+      });
+      const authorizeUrl = new URL(result.authorizationUrl);
+      if (authorizeUrl.origin !== 'https://auth.live.vkvideo.ru' || authorizeUrl.pathname !== '/app/oauth2/authorize') {
+        throw new Error('Получена некорректная ссылка авторизации VK Video Live.');
+      }
+      byId('vklive-redirect-uri').textContent = result.redirectUri;
+      byId('vklive-client-id').value = '';
+      byId('vklive-client-secret').value = '';
+      popup.location.href = authorizeUrl.href;
+      setMessage(byId('donation-providers-message'), 'Подтверди доступ к VK Video Live в браузере. Dock подключит PubSub после возврата OAuth.', 'success');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      popup.close();
+      byId('vklive-client-secret').value = '';
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось начать авторизацию VK Video Live.', 'error');
+    }
+  }
+
+  async function saveVkLiveWebhookKey() {
+    const input = byId('vklive-webhook-key');
+    const signatureKey = input.value.trim();
+    try {
+      const result = await api('/api/providers/vklive/webhook/configure', { method: 'POST', body: { signatureKey } });
+      input.value = '';
+      const configured = Boolean(result.status && result.status.webhookConfigured);
+      setMessage(byId('donation-providers-message'), configured
+        ? 'Ключ подписи VK WebHook сохранён только в памяти локального моста. Проверь публичный web-push URL и выбранные события в DevAPI.'
+        : 'Ключ подписи VK WebHook удалён из памяти локального моста.', configured ? 'success' : '');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      input.value = '';
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось настроить подпись VK WebHook.', 'error');
+    }
+  }
+
+  async function disconnectVkLive() {
+    try {
+      await api('/api/providers/vklive/disconnect', { method: 'POST', body: {} });
+      setMessage(byId('donation-providers-message'), 'VK Video Live отключён.', '');
+      await pollDonationProviderStatus();
+    } catch (error) {
+      setMessage(byId('donation-providers-message'), error.message || 'Не удалось отключить VK Video Live.', 'error');
     }
   }
 
@@ -1571,12 +1642,17 @@
   byId('wizard-copy-obs-url').addEventListener('click', () => copyModuleUrl(state.activeModule));
   byId('da-redirect-uri').textContent = new URL('/api/donations/donationalerts/callback', window.location.origin).href;
   byId('twitch-redirect-uri').textContent = new URL('/api/providers/twitch/callback', window.location.origin).href;
+  byId('vklive-redirect-uri').textContent = new URL('/api/providers/vklive/callback', window.location.origin).href;
+  byId('vklive-webhook-target').textContent = new URL('/api/providers/vklive/webhook', window.location.origin).href;
   byId('connect-donationalerts').addEventListener('click', connectDonationAlerts);
   byId('disconnect-donationalerts').addEventListener('click', () => disconnectDonationProvider('donationalerts'));
   byId('connect-donatepay').addEventListener('click', connectDonatePay);
   byId('disconnect-donatepay').addEventListener('click', () => disconnectDonationProvider('donatepay'));
   byId('connect-twitch').addEventListener('click', connectTwitch);
   byId('disconnect-twitch').addEventListener('click', disconnectTwitch);
+  byId('connect-vklive').addEventListener('click', connectVkLive);
+  byId('disconnect-vklive').addEventListener('click', disconnectVkLive);
+  byId('save-vklive-webhook-key').addEventListener('click', saveVkLiveWebhookKey);
   byId('duration').addEventListener('input', () => {
     byId('duration-output').textContent = `${byId('duration').value} с`;
   });
@@ -1749,7 +1825,7 @@
     MODULE_IDS.forEach((moduleId) => { sourceSelect(moduleId).disabled = true; });
     byId('refresh-sources').disabled = true;
     byId('apply-settings').disabled = true;
-    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch'].forEach((id) => { byId(id).disabled = true; });
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch', 'vklive-client-id', 'vklive-client-secret', 'connect-vklive', 'disconnect-vklive', 'vklive-webhook-key', 'save-vklive-webhook-key'].forEach((id) => { byId(id).disabled = true; });
     setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
     setMessage(byId('donation-providers-message'), 'Демо-предпросмотр не подключается к сервисам и не принимает реальные донаты.', '');
     ['goal-add', 'goal-subtract', 'goal-set', 'goal-reset'].forEach((id) => { byId(id).disabled = true; });
@@ -1759,7 +1835,7 @@
     byId('obs-connect').disabled = true;
     byId('obs-port').disabled = true;
     byId('obs-password').disabled = true;
-    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch'].forEach((id) => { byId(id).disabled = true; });
+    ['da-client-id', 'da-client-secret', 'connect-donationalerts', 'disconnect-donationalerts', 'donatepay-api-token', 'connect-donatepay', 'disconnect-donatepay', 'twitch-client-id', 'twitch-client-secret', 'twitch-channel-login', 'connect-twitch', 'disconnect-twitch', 'vklive-client-id', 'vklive-client-secret', 'connect-vklive', 'disconnect-vklive', 'vklive-webhook-key', 'save-vklive-webhook-key'].forEach((id) => { byId(id).disabled = true; });
     setPill(byId('providers-state-pill'), 'offline', 'Только в локальном Dock');
     setMessage(byId('donation-providers-message'), 'Предпросмотр не получает доступ к донатным сервисам. Открой локальный OBS Dock; не вводи сюда секреты.', 'error');
     setMessage(byId('obs-message'), 'Предпросмотр не может подключиться к твоему OBS. Запусти npm run obs-panel на компьютере с OBS и открой локальный Dock URL.', 'error');

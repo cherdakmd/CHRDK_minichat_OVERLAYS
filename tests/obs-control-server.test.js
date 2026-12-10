@@ -2,8 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const http = require('node:http');
 const { EventEmitter } = require('node:events');
 const { createObsControlServer, isControlId, isLoopbackHostHeader, isOverlayUrl, overlayOrigin } = require('../scripts/obs-control-server.js');
+const { VkLiveProviderManager } = require('../scripts/vklive-provider.js');
 
 class MockObsClient extends EventEmitter {
   constructor() {
@@ -72,6 +75,36 @@ async function request(base, pathname, options = {}) {
   let data = {};
   try { data = await response.json(); } catch (_) {}
   return { response, data };
+}
+
+function requestWithHost(base, pathname, options = {}) {
+  const target = new URL(base);
+  return new Promise((resolve, reject) => {
+    const outgoing = http.request({
+      hostname: target.hostname,
+      port: target.port,
+      path: pathname,
+      method: options.method || 'GET',
+      headers: { Connection: 'close', ...(options.headers || {}) },
+    }, (response) => {
+      const chunks = [];
+      response.on('data', (chunk) => chunks.push(chunk));
+      response.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) {}
+        resolve({ response: { status: response.statusCode, headers: response.headers }, data });
+      });
+    });
+    outgoing.on('error', reject);
+    outgoing.end(options.body);
+  });
+}
+
+function signedVkWebhook(event, signatureKey) {
+  const eventText = JSON.stringify(event);
+  const signature = crypto.createHash('sha256').update(eventText + signatureKey).digest('hex');
+  return { eventText, signature, body: new URLSearchParams({ event: eventText, signature }).toString() };
 }
 
 async function closeServer(server) {
@@ -348,6 +381,18 @@ test('routes provider donations only to active authorised overlays and deduplica
     recipient: '', customLabel: '', sourceType: 'Twitch', createdAt: '2026-12-01T12:00:00Z',
   }]);
 
+  const vkReward = { provider: 'vklive', id: 'vklive:points-123', kind: 'reward', name: 'Участник VK', message: 'Привет', customLabel: 'Написать в чат', sourceType: 'VK Video Live' };
+  assert.equal(app.publishProviderEvent(vkReward), true);
+  assert.equal(app.publishProviderEvent(vkReward), false, 'a repeated VK event ID must be suppressed');
+  assert.equal(app.publishProviderEvent({ provider: 'vklive', id: 'money-1', kind: 'donation', name: 'Участник', amount: 500, currency: 'RUB' }), false, 'VK channel-point rewards must not be treated as cash donations');
+  const vkPoll = await request(base, `/api/control/poll?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(vkPoll.data.events, [{
+    provider: 'vklive', id: 'vklive:points-123', kind: 'reward', name: 'Участник VK', message: 'Привет',
+    recipient: '', customLabel: 'Написать в чат', sourceType: 'VK Video Live',
+  }]);
+
   const demoStatus = await request(base, '/api/control/status', {
     method: 'POST',
     headers: { Origin: 'https://overlay.example', 'Content-Type': 'application/json', Connection: 'close' },
@@ -359,6 +404,128 @@ test('routes provider donations only to active authorised overlays and deduplica
     headers: { Origin: 'https://overlay.example', Connection: 'close' },
   });
   assert.deepEqual(demoPoll.data.events, []);
+});
+
+test('local VK Video Live routes protect OAuth setup, expose no secrets, and complete the callback', async (t) => {
+  const vkLiveProvider = {
+    status: { provider: 'vklive', label: 'VK Video Live', state: 'disconnected', connected: false, detail: '', updatedAt: 1 },
+    lastBegin: null,
+    lastCallback: null,
+    getStatus() { return { ...this.status }; },
+    beginOAuth(clientId, clientSecret, redirectUri) {
+      this.lastBegin = { clientId, clientSecret, redirectUri };
+      this.status = { ...this.status, state: 'connecting', detail: 'Ожидает OAuth.' };
+      return { authorizationUrl: 'https://auth.live.vkvideo.ru/app/oauth2/authorize?state=server-test', redirectUri };
+    },
+    async completeOAuth(params) {
+      this.lastCallback = params;
+      this.status = { ...this.status, state: 'connecting', detail: 'Проверяем PubSub.' };
+      return this.getStatus();
+    },
+    disconnect() {
+      this.status = { ...this.status, state: 'disconnected', connected: false, detail: '' };
+      return this.getStatus();
+    },
+    close() {},
+  };
+  const panel = await startPanelServer({ vkLiveProvider });
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  const rejected = await request(base, '/api/providers/vklive/authorize', {
+    method: 'POST',
+    headers: { Origin: 'https://attacker.example', 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ clientId: 'id', clientSecret: 'secret' }),
+  });
+  assert.equal(rejected.response.status, 403);
+  assert.equal(vkLiveProvider.lastBegin, null);
+
+  const started = await request(base, '/api/providers/vklive/authorize', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ clientId: 'vk-client', clientSecret: 'secret-value' }),
+  });
+  assert.equal(started.response.status, 200);
+  assert.equal(started.data.authorizationUrl, 'https://auth.live.vkvideo.ru/app/oauth2/authorize?state=server-test');
+  assert.equal(started.data.redirectUri, `${base}/api/providers/vklive/callback`);
+  assert.deepEqual(vkLiveProvider.lastBegin, {
+    clientId: 'vk-client', clientSecret: 'secret-value', redirectUri: `${base}/api/providers/vklive/callback`,
+  });
+
+  const status = await request(base, '/api/donations/status');
+  assert.equal(status.response.status, 200);
+  assert.equal(status.data.providers.vklive.state, 'connecting');
+  assert.equal(JSON.stringify(status.data).includes('secret-value'), false);
+
+  const callbackResponse = await fetch(`${base}/api/providers/vklive/callback?code=auth-code&state=callback-state`, {
+    headers: { Origin: 'https://auth.live.vkvideo.ru', Connection: 'close' },
+  });
+  assert.equal(callbackResponse.status, 200);
+  assert.match(await callbackResponse.text(), /VK Video Live подключён/);
+  assert.deepEqual(vkLiveProvider.lastCallback, { code: 'auth-code', state: 'callback-state', error: '' });
+
+  const disconnected = await request(base, '/api/providers/vklive/disconnect', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({}),
+  });
+  assert.equal(disconnected.response.status, 200);
+  assert.equal(disconnected.data.status.state, 'disconnected');
+  assert.equal(app.vkLiveProvider, vkLiveProvider);
+});
+
+test('VK WebHook accepts only signed, linked form events through its public receiver route', async (t) => {
+  const provider = new VkLiveProviderManager();
+  provider.linkedOwnerIds.add('123');
+  const panel = await startPanelServer({ vkLiveProvider: provider });
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  const signatureKey = 'webhook-test-signature-key';
+  const configured = await request(base, '/api/providers/vklive/webhook/configure', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ signatureKey }),
+  });
+  assert.equal(configured.response.status, 200);
+  assert.equal(configured.data.status.webhookConfigured, true);
+  assert.equal(JSON.stringify(configured.data).includes(signatureKey), false);
+
+  const event = {
+    id: 'webhook-123', user_id: 123, time: 1786114300,
+    type: 'channel_follow_create', data: { follow: { follower: { nick: 'VK follower' } } },
+  };
+  const signed = signedVkWebhook(event, signatureKey);
+  const post = (body) => requestWithHost(base, '/api/providers/vklive/webhook', {
+    method: 'POST',
+    headers: { Host: 'public-hook.example', 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const received = await post(signed.body);
+  assert.equal(received.response.status, 200);
+  assert.deepEqual(received.data, { id: 'webhook-123', status: 'ok' });
+  const replay = await post(signed.body);
+  assert.deepEqual(replay.data, { id: 'webhook-123', status: 'already_processed' });
+
+  const invalidSignature = await post(new URLSearchParams({ event: signed.eventText, signature: 'f'.repeat(64) }).toString());
+  assert.deepEqual(invalidSignature.data, { id: 'webhook-123', status: 'invalid_signature' });
+  const unlinked = signedVkWebhook({ ...event, id: 'webhook-unlinked', user_id: 999 }, signatureKey);
+  assert.deepEqual((await post(unlinked.body)).data, { id: 'webhook-unlinked', status: 'not_linked' });
+  const malformedContentType = await requestWithHost(base, '/api/providers/vklive/webhook', {
+    method: 'POST',
+    headers: { Host: 'public-hook.example', 'Content-Type': 'text/plain' },
+    body: signed.body,
+  });
+  assert.equal(malformedContentType.response.status, 200);
+  assert.deepEqual(malformedContentType.data, { id: '', status: 'unprocessable' });
+
+  const protectedRoute = await requestWithHost(base, '/api/providers/vklive/disconnect', {
+    method: 'POST',
+    headers: { Host: 'public-hook.example', 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(protectedRoute.response.status, 403, 'the public Host/origin exception applies only to the HMAC-protected WebHook receiver');
+  assert.equal(provider.getStatus().webhookConfigured, true);
 });
 
 test('OBS endpoints reject non-panel origins and disconnect cleanly', async (t) => {

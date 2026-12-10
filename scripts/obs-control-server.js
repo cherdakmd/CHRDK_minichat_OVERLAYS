@@ -6,6 +6,7 @@ const path = require('node:path');
 const { ObsWebSocketClient } = require('./obs-websocket-client.js');
 const { DonationProviderManager } = require('./donation-providers.js');
 const { TwitchProviderManager } = require('./twitch-provider.js');
+const { VkLiveProviderManager } = require('./vklive-provider.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PORT = 8765;
@@ -138,7 +139,7 @@ function normalizeProviderEvent(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const provider = safeDonationText(value.provider, 32).toLowerCase();
   if (provider === 'donationalerts' || provider === 'donatepay') return normalizeProviderDonation(value);
-  if (provider !== 'twitch') return null;
+  if (!['twitch', 'vklive'].includes(provider)) return null;
   const kind = safeDonationText(value.kind, 32);
   if (!EVENT_KINDS.has(kind) || kind === 'donation') return null;
   const rawId = safeDonationText(value.id, 160);
@@ -152,7 +153,7 @@ function normalizeProviderEvent(value) {
     message: safeDonationText(value.message, 2000),
     recipient: safeDonationText(value.recipient, 100),
     customLabel: safeDonationText(value.customLabel, 160),
-    sourceType: safeDonationText(value.sourceType, 40) || 'Twitch',
+    sourceType: safeDonationText(value.sourceType, 40) || (provider === 'vklive' ? 'VK Video Live' : 'Twitch'),
   };
   const count = Number(value.count);
   if (Number.isFinite(count) && count > 0) event.count = Math.min(100000, Math.round(count));
@@ -188,6 +189,23 @@ async function readJson(req, maxBytes = 64 * 1024) {
   } catch (_) {
     throw new HttpError(400, 'Некорректный JSON.');
   }
+}
+
+async function readFormUrlEncoded(req, maxBytes = 64 * 1024) {
+  const contentType = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/x-www-form-urlencoded') throw new HttpError(415, 'VK WebHook должен использовать application/x-www-form-urlencoded.');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) throw new HttpError(413, 'Слишком большой запрос VK WebHook.');
+    chunks.push(chunk);
+  }
+  const params = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+  if (params.getAll('event').length !== 1 || params.getAll('signature').length !== 1) {
+    throw new HttpError(400, 'VK WebHook должен содержать event и signature.');
+  }
+  return { event: params.get('event') || '', signature: params.get('signature') || '' };
 }
 
 function staticFilePath(pathname) {
@@ -249,6 +267,11 @@ function createObsControlServer(options = {}) {
     onEvent: publishProviderEvent,
     fetch: options.twitchFetch,
     WebSocketImpl: options.twitchWebSocket,
+  });
+  const vkLiveProvider = options.vkLiveProvider || new VkLiveProviderManager({
+    onEvent: publishProviderEvent,
+    fetch: options.vkLiveFetch,
+    WebSocketImpl: options.vkLiveWebSocket,
   });
 
   function requireObs() {
@@ -317,6 +340,8 @@ function createObsControlServer(options = {}) {
 
     const isDonationCallback = pathname === '/api/donations/donationalerts/callback';
     const isTwitchCallback = pathname === '/api/providers/twitch/callback';
+    const isVkLiveCallback = pathname === '/api/providers/vklive/callback';
+    const isVkLiveWebhook = pathname === '/api/providers/vklive/webhook';
     if (pathname.startsWith('/api/obs/')) {
       if (!isLoopbackHostHeader(req.headers.host) || !sameOriginRequest(req)) {
         throw new HttpError(403, 'OBS можно управлять только из локальной Dock-панели.');
@@ -326,7 +351,8 @@ function createObsControlServer(options = {}) {
         throw new HttpError(403, 'Донатные сервисы можно подключать только из локальной Dock-панели.');
       }
     } else if (pathname.startsWith('/api/providers/')) {
-      if (!isLoopbackHostHeader(req.headers.host) || (!isTwitchCallback && !sameOriginRequest(req))) {
+      if ((!isVkLiveWebhook && !isLoopbackHostHeader(req.headers.host))
+        || (!isTwitchCallback && !isVkLiveCallback && !isVkLiveWebhook && !sameOriginRequest(req))) {
         throw new HttpError(403, 'Сервисы можно подключать только из локальной Dock-панели.');
       }
     } else if (!isControlRoute && !sameOriginRequest(req)) {
@@ -341,7 +367,7 @@ function createObsControlServer(options = {}) {
       const status = donationProviders.getStatus();
       return sendJson(res, 200, {
         ...status,
-        providers: { ...(status.providers || {}), twitch: twitchProvider.getStatus() },
+        providers: { ...(status.providers || {}), twitch: twitchProvider.getStatus(), vklive: vkLiveProvider.getStatus() },
       });
     }
 
@@ -370,6 +396,56 @@ function createObsControlServer(options = {}) {
 
     if (pathname === '/api/providers/twitch/disconnect' && method === 'POST') {
       return sendJson(res, 200, { status: twitchProvider.disconnect() });
+    }
+
+    if (isVkLiveWebhook) {
+      if (method !== 'POST') throw new HttpError(405, 'VK WebHook принимает только POST.');
+      try {
+        const form = await readFormUrlEncoded(req);
+        return sendJson(res, 200, vkLiveProvider.handleWebhook(form.event, form.signature, publishProviderEvent));
+      } catch (error) {
+        if (error instanceof HttpError) return sendJson(res, 200, { id: '', status: 'unprocessable' });
+        throw error;
+      }
+    }
+
+    if (pathname === '/api/providers/vklive/authorize' && method === 'POST') {
+      const body = await readJson(req);
+      const redirectUri = new URL('/api/providers/vklive/callback', `http://${req.headers.host}`).href;
+      try {
+        return sendJson(res, 200, vkLiveProvider.beginOAuth(body.clientId, body.clientSecret, redirectUri));
+      } catch (error) {
+        throw new HttpError(400, error.message || 'Не удалось начать авторизацию VK Video Live.');
+      }
+    }
+
+    if (pathname === '/api/providers/vklive/callback' && method === 'GET') {
+      try {
+        await vkLiveProvider.completeOAuth({
+          code: url.searchParams.get('code') || '',
+          state: url.searchParams.get('state') || '',
+          error: url.searchParams.get('error') || '',
+        });
+        return sendHtml(res, 200, '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>VK Video Live подключён</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>VK Video Live подключён</h1><p>Вернитесь в OBS Dock: соединение с PubSub и подписки на события ещё проверяются, статус обновится автоматически.</p></body></html>');
+      } catch (error) {
+        const message = error && error.message === 'Авторизация отменена в VK Video Live.'
+          ? 'Авторизация отменена. Вернитесь в Dock и попробуйте снова.'
+          : 'Не удалось завершить авторизацию. Проверьте статус VK Video Live в OBS Dock и запустите подключение заново.';
+        return sendHtml(res, 400, `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Подключение VK Video Live</title><body style="margin:3rem auto;max-width:36rem;padding:0 1rem;font:16px system-ui;background:#0b0d14;color:#edf1f8"><h1>Подключение не завершено</h1><p>${message}</p><p>Вернитесь в OBS Dock.</p></body></html>`);
+      }
+    }
+
+    if (pathname === '/api/providers/vklive/webhook/configure' && method === 'POST') {
+      const body = await readJson(req);
+      try {
+        return sendJson(res, 200, { status: vkLiveProvider.setWebhookSignatureKey(body.signatureKey) });
+      } catch (error) {
+        throw new HttpError(400, error.message || 'Не удалось настроить подпись VK WebHook.');
+      }
+    }
+
+    if (pathname === '/api/providers/vklive/disconnect' && method === 'POST') {
+      return sendJson(res, 200, { status: vkLiveProvider.disconnect() });
     }
 
     if (pathname === '/api/donations/donationalerts/authorize' && method === 'POST') {
@@ -666,6 +742,7 @@ function createObsControlServer(options = {}) {
     obsClient = null;
     if (donationProviders && typeof donationProviders.close === 'function') donationProviders.close();
     if (twitchProvider && typeof twitchProvider.close === 'function') twitchProvider.close();
+    if (vkLiveProvider && typeof vkLiveProvider.close === 'function') vkLiveProvider.close();
     overlayStatuses.clear();
     overlayCommands.clear();
     overlayDonationEvents.clear();
@@ -677,6 +754,7 @@ function createObsControlServer(options = {}) {
     server,
     donationProviders,
     twitchProvider,
+    vkLiveProvider,
     publishProviderDonation: publishProviderEvent,
     publishProviderEvent,
   };
