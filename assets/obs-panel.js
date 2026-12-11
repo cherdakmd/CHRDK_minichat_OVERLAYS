@@ -257,6 +257,7 @@
       if (button) {
         button.classList.toggle('is-active', active);
         button.setAttribute('aria-selected', active ? 'true' : 'false');
+        button.tabIndex = active ? 0 : -1;
       }
       if (panel) panel.hidden = !active;
       if (sourceSelect(moduleId)) sourceSelect(moduleId).value = state.moduleBindings[moduleId].sourceName || '';
@@ -1270,11 +1271,29 @@
     }
   }
 
+  function handleTabListKeydown(event, selector, onSelect) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tabList = event.currentTarget.closest('[role="tablist"]');
+    if (!tabList) return;
+    const tabs = Array.from(tabList.querySelectorAll(selector)).filter((tab) => !tab.disabled);
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    if (currentIndex < 0 || tabs.length < 2) return;
+    event.preventDefault();
+    const nextIndex = event.key === 'Home' ? 0
+      : event.key === 'End' ? tabs.length - 1
+        : event.key === 'ArrowRight' ? (currentIndex + 1) % tabs.length
+          : (currentIndex - 1 + tabs.length) % tabs.length;
+    const nextTab = tabs[nextIndex];
+    nextTab.focus();
+    onSelect(nextTab);
+  }
+
   function selectGoalTab(name) {
     document.querySelectorAll('[data-goal-tab]').forEach((button) => {
       const active = button.dataset.goalTab === name;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.tabIndex = active ? 0 : -1;
     });
     document.querySelectorAll('[data-goal-panel]').forEach((panel) => {
       panel.hidden = panel.dataset.goalPanel !== name;
@@ -1839,8 +1858,14 @@
     input.addEventListener('input', handleDesignChange);
     input.addEventListener('change', handleDesignChange);
   });
+  selectGoalTab('elements');
   document.querySelectorAll('[data-goal-tab]').forEach((button) => {
     button.addEventListener('click', () => selectGoalTab(button.dataset.goalTab));
+    button.addEventListener('keydown', (event) => handleTabListKeydown(
+      event,
+      '[data-goal-tab]',
+      (tab) => selectGoalTab(tab.dataset.goalTab),
+    ));
   });
   document.querySelectorAll('[data-goal-filter]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -1964,9 +1989,19 @@
   });
   document.querySelectorAll('[data-module-tab]').forEach((button) => {
     button.addEventListener('click', () => switchModule(button.dataset.moduleTab));
+    button.addEventListener('keydown', (event) => handleTabListKeydown(
+      event,
+      '[data-module-tab]',
+      (tab) => switchModule(tab.dataset.moduleTab),
+    ));
   });
   document.querySelectorAll('[data-control-tab]').forEach((button) => {
     button.addEventListener('click', () => selectControlTab(button.dataset.controlTab));
+    button.addEventListener('keydown', (event) => handleTabListKeydown(
+      event,
+      '[data-control-tab]',
+      (tab) => selectControlTab(tab.dataset.controlTab),
+    ));
   });
   MODULE_IDS.forEach((moduleId) => {
     sourceSelect(moduleId).addEventListener('change', () => loadSource(sourceSelect(moduleId).value));

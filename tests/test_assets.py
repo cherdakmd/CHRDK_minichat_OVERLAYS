@@ -247,6 +247,29 @@ class GeneratedThemeAssetsTests(unittest.TestCase):
         self.assertIn("data-layout=\"minimal\"", overlay_css)
         self.assertIn("статичным списком, не тикером", panel)
 
+    def test_obs_dock_tablists_support_roving_focus_and_keyboard_navigation(self):
+        panel = (ROOT / "obs-panel.html").read_text(encoding="utf-8")
+        controller = (ROOT / "assets" / "obs-panel.js").read_text(encoding="utf-8")
+
+        self.assertIn("function handleTabListKeydown(event, selector, onSelect)", controller)
+        for selector in ["[data-module-tab]", "[data-control-tab]", "[data-goal-tab]"]:
+            self.assertIn(f"'{selector}'", controller)
+        self.assertIn("['ArrowLeft', 'ArrowRight', 'Home', 'End']", controller)
+        self.assertIn("(currentIndex + 1) % tabs.length", controller)
+        self.assertIn("(currentIndex - 1 + tabs.length) % tabs.length", controller)
+        self.assertIn("button.tabIndex = active ? 0 : -1", controller)
+
+        goal_tabs = ["elements", "indicator", "fonts", "design"]
+        for tab_name in goal_tabs:
+            self.assertRegex(
+                panel,
+                rf'<button id="goal-tab-trigger-{tab_name}"[^>]*aria-controls="goal-tab-{tab_name}"[^>]*data-goal-tab="{tab_name}"',
+            )
+            self.assertRegex(
+                panel,
+                rf'<div id="goal-tab-{tab_name}"[^>]*aria-labelledby="goal-tab-trigger-{tab_name}"[^>]*data-goal-panel="{tab_name}"',
+            )
+
     def test_obs_dock_exposes_size_position_and_audio_controls(self):
         panel = (ROOT / "obs-panel.html").read_text(encoding="utf-8")
         controller = (ROOT / "assets" / "obs-panel.js").read_text(encoding="utf-8")

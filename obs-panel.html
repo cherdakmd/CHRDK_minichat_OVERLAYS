@@ -198,10 +198,10 @@
         <span id="module-state-pill" class="state-pill" data-state="offline"><i></i><span>Ожидает источник</span></span>
       </div>
       <div class="module-tabs" role="tablist" aria-label="Модули оверлея">
-        <button id="module-tab-alerts" class="module-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="module-panel-alerts" data-module-tab="alerts">Уведомления</button>
-        <button id="module-tab-fundraiser" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-fundraiser" data-module-tab="fundraiser">Сбор средств</button>
-        <button id="module-tab-top-donors" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-top-donors" data-module-tab="top-donors">Топ донатеров</button>
-        <button id="module-tab-recent-donations" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-recent-donations" data-module-tab="recent-donations">Последние донаты</button>
+        <button id="module-tab-alerts" class="module-tab is-active" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="module-panel-alerts" data-module-tab="alerts">Уведомления</button>
+        <button id="module-tab-fundraiser" class="module-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="module-panel-fundraiser" data-module-tab="fundraiser">Сбор средств</button>
+        <button id="module-tab-top-donors" class="module-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="module-panel-top-donors" data-module-tab="top-donors">Топ донатеров</button>
+        <button id="module-tab-recent-donations" class="module-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="module-panel-recent-donations" data-module-tab="recent-donations">Последние донаты</button>
       </div>
       <div id="module-panel-alerts" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-alerts" data-module-panel="alerts">
         <label class="compact-field source-field" for="overlay-source-alerts"><span>Browser Source уведомлений</span><select id="overlay-source-alerts" data-module-source="alerts" disabled><option value="">Сначала подключите OBS</option></select></label>
@@ -254,8 +254,8 @@
       <input id="overlay-mode" type="hidden" value="alerts">
       <p id="active-module-description" class="hint module-settings-description">Настройки этого Browser Source для уведомлений.</p>
       <div class="control-tabs" role="tablist" aria-label="Настройки и дизайн виджета">
-        <button id="control-tab-settings" class="control-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="control-panel-settings" data-control-tab="settings">Настройки</button>
-        <button id="control-tab-design" class="control-tab" type="button" role="tab" aria-selected="false" aria-controls="control-panel-design" data-control-tab="design">Дизайн</button>
+        <button id="control-tab-settings" class="control-tab is-active" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="control-panel-settings" data-control-tab="settings">Настройки</button>
+        <button id="control-tab-design" class="control-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="control-panel-design" data-control-tab="design">Дизайн</button>
       </div>
 
       <div id="control-panel-settings" class="control-tab-panel" role="tabpanel" aria-labelledby="control-tab-settings" data-control-view="settings">
@@ -402,13 +402,13 @@
             <p class="hint">Любое изменение оформления переключает виджет на собственный стиль. Нажми «Применить в OBS», чтобы сохранить его в источнике.</p>
           </div>
           <div class="goal-tab-list" role="tablist" aria-label="Настройки дизайна сбора">
-            <button class="goal-tab is-active" type="button" role="tab" aria-selected="true" data-goal-tab="elements">⚙ Элементы</button>
-            <button class="goal-tab" type="button" role="tab" aria-selected="false" data-goal-tab="indicator">━ Индикатор</button>
-            <button class="goal-tab" type="button" role="tab" aria-selected="false" data-goal-tab="fonts">T Шрифт</button>
-            <button class="goal-tab" type="button" role="tab" aria-selected="false" data-goal-tab="design">▦ Пресеты</button>
+            <button id="goal-tab-trigger-elements" class="goal-tab is-active" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="goal-tab-elements" data-goal-tab="elements">⚙ Элементы</button>
+            <button id="goal-tab-trigger-indicator" class="goal-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="goal-tab-indicator" data-goal-tab="indicator">━ Индикатор</button>
+            <button id="goal-tab-trigger-fonts" class="goal-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="goal-tab-fonts" data-goal-tab="fonts">T Шрифт</button>
+            <button id="goal-tab-trigger-design" class="goal-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="goal-tab-design" data-goal-tab="design">▦ Пресеты</button>
           </div>
 
-          <div id="goal-tab-elements" class="goal-tab-panel" role="tabpanel" data-goal-panel="elements">
+          <div id="goal-tab-elements" class="goal-tab-panel" role="tabpanel" aria-labelledby="goal-tab-trigger-elements" data-goal-panel="elements">
             <label class="compact-field" for="goal-title-position"><span>Положение заголовка</span><select id="goal-title-position"><option value="top">Сверху</option><option value="bottom">Снизу</option><option value="hidden">Не показывать</option></select></label>
             <label class="compact-field" for="goal-title-align"><span>Выравнивание заголовка</span><select id="goal-title-align"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></label>
             <label class="compact-field" for="goal-progress-position"><span>Положение суммы прогресса</span><select id="goal-progress-position"><option value="inside">Внутри индикатора</option><option value="below">Под индикатором</option></select></label>
@@ -435,7 +435,7 @@
             <label class="switch-row" for="goal-show-note"><span><strong>Подпись под прогрессом</strong><small>Последний донат или пояснение об автоучёте</small></span><span class="switch"><input id="goal-show-note" type="checkbox" checked><i></i></span></label>
           </div>
 
-          <div id="goal-tab-indicator" class="goal-tab-panel" role="tabpanel" data-goal-panel="indicator" hidden>
+          <div id="goal-tab-indicator" class="goal-tab-panel" role="tabpanel" aria-labelledby="goal-tab-trigger-indicator" data-goal-panel="indicator" hidden>
             <label class="compact-field" for="goal-indicator-height"><span>Высота индикатора <output id="goal-indicator-height-output">14 px</output></span><input id="goal-indicator-height" type="range" min="4" max="48" step="1" value="14"></label>
             <label class="compact-field" for="goal-indicator-radius"><span>Скругление индикатора <output id="goal-indicator-radius-output">14 px</output></span><input id="goal-indicator-radius" type="range" min="0" max="48" step="1" value="14"></label>
             <label class="switch-row" for="goal-indicator-border"><span><strong>Граница индикатора</strong><small>Обводка дорожки прогресса</small></span><span class="switch"><input id="goal-indicator-border" type="checkbox" checked><i></i></span></label>
@@ -455,7 +455,7 @@
             <label class="compact-field" for="goal-gradient-angle"><span>Угол градиента <output id="goal-gradient-angle-output">90°</output></span><input id="goal-gradient-angle" type="range" min="0" max="360" step="5" value="90"></label>
           </div>
 
-          <div id="goal-tab-fonts" class="goal-tab-panel" role="tabpanel" data-goal-panel="fonts" hidden>
+          <div id="goal-tab-fonts" class="goal-tab-panel" role="tabpanel" aria-labelledby="goal-tab-trigger-fonts" data-goal-panel="fonts" hidden>
             <fieldset class="event-fieldset goal-font-fieldset">
               <legend>Заголовок сбора</legend>
               <label class="compact-field" for="goal-title-font"><span>Шрифт</span><select id="goal-title-font"><option value="theme">Шрифт темы</option><option value="system">Системный</option><option value="arial">Arial</option><option value="georgia">Georgia</option><option value="trebuchet">Trebuchet MS</option><option value="mono">Моноширинный</option></select></label>
@@ -476,7 +476,7 @@
             </fieldset>
           </div>
 
-          <div id="goal-tab-design" class="goal-tab-panel" role="tabpanel" data-goal-panel="design" hidden>
+          <div id="goal-tab-design" class="goal-tab-panel" role="tabpanel" aria-labelledby="goal-tab-trigger-design" data-goal-panel="design" hidden>
             <div class="goal-preset-filters" role="group" aria-label="Фильтр пресетов">
               <button class="goal-filter is-active" type="button" data-goal-filter="all">Все</button>
               <button class="goal-filter" type="button" data-goal-filter="horizontal">Горизонтальные</button>
@@ -583,6 +583,6 @@
   <script src="assets/engine.js?v=widget-design-tabs-1"></script>
   <script src="assets/goal-presets.js"></script>
   <script src="assets/animation-designer.js"></script>
-  <script src="assets/obs-panel.js?v=widget-design-tabs-1"></script>
+  <script src="assets/obs-panel.js?v=dock-tab-keyboard-1"></script>
 </body>
 </html>
