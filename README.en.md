@@ -1,10 +1,10 @@
 # Minichat OBS Overlays
 
-**Transparent Browser Source alerts, fundraiser, and top-donors leaderboard for Minichat.** Each module gets a separate OBS Browser Source and independent Dock settings. Top Donors counts only direct DonationAlerts and DonatePay donations, with a selectable ranking period. The builder gallery includes local assets for all 39 themes; real OBS validation is still pending.
+**Transparent Browser Source alerts, fundraiser, Top Donors leaderboard, and a compact Recent Donations list for MiniChat and direct donation services.** Each module gets a separate OBS Browser Source and independent Dock settings. Top Donors counts only direct DonationAlerts and DonatePay donations, with a selectable ranking period. Recent Donations shows donor names and amounts from MiniChat, DonationAlerts, and DonatePay; it keeps up to 100 entries locally per source. Alert cards support 12 layouts plus width, surface, radius, padding, and per-element visibility alongside all 39 themes. Card-design changes appear in the builder preview immediately without reloading its iframe; each event can also use one of 15 entrance styles, each with three substyles. Real OBS validation is still pending.
 
 - **Author:** [@cherdakmd](https://github.com/cherdakmd) · [Twitch](https://www.twitch.tv/dedworkshop) · [Telegram](https://t.me/cherdakmd) · [support](https://dalink.to/dedworkshop)
 - **Minichat themes:** [github.com/cherdakmd/minichat_THEMES](https://github.com/cherdakmd/minichat_THEMES)
-- **Current phase:** alert engine, searchable 39-theme gallery, separate fundraiser and Top Donors modules. Alerts, fundraiser, and leaderboard use the selected theme palette; real OBS and MiniChat verification is still pending.
+- **Current phase:** alert engine, searchable 39-theme gallery, separate fundraiser, Top Donors, and Recent Donations modules. All four widgets use the selected theme palette; real OBS and MiniChat verification is still pending.
 - **Live builder:** [cherdakmd.github.io/CHRDK_minichat_OVERLAYS](https://cherdakmd.github.io/CHRDK_minichat_OVERLAYS/)
 - **Runtime:** the static builder and overlay need no CDN; the OBS Dock uses Node.js built-ins. The optional Windows desktop package bundles Electron and its local bridge.
 
@@ -14,8 +14,8 @@
 
 1. Open `index.html` from a local web server; do not use the builder page itself as an OBS source.
 2. Pick a theme, set the donation threshold, choose event types, and configure effects.
-3. Switch the preview between **Alerts** and **Fundraiser**. Test buttons show sample alerts; the fundraiser fields let you adjust a demo title, current amount, target, and currency. Neither demo connects to MiniChat.
-4. Click **Copy OBS link** to add the alerts Browser Source. Add fundraiser and Top Donors as separate Browser Sources in the OBS Dock; the builder does not overwrite those module links.
+3. Choose one of 12 alert-card layouts, tune its surface, width, radius, padding, and visible fields, then switch among **Alerts**, **Fundraiser**, **Top Donors**, and **Recent Donations**. Card-design changes update the preview immediately without reloading its iframe. Assign each event one of 15 entrance styles with three substyles, then use the test buttons to preview donations, subscriptions, and other events. The fundraiser demo controls title/amount/target/currency; Top Donors controls title, period, limit, currency, sort metric, and row template; Recent Donations controls title, row count, and compact-list template. Both donation-list previews use synthetic entries that are not saved. None of the previews connects to MiniChat or providers.
+4. Click **Copy OBS link** to add the alerts Browser Source. Add fundraiser, Top Donors, and Recent Donations as separate Browser Sources in the OBS Dock; the builder does not overwrite those module links.
 
 Run a local server from the repository root:
 
@@ -28,7 +28,7 @@ Use the generated `http://localhost:8000/overlay.html?...` URL on the same machi
 
 ### Windows desktop app
 
-The installable app bundles Electron and the local bridge, so streamers do not need to install Node.js separately. On first launch, a setup wizard guides OBS connection, optional donation-service setup, and copying the active Browser Source URL. The **Copy OBS link** button copies the active module; choose the Fundraiser or Top Donors tab for those links.
+The installable app bundles Electron and the local bridge, so streamers do not need to install Node.js separately. On first launch, a setup wizard guides OBS connection, optional donation-service setup, and copying the active Browser Source URL. The **Copy OBS link** button copies the active module; choose the Fundraiser, Top Donors, or Recent Donations tab for those links.
 
 - `v*` releases include a `MiniChat OBS Overlays-…-Setup.exe` installer and a portable `…-Portable.exe` build.
 - To build on Windows with Node.js 22.12+, run `npm ci`, then `npm run app:dev` to launch or `npm run dist:win` to create the `.exe` files under `dist/`.
@@ -43,30 +43,30 @@ The installable app bundles Electron and the local bridge, so streamers do not n
 - To hear ThemeFX, enable **Control audio via OBS** and check the source in the OBS mixer/monitoring.
 - Leave **Shutdown source when not visible** disabled if you want the WebSocket to stay connected. The engine reconnects automatically after a close.
 
-**Quick OBS smoke test:** use the builder's **Alerts** and **Fundraiser** demos, then add three Browser Sources in OBS: alerts, fundraiser, and Top Donors. Check transparency, placement, styling, and audio; verify fundraiser progress/manual controls and the leaderboard's period selector, test donation, and reset. Confirm MiniChat events do not enter Top Donors, while direct DonationAlerts/DonatePay donations do. Turn demo off, verify one matching-currency fundraiser increment, reconnect after restarting MiniChat, and remove `debug=1` before going live.
+**Quick OBS smoke test:** use the builder's **Alerts**, **Fundraiser**, synthetic **Top Donors**, and synthetic **Recent Donations** demos, then add four Browser Sources in OBS: alerts, fundraiser, Top Donors, and Recent Donations. Check transparency, placement, styling, and audio; verify fundraiser progress/manual controls, the leaderboard period/test/reset controls, and the recent list row-limit/test/reset controls. Confirm MiniChat events do not enter Top Donors, while direct DonationAlerts/DonatePay donations do; Recent Donations should accept MiniChat and provider donations. Turn demo off, verify one matching-currency fundraiser increment, reconnect after restarting MiniChat, and remove `debug=1` before going live.
 
 ### OBS Dock: overlay settings and MiniChat status
 
 1. In OBS, enable **Tools → WebSocket Server Settings**. The default WebSocket port is `4455`; set a password there if desired.
 2. On Windows, double-click `start.bat`. It checks for Node.js 22+, prints the Dock URL, and starts the local bridge; if Node is missing or too old, it opens the installation page. On macOS/Linux, run `npm run obs-panel` from the repository root. No `npm install` is needed. The server binds to `127.0.0.1:8765`; keep its window open while using the Dock.
 3. In OBS, open **View → Docks → Custom Browser Docks…** and add a dock named `MiniChat` with URL `http://127.0.0.1:8765/obs-panel.html`.
-4. In OBS, add three separate Browser Sources with **Local file** unchecked: `http://127.0.0.1:8765/overlay.html?type=alerts`, `http://127.0.0.1:8765/overlay.html?type=fundraiser`, and `http://127.0.0.1:8765/overlay.html?type=top-donors`.
-5. Click **Connect OBS**, enter the WebSocket password if configured, then bind each source in its own Dock tab: **Notifications**, **Fundraiser**, and **Top Donors**. Each module has its own URL, status, and settings; the Dock adds local control parameters when you select the source.
-6. Configure alerts in **Notifications**, the target/progress/manual controls and designer in **Fundraiser**, and the period (24 hours / 7 days / 30 days / all time), currency, and rank count in **Top Donors**. The leaderboard only accepts direct DonationAlerts/DonatePay events; it never counts MiniChat events.
+4. In OBS, add four separate Browser Sources with **Local file** unchecked: `http://127.0.0.1:8765/overlay.html?type=alerts`, `http://127.0.0.1:8765/overlay.html?type=fundraiser`, `http://127.0.0.1:8765/overlay.html?type=top-donors`, and `http://127.0.0.1:8765/overlay.html?type=recent-donations`.
+5. Click **Connect OBS**, enter the WebSocket password if configured, then bind each source in its own Dock tab: **Notifications**, **Fundraiser**, **Top Donors**, and **Recent Donations**. Each module has its own URL, status, and settings; the Dock adds local control parameters when you select the source.
+6. Every module now has shared **Settings** and **Design** tabs plus a live demo preview using synthetic data only—it does not connect to MiniChat/providers or save sample events. In **Notifications**, configure one of 12 card layouts, width, surface, spacing, visible fields, event filters, threshold, duration, and per-event entrance animations (15 styles × 3 substyles). For **Fundraiser**, set its title, target, currency, and source-aware auto-counting; the designer controls layout, progress, fonts, and presets. For **Top Donors**, set the title, period (24 hours / 7 days / 30 days / all time), currency, and row count; choose sorting by donated amount or donation count, a row template, and whether rank/count are shown. For **Recent Donations**, choose its title, 3/5/10 rows, and a compact-list template. It shows donor names and amounts only, stays static, and is never a ticker. Alerts, Fundraiser, and Recent Donations can use MiniChat plus platforms, platforms only (no MiniChat), or MiniChat only; Top Donors always uses direct DonationAlerts/DonatePay events.
 7. The fundraiser designer includes tabs for elements, indicator, fonts, and presets; a live preview; horizontal/vertical layouts; 18 built-in presets; and saved presets with JSON import/export. **Game Background** only changes the Dock preview.
 
-The Dock does not create sources or control scenes: add all three Browser Sources manually. The three module tabs bind independent URLs and settings. Fundraiser progress and presets are stored per source. To prevent MiniChat and direct provider donations from being counted twice in alerts or fundraising, enable **Ignore MiniChat donations in this Browser Source** in the relevant module and click **Apply to OBS**. The filter is scoped to MiniChat events only, so direct donations stay enabled. Top Donors has its own local history (up to 5,000 recent events per Browser Source); it groups by donor name and currency. Its rolling periods are 24 hours, 7 days, and 30 days, plus all time. It starts collecting when the source receives events and does not import provider-account history. The OBS password and provider credentials stay in local process memory. Use the same-origin localhost URLs above for the most reliable connection.
+The Dock does not create sources or control scenes: add all four Browser Sources manually. Each module tab binds an independent URL and settings. Fundraiser progress and presets are stored per source. To prevent MiniChat and direct provider donations from being counted twice in alerts, fundraising, or Recent Donations, enable **Ignore MiniChat donations in this Browser Source** in the relevant module and click **Apply to OBS**. The filter is scoped to MiniChat events only, so direct donations stay enabled. Top Donors has its own local history (up to 5,000 recent events per Browser Source); it groups by donor name and currency and supports rolling periods of 24 hours, 7 days, 30 days, or all time. Recent Donations stores up to 100 recent entries per source and shows each donor name and amount. It accepts MiniChat and direct provider events, preserves each donation currency, and displays 3, 5, or 10 rows. The OBS password and provider credentials stay in local process memory. Use the same-origin localhost URLs above for the most reliable connection.
 
 #### DonationAlerts, DonatePay, Twitch, and VK Video Live connections
 
-Connect services in the **Event Services** card in the local OBS Dock. The public preview and GitHub Pages do not accept credentials.
+**Where to connect donation platforms:** start the local OBS Dock (`start.bat` on Windows or `npm run obs-panel` on macOS/Linux), click **Connect platforms** in the header, then use the **Event Services** card. These are direct integrations—MiniChat is not required. After authorizing DonationAlerts/DonatePay, select **Platforms only — no MiniChat** in the target Browser Source settings. GitHub Pages and the public builder preview do not accept credentials; keep the local bridge running. The latest 30 accepted events appear below the providers for troubleshooting and stay in memory only.
 
-1. **DonationAlerts:** create an OAuth app and add the callback URI shown in the Dock's advanced settings (default: `http://127.0.0.1:8765/api/donations/donationalerts/callback`). Enable `oauth-user-show` and `oauth-donation-subscribe`. Click **Connect DonationAlerts**, enter the app Client ID and Client Secret under advanced settings, then approve OAuth in the system browser.
+1. **DonationAlerts:** create an OAuth app and register the exact callback shown in the Dock (default: `http://127.0.0.1:8765/api/donations/donationalerts/callback`). MiniChat's `http://localhost:42424/DonationAlerts` callback belongs to a different process and cannot be reused. The Dock opens `/auth/login`, then sends a nested `/oauth/authorize` URL back to its own callback. Grant only `oauth-user-show` and `oauth-donation-subscribe`; `oauth-donation-index` is not requested because account history is not imported. Click **Connect DonationAlerts**, enter the app Client ID/Secret, and approve access.
 2. **DonatePay:** click **Connect DonatePay** and enter an API token in its advanced setting. Use the API token from your account—not your password or a widget URL.
-3. **Twitch:** create an OAuth app in Twitch Developer Console, set the callback URL shown in the Dock (normally `http://127.0.0.1:8765/api/providers/twitch/callback`) and a Website URL, then enter its Client ID, Client Secret, and exact channel login in the Dock's advanced settings. Authorize with the Twitch account that owns that channel. The app requests `moderator:read:followers`, `channel:read:subscriptions`, and `channel:read:redemptions`; EventSub over WebSocket forwards follows, subscriptions/gifts, incoming raids, and channel-point redemptions.
+3. **Twitch:** create an OAuth app in Twitch Developer Console and register the Dock callback (normally `http://127.0.0.1:8765/api/providers/twitch/callback`) plus a Website URL. MiniChat's `http://localhost:42424/Twitch` callback belongs to MiniChat and does not work for this Dock. Enter the Client ID/Secret and exact channel login; authorize the channel owner. The Dock requests only `moderator:read:followers`, `channel:read:subscriptions`, and `channel:read:redemptions` for EventSub—not chat or moderation permissions. EventSub over WebSocket forwards follows, subscriptions/gifts, incoming raids, and channel-point redemptions.
 4. **VK Video Live (experimental):** create a DevAPI app, register the exact callback shown in the Dock (default: `http://127.0.0.1:8765/api/providers/vklive/callback`), and enter its Client ID/Secret. Click **Connect VK Video Live** and authorize the account that owns the channel. The prototype uses CodeFlow with the `channel:points` scope and PubSub WebSocket, subscribing to available `info`/`channel_points` topics (private topics only when VK grants a token). Candidate event names from community implementations, not verified on a real account, include follow create/delete, subscription create/renew/change/delete, subscription gift buy/give, raids, channel-point reward demands, and stream-state/record notifications. Stream-state events may appear as generic live alerts; the app does not call stream-control methods. For WebHooks, enable the required permissions and event types in DevAPI, set a public HTTPS `web-push URL` that your own reverse proxy/tunnel routes to the local receiver shown in the Dock, and save the `App signature key` (not the Client Secret) in the Dock. The bridge verifies `sha256(event + key)` and the linked CodeFlow user's ID; the local server does not make itself public. Do not share the key. The app does not subscribe to regular chat or control the stream.
 5. **VK rewards are not cash donations:** the VK event catalog we could inspect did not list a dedicated cash-donation event. Channel-point redemptions become **Reward** alerts; they do not add money to the fundraiser or Top Donors. Use DonationAlerts or DonatePay for cash donations.
-6. DonationAlerts and DonatePay forward cash donations to active alerts, fundraiser, and Top Donors sources. Twitch and VK Video Live can trigger live-event alerts; only cash donations from DonationAlerts/DonatePay count toward the fundraiser and cash Top Donors, with matching currencies. VK channel-point rewards remain non-monetary. Demo overlays do not receive live provider events.
+6. DonationAlerts and DonatePay forward cash donations to active alerts, fundraiser, Top Donors, and Recent Donations sources. Twitch and VK Video Live can trigger live-event alerts; only cash donations from DonationAlerts/DonatePay count toward the fundraiser and cash Top Donors, with matching currencies; Recent Donations lists cash donations from MiniChat and both providers. VK channel-point rewards remain non-monetary. Demo overlays do not receive live provider events.
 7. If MiniChat already forwards the same donations, enable **Ignore MiniChat donations in this Browser Source** in the relevant module tab and click **Apply to OBS**. The setting is per source; other MiniChat events continue to work.
 8. OAuth secrets, tokens, and the WebHook App signature key stay only in local bridge memory; stopping the bridge or disconnecting VK clears the WebHook key. Reauthorize services and re-enter the key when needed. Do not paste secrets into URLs, chat, or source files.
 
@@ -91,19 +91,22 @@ The builder creates the URL automatically. The main query parameters are:
 | Parameter | Meaning | Default |
 | --- | --- | --- |
 | `theme` | Any of the 39 catalog IDs; the initial six are `Neon`, `CRT`, `Space`, `Cyberpunk`, `Arcade`, `Matrix` | `Neon` |
-| `type` | `alerts`, `fundraiser`, or `top-donors` | `alerts` |
+| `type` | `alerts`, `fundraiser`, `top-donors`, or `recent-donations` | `alerts` |
+| `sourceMode` | `both` — MiniChat and connected services; `providers` — direct platforms only, no MiniChat; `minichat` — MiniChat only. Top Donors always uses `providers` | `both` |
 | `topPeriod` | leaderboard period: `day`, `week`, `month`, or `all` (rolling 24h / 7d / 30d / all time) | `week` |
 | `topLimit` | leaderboard rows: `3`, `5`, or `10` | `3` |
 | `topCurrency` | currency included in the Top Donors ranking | `₽` |
+| `recentLimit` | Recent Donations rows: `3`, `5`, or `10` | `5` |
 | `goalTitle` | Fundraiser label (up to 80 characters) | `Цель стрима` |
 | `goalTarget` / `goalCurrent` | Target (`1–1,000,000,000`) and initial amount (`0–1,000,000,000`) | `10000` / `0` |
 | `goalCurrency` | Fundraiser currency; only matching donations count | `₽` |
 | `goalAuto` | `1` adds new MiniChat and connected-provider donations, `0` disables auto-counting | `1` |
 | `goalDesign`, `goalLayout`, other `goal*` fields | style, layout, card, indicator, fonts, and note; generated by the Dock designer | theme / horizontal / designer values |
-| `demo` | `1` — demo alerts/fundraiser; `0` — live. Top Donors always accepts live provider events only | `0` |
+| `demo` | `1` — demo alerts/fundraiser/recent donations; `0` — live. A regular `top-donors` source uses direct events; builder previews show synthetic, non-persistent rows | `0` |
 | `ws` | WebSocket URL; `ws://` and `wss://` only | `ws://localhost:4848/Chat` |
 | `min` | Minimum donation amount | `0` |
 | `duration` | Common alert duration in seconds (`2–30`) | `6` |
+| `animation<Kind>` / `animationVariant<Kind>` | Per-event style and substyle; 15 styles (`flash`, `cloud`, `lightning`, `slide`, `drop`, `rise`, `pop`, `zoom`, `glitch`, `spin`, `flip`, `ripple`, `dissolve`, `bounce`, `spotlight`), each with three substyles | donation: `flash` / `double`; subscription: `cloud` / `puff` |
 | `types` | Comma-separated enabled types | all types |
 | `sound` / `confetti` | `1` or `0` | `1` |
 | `soundScheme` | `classic`, `retro`, `bubble`, `crystal`, `spooky` | `classic` |
@@ -111,14 +114,19 @@ The builder creates the URL automatically. The main query parameters are:
 | `alertScale` | Alert scale in percent (`50–150`) | `100` |
 | `alertPosition` | `top`, `center`, or `bottom` | `bottom` |
 | `alertAlign` | `left`, `center`, or `right` | `center` |
+| `alertLayout` | card layout: `classic`, `compact`, `banner`, `centered`, `bubble`, `minimal`, `poster`, `split`, `glass`, `ticket`, `terminal`, or `stacked` | `classic` |
+| `alertWidth` | card width in CSS pixels (`380–960`) | `640` |
+| `alertSurface` | `theme`, `glass`, `solid`, or `outline` | `theme` |
+| `alertRadius`, `alertPadding` | radius (`0–40` px) and inner spacing (`10–48` px); omitted values follow the layout preset | layout preset |
+| `showAlertMessage`, `showAlertAmount`, `showAlertBadge`, `showAlertFooter`, `showAlertBrand`, `showAlertEyebrow` | show the message, amount, badge, footer, MiniChat brand, and event heading (`1` / `0`) | all `1` |
 | `colorDonation`, etc. | Per-event HEX color, e.g. `colorRaid=%23FF8855` | theme/event palette |
 | `durationDonation`, etc. | Per-event duration in seconds (`2–30`) | common `duration` |
 | `fx` | `1` enables theme background details | `0` |
-| `status` | `1` shows connection state/queue for alerts; hidden in Top Donors | `1` |
-| `ignoreMinichatDonations` | `1` ignores MiniChat donations when the same services are connected directly; other MiniChat events still work | `0` |
+| `status` | `1` shows source mode/state and queue for widgets; hidden in Top Donors | `1` |
+| `ignoreMinichatDonations` | `1` ignores MiniChat donations in `both` mode when the same services are connected directly; other MiniChat events still work | `0` |
 | `debug` | `1` forces the status/queue indicator for troubleshooting | `0` |
 
-Color and duration suffixes: `Donation`, `Subscription`, `GiftSubscription`, `Follow`, `Raid`, `Reward`, and `Other`. The minimum threshold applies to donation alerts from MiniChat and connected services; fundraiser mode counts each new positive donation in the selected currency regardless of alert filters. Top Donors only counts direct DonationAlerts/DonatePay events and excludes MiniChat. Alerts are shown **one at a time**; the queue is bounded, and repeated event IDs are ignored.
+Color and duration suffixes: `Donation`, `Subscription`, `GiftSubscription`, `Follow`, `Raid`, `Reward`, and `Other`. The minimum threshold applies to donation alerts from MiniChat and connected services; fundraiser mode counts each new positive donation in the selected currency regardless of alert filters. Top Donors only counts direct DonationAlerts/DonatePay events and excludes MiniChat. Recent Donations lists donor names and amounts from MiniChat and direct providers, preserving each donation currency. Alerts are shown **one at a time**; the queue is bounded, and repeated event IDs are ignored.
 
 ## Syncing themes
 
@@ -156,16 +164,17 @@ The static builder and OBS overlay have no runtime package dependencies. The opt
 
 - [x] Shared WebSocket engine, reconnects, queue, ThemeFX, alert builder, and demo.
 - [x] All 39 theme assets are bundled and searchable in the builder; the first six stay first in the catalog.
-- [x] Local OBS Dock with independent Browser Source bindings/settings for alerts, fundraiser, and Top Donors.
+- [x] Local OBS Dock with independent Browser Source bindings/settings for alerts, fundraiser, Top Donors, and Recent Donations.
 - [x] Direct DonationAlerts OAuth and DonatePay API connections through the loopback bridge; provider events are mock-tested.
 - [x] Twitch OAuth/EventSub over WebSocket for channel follows, subscriptions/gifts, incoming raids, and channel-point redemptions; mock-tested.
 - [x] Experimental VK Video Live CodeFlow OAuth, PubSub/WebHook prototype, and normalization for known follow/subscription/gift/raid/points events; mock-tested, not verified against a real VK contract.
 - [x] Separate fundraiser widget with matching-currency donations from MiniChat and connected services, manual corrections and per-source progress persistence.
 - [x] Top Donors leaderboard for direct DonationAlerts/DonatePay events, with selectable periods, currency, rank limit, local history, and replay protection.
+- [x] Recent Donations widget with donor names, amounts, MiniChat/provider event support, configurable row limit, local history, and replay protection.
 - [ ] Verify DonationAlerts, DonatePay, Twitch, and VK Video Live with real service accounts and live OBS events.
 - [ ] Confirm real VK PubSub payloads on a channel and check whether a dedicated cash-donation event becomes available.
 - [ ] Revisit Boosty if a stable documented realtime event API becomes available.
-- [x] Add theme-specific alert and fundraiser card skins for all 39 themes and a separate fundraiser demo preview.
+- [x] Add theme-specific alert and fundraiser card skins for all 39 themes, plus a four-mode builder preview with non-persistent synthetic Top Donors and Recent Donations rows.
 - [ ] Verify all Browser Sources in OBS with real MiniChat and provider events.
 - [ ] Consider additional event types, tickers, or full-screen stingers.
 - [ ] Visually check all 39 themes in OBS and confirm compatibility.

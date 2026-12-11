@@ -7,7 +7,9 @@
   <meta name="description" content="Локальная OBS Dock-панель управления оверлеем MiniChat.">
   <title>MiniChat — панель OBS</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/obs-panel.css">
+  <link rel="stylesheet" href="assets/obs-panel.css?v=widget-design-tabs-1">
+  <link rel="stylesheet" href="assets/material-ui.css?v=widget-design-tabs-1">
+  <link rel="stylesheet" href="assets/animation-designer.css">
 </head>
 <body>
   <main class="panel-shell">
@@ -17,6 +19,7 @@
         <span><strong>minichat<span>/</span>overlays</strong><small>OBS CONTROL DOCK</small></span>
       </a>
       <div class="panel-header-actions">
+        <a id="header-open-providers" class="button button--secondary button--header" href="#donation-sources">Подключить платформы</a>
         <button id="copy-obs-url" class="button button--primary button--header" type="button">Скопировать ссылку OBS</button>
         <button id="setup-wizard-toggle" class="button button--quiet button--header" type="button" aria-controls="setup-wizard" aria-expanded="true">Свернуть мастер</button>
         <a class="builder-link" href="index.html" target="_blank" rel="noopener">Конструктор ↗</a>
@@ -31,7 +34,7 @@
         </div>
         <span id="setup-wizard-progress" class="state-pill" data-state="disconnected"><i></i><span>0 из 3 шагов</span></span>
       </div>
-      <p class="hint setup-wizard-intro">Подключи OBS, при необходимости донатный сервис, затем скопируй ссылку Browser Source. Секреты остаются только в памяти этого приложения.</p>
+      <p class="hint setup-wizard-intro">MiniChat необязателен: DonationAlerts, DonatePay и другие платформы подключаются напрямую в блоке «Сервисы событий». Подключи платформы и выбери «Только сервисы» в настройках виджета; секреты остаются только в памяти этого приложения.</p>
       <div class="setup-steps">
         <article id="setup-step-obs" class="setup-step" data-complete="false">
           <span class="setup-step-number" aria-hidden="true">1</span>
@@ -45,7 +48,7 @@
           <span class="setup-step-number" aria-hidden="true">2</span>
           <div class="setup-step-copy">
             <h2>Подключить сервис событий <small>необязательно</small></h2>
-            <p id="setup-provider-detail">Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. Баллы канала VK — награды, а не денежные донаты; подключение сервиса необязательно.</p>
+            <p id="setup-provider-detail">DonationAlerts и DonatePay передают донаты напрямую, без MiniChat. Twitch и VK Video Live дают отдельные Live-события.</p>
           </div>
           <button id="wizard-open-providers" class="button button--secondary" type="button">Открыть сервисы</button>
         </article>
@@ -80,15 +83,15 @@
       <p id="obs-message" class="hint" role="status" aria-live="polite">OBS WebSocket по умолчанию использует порт 4455. Включите его в настройках OBS.</p>
     </section>
 
-    <section class="panel-card provider-card" aria-labelledby="donation-sources-heading">
+    <section id="donation-sources" class="panel-card provider-card" aria-labelledby="donation-sources-heading">
       <div class="card-heading">
         <div>
-          <p class="eyebrow">LIVE PROVIDERS</p>
+          <p class="eyebrow">ПРЯМОЕ ПОДКЛЮЧЕНИЕ · БЕЗ MINICHAT</p>
           <h2 id="donation-sources-heading">Сервисы событий</h2>
         </div>
         <span id="providers-state-pill" class="state-pill" data-state="offline"><i></i><span>Не подключено</span></span>
       </div>
-      <p class="hint provider-intro">Подключённые сервисы передают события в уведомления и сбор средств. Авторизация выполняется локальным мостом; секреты держатся только в его памяти и не попадают в URL или файлы.</p>
+      <p class="hint provider-intro">MiniChat для этих интеграций не нужен: DonationAlerts и DonatePay передают денежные донаты прямо в Browser Source; Twitch и экспериментальная интеграция VK Video Live — Live-события. Подключи платформу здесь, затем в нужном виджете выбери «Только подключённые сервисы (без MiniChat)». Локальный Dock должен оставаться запущенным; секреты хранятся только в его памяти.</p>
 
       <div class="provider-grid">
         <article class="provider-panel" aria-labelledby="donationalerts-heading">
@@ -102,7 +105,7 @@
             <label class="compact-field" for="da-client-id"><span>Client ID приложения</span><input id="da-client-id" type="text" inputmode="text" autocomplete="off" placeholder="Client ID из OAuth-приложения"></label>
             <label class="compact-field compact-field--password" for="da-client-secret"><span>Client Secret <small>не отправляй в чат</small></span><input id="da-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
             <p class="provider-callback">Callback URI <code id="da-redirect-uri">http://127.0.0.1:8765/api/donations/donationalerts/callback</code></p>
-            <p class="hint">Разреши scopes <code>oauth-user-show</code> и <code>oauth-donation-subscribe</code> в настройках приложения.</p>
+            <p class="hint">Зарегистрируй callback Dock выше — адрес MiniChat <code>http://localhost:42424/DonationAlerts</code> ведёт в другой процесс. Разреши scopes <code>oauth-user-show</code> и <code>oauth-donation-subscribe</code>; <code>oauth-donation-index</code> не нужен, потому что история кабинета не импортируется.</p>
           </details>
           <p id="donationalerts-detail" class="hint" role="status" aria-live="polite">После настройки OAuth-приложения нажми «Подключить DonationAlerts».</p>
           <div class="button-row">
@@ -140,7 +143,7 @@
             <label class="compact-field compact-field--password" for="twitch-client-secret"><span>Client Secret <small>только локально</small></span><input id="twitch-client-secret" type="password" autocomplete="new-password" placeholder="Вводится только здесь"></label>
             <label class="compact-field" for="twitch-channel-login"><span>Логин Twitch-канала</span><input id="twitch-channel-login" type="text" inputmode="text" autocomplete="off" maxlength="25" placeholder="например, streamer_name"></label>
             <p class="provider-callback">Callback URI <code id="twitch-redirect-uri">http://127.0.0.1:8765/api/providers/twitch/callback</code></p>
-            <p class="hint">Создай OAuth-приложение в <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noreferrer">Twitch Developer Console</a>, укажи этот Callback URL и Website URL, затем введи Client ID и Secret. OAuth-права подтверждаются в отдельном окне.</p>
+            <p class="hint">Создай приложение в <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noreferrer">Twitch Developer Console</a> и зарегистрируй callback Dock выше: MiniChat <code>http://localhost:42424/Twitch</code> возвращает код в другой процесс. Dock просит только <code>moderator:read:followers</code>, <code>channel:read:subscriptions</code> и <code>channel:read:redemptions</code> — без прав на чат и модерацию. Введи Client ID/Secret и логин канала; OAuth откроется в браузере.</p>
           </details>
           <p id="twitch-detail" class="hint" role="status" aria-live="polite">Настройки приложения хранятся только в памяти локального моста и исчезают после его остановки.</p>
           <div class="button-row">
@@ -172,6 +175,17 @@
           </div>
         </article>
       </div>
+      <section class="provider-event-feed" aria-labelledby="provider-event-heading">
+        <div class="provider-event-feed-heading">
+          <div>
+            <h3 id="provider-event-heading">Последние события</h3>
+            <p class="hint">Принимаются локальным мостом · до 30 записей в памяти, без сохранения на диск</p>
+          </div>
+          <span id="provider-event-count" class="provider-event-count" role="status" aria-live="polite">0 событий</span>
+        </div>
+        <p id="provider-event-empty" class="provider-event-empty">Ожидаем первое событие от подключённого сервиса.</p>
+        <ol id="provider-event-list" class="provider-event-list" aria-label="Последние полученные события" hidden></ol>
+      </section>
       <p id="donation-providers-message" class="hint" role="status" aria-live="polite">Секреты не сохраняются после остановки локального моста. Если один донат приходит и через сервис, и через MiniChat, настрой фильтр отдельно во вкладках каждого нужного модуля.</p>
     </section>
 
@@ -187,6 +201,7 @@
         <button id="module-tab-alerts" class="module-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="module-panel-alerts" data-module-tab="alerts">Уведомления</button>
         <button id="module-tab-fundraiser" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-fundraiser" data-module-tab="fundraiser">Сбор средств</button>
         <button id="module-tab-top-donors" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-top-donors" data-module-tab="top-donors">Топ донатеров</button>
+        <button id="module-tab-recent-donations" class="module-tab" type="button" role="tab" aria-selected="false" aria-controls="module-panel-recent-donations" data-module-tab="recent-donations">Последние донаты</button>
       </div>
       <div id="module-panel-alerts" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-alerts" data-module-panel="alerts">
         <label class="compact-field source-field" for="overlay-source-alerts"><span>Browser Source уведомлений</span><select id="overlay-source-alerts" data-module-source="alerts" disabled><option value="">Сначала подключите OBS</option></select></label>
@@ -212,11 +227,19 @@
         </div>
         <p class="hint">Отдельный рейтинг по DonationAlerts и DonatePay. MiniChat в этом модуле не учитывается; история накапливается локально на этом Browser Source.</p>
       </div>
+      <div id="module-panel-recent-donations" class="module-tab-panel" role="tabpanel" aria-labelledby="module-tab-recent-donations" data-module-panel="recent-donations" hidden>
+        <label class="compact-field source-field" for="overlay-source-recent-donations"><span>Browser Source последних донатов</span><select id="overlay-source-recent-donations" data-module-source="recent-donations" disabled><option value="">Сначала подключите OBS</option></select></label>
+        <div class="module-address-field">
+          <label class="compact-field" for="module-url-recent-donations"><span>Отдельная ссылка для OBS</span><input id="module-url-recent-donations" type="url" readonly spellcheck="false"></label>
+          <button id="copy-module-url-recent-donations" class="button button--quiet" type="button">Копировать ссылку</button>
+        </div>
+        <p class="hint">Компактный список включает донаты из MiniChat, DonationAlerts и DonatePay. История хранится локально на этом Browser Source.</p>
+      </div>
       <button id="refresh-sources" class="button button--quiet" type="button" disabled>Обновить список Browser Source</button>
       <p id="module-detail" class="hint">Сначала подключи OBS, затем привяжи отдельный Browser Source к каждому модулю.</p>
       <details class="source-help">
         <summary>Как подключить модули в OBS</summary>
-        <p>Добавь три Browser Source вручную: отдельную ссылку для уведомлений, сбора средств и топ-донатеров. Dock не создаёт источники, а привязывает выбранный Browser Source к активной вкладке и сохраняет настройки каждого модуля отдельно.</p>
+        <p>Добавь четыре Browser Source вручную: отдельные ссылки для уведомлений, сбора средств, топ-донатеров и последних донатов. Dock не создаёт источники, а привязывает выбранный Browser Source к активной вкладке и сохраняет настройки каждого модуля отдельно.</p>
       </details>
     </section>
 
@@ -228,35 +251,59 @@
         </div>
       </div>
 
-      <label class="compact-field" for="theme-select"><span>Тема</span><select id="theme-select"></select></label>
       <input id="overlay-mode" type="hidden" value="alerts">
       <p id="active-module-description" class="hint module-settings-description">Настройки этого Browser Source для уведомлений.</p>
-      <label id="minichat-ws-field" class="compact-field" for="overlay-ws-url"><span>MiniChat WebSocket</span><input id="overlay-ws-url" type="url" value="ws://localhost:4848/Chat" spellcheck="false" autocomplete="off"></label>
-      <label id="ignore-minichat-donations-row" class="provider-dedup-toggle"><input id="ignore-minichat-donations" type="checkbox"><span>Игнорировать донаты MiniChat в этом Browser Source<small>Оставляет прямые DonationAlerts/DonatePay; действует только после «Применить в OBS» в текущем разделе</small></span></label>
-
-      <fieldset class="event-fieldset size-fieldset">
-        <legend>Размер и расположение</legend>
-        <div class="two-column-fields">
-          <label class="compact-field" for="source-width"><span>Browser Source: ширина</span><span class="number-wrap"><input id="source-width" type="number" min="320" max="7680" step="10" value="1920"><i>px</i></span></label>
-          <label class="compact-field" for="source-height"><span>Browser Source: высота</span><span class="number-wrap"><input id="source-height" type="number" min="180" max="4320" step="10" value="1080"><i>px</i></span></label>
-        </div>
-        <label class="compact-field" for="alert-scale"><span>Размер уведомления / виджета <output id="alert-scale-output">100%</output></span><input id="alert-scale" type="range" min="50" max="150" step="5" value="100"></label>
-        <div class="two-column-fields">
-          <label class="compact-field" for="alert-position"><span>По вертикали</span><select id="alert-position"><option value="top">Сверху</option><option value="center">По центру</option><option value="bottom" selected>Снизу</option></select></label>
-          <label class="compact-field" for="alert-align"><span>По горизонтали</span><select id="alert-align"><option value="left">Слева</option><option value="center" selected>По центру</option><option value="right">Справа</option></select></label>
-        </div>
-        <p class="hint">Размер Browser Source меняется в OBS; размер и позиция уведомлений — в прозрачном кадре.</p>
-      </fieldset>
-
-      <div class="switch-list">
-        <label id="status-setting-row" class="switch-row" for="status-enabled"><span><strong>Статус в Browser Source</strong><small>Показывать подключение в кадре</small></span><span class="switch"><input id="status-enabled" type="checkbox"><i></i></span></label>
-        <label id="demo-setting-row" class="switch-row" for="demo-enabled"><span><strong>Демо без MiniChat</strong><small>Для проверки, не для эфира</small></span><span class="switch"><input id="demo-enabled" type="checkbox"><i></i></span></label>
+      <div class="control-tabs" role="tablist" aria-label="Настройки и дизайн виджета">
+        <button id="control-tab-settings" class="control-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="control-panel-settings" data-control-tab="settings">Настройки</button>
+        <button id="control-tab-design" class="control-tab" type="button" role="tab" aria-selected="false" aria-controls="control-panel-design" data-control-tab="design">Дизайн</button>
       </div>
-      <div id="overlay-reconnect-row" class="button-row button-row--compact">
-        <button id="reconnect-overlay" class="button button--secondary" type="button">Переподключить модуль</button>
+
+      <div id="control-panel-settings" class="control-tab-panel" role="tabpanel" aria-labelledby="control-tab-settings" data-control-view="settings">
+        <fieldset id="event-source-settings" class="event-fieldset event-source-settings">
+          <legend>Источники событий</legend>
+          <label class="compact-field" for="event-source-mode"><span>Откуда принимать события</span><select id="event-source-mode"><option value="both">MiniChat и подключённые платформы</option><option value="providers">Только платформы — без MiniChat</option><option value="minichat">Только MiniChat</option></select></label>
+          <p id="event-source-mode-hint" class="hint">Чтобы работать без MiniChat, подключи DonationAlerts или DonatePay в блоке «Сервисы событий» выше и выбери режим «Только платформы».</p>
+        </fieldset>
+        <label id="minichat-ws-field" class="compact-field" for="overlay-ws-url"><span>MiniChat WebSocket</span><input id="overlay-ws-url" type="url" value="ws://localhost:4848/Chat" spellcheck="false" autocomplete="off"></label>
+        <label id="ignore-minichat-donations-row" class="provider-dedup-toggle"><input id="ignore-minichat-donations" type="checkbox"><span>Игнорировать донаты MiniChat в этом Browser Source<small>Оставляет прямые DonationAlerts/DonatePay; действует только после «Применить в OBS» в текущем разделе</small></span></label>
+        <div class="switch-list">
+          <label id="status-setting-row" class="switch-row" for="status-enabled"><span><strong>Статус в Browser Source</strong><small>Показывать подключение в кадре</small></span><span class="switch"><input id="status-enabled" type="checkbox"><i></i></span></label>
+          <label id="demo-setting-row" class="switch-row" for="demo-enabled"><span><strong>Демо без подключения</strong><small>Для проверки, не для эфира</small></span><span class="switch"><input id="demo-enabled" type="checkbox"><i></i></span></label>
+        </div>
+        <div id="overlay-reconnect-row" class="button-row button-row--compact">
+          <button id="reconnect-overlay" class="button button--secondary" type="button">Переподключить модуль</button>
+        </div>
+      </div>
+
+      <div id="control-panel-design" class="control-tab-panel" role="tabpanel" aria-labelledby="control-tab-design" data-control-view="design" hidden>
+        <label class="compact-field" for="theme-select"><span>Тема оформления</span><select id="theme-select"></select></label>
+        <fieldset class="event-fieldset size-fieldset">
+          <legend>Размер и расположение</legend>
+          <div class="two-column-fields">
+            <label class="compact-field" for="source-width"><span>Browser Source: ширина</span><span class="number-wrap"><input id="source-width" type="number" min="320" max="7680" step="10" value="1920"><i>px</i></span></label>
+            <label class="compact-field" for="source-height"><span>Browser Source: высота</span><span class="number-wrap"><input id="source-height" type="number" min="180" max="4320" step="10" value="1080"><i>px</i></span></label>
+          </div>
+          <label class="compact-field" for="alert-scale"><span>Размер виджета <output id="alert-scale-output">100%</output></span><input id="alert-scale" type="range" min="50" max="150" step="5" value="100"></label>
+          <div class="two-column-fields">
+            <label class="compact-field" for="alert-position"><span>По вертикали</span><select id="alert-position"><option value="top">Сверху</option><option value="center">По центру</option><option value="bottom" selected>Снизу</option></select></label>
+            <label class="compact-field" for="alert-align"><span>По горизонтали</span><select id="alert-align"><option value="left">Слева</option><option value="center" selected>По центру</option><option value="right">Справа</option></select></label>
+          </div>
+          <p class="hint">Размер Browser Source меняется в OBS; масштаб и положение виджета — внутри прозрачного кадра.</p>
+        </fieldset>
+        <div class="widget-preview">
+          <div class="goal-preview-frame-wrap">
+            <div class="goal-preview-caption"><strong id="widget-preview-caption">Предпросмотр · Уведомления</strong><span>синтетические данные · без подключения и сохранения</span></div>
+            <div id="goal-preview-stage" class="goal-preview-stage" data-game-background="on">
+              <iframe id="goal-preview-frame" class="goal-preview-frame" title="Демо-предпросмотр текущего виджета" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              <label class="goal-preview-game-toggle" for="goal-preview-game-background"><span>Игровой фон</span><span class="switch"><input id="goal-preview-game-background" type="checkbox" checked><i></i></span></label>
+            </div>
+            <p class="goal-preview-footnote">Фон предпросмотра виден только в Dock и не попадёт в OBS.</p>
+          </div>
+        </div>
       </div>
 
       <div id="alerts-settings">
+      <div data-control-view="settings">
       <div class="two-column-fields">
         <label class="compact-field" for="minimum"><span>Мин. донат</span><span class="number-wrap"><input id="minimum" type="number" min="0" max="1000000000" step="10" value="0"><i>₽</i></span></label>
         <label class="compact-field" for="duration"><span>Длительность <output id="duration-output">6 с</output></span><input id="duration" type="range" min="2" max="30" step="1" value="6"></label>
@@ -274,6 +321,34 @@
           <label class="event-wide"><input type="checkbox" value="other" checked><span>● Другие Live-события</span></label>
         </div>
       </fieldset>
+      </div>
+
+      <div data-control-view="design" hidden>
+      <fieldset class="event-fieldset alert-layout-fieldset">
+        <legend>Макет и поля уведомления</legend>
+        <label class="compact-field" for="alert-layout"><span>Компоновка карточки</span><select id="alert-layout"><option value="classic">Классика · тема MiniChat</option><option value="compact">Компакт · имя на первом плане</option><option value="banner">Баннер · широкая плашка</option><option value="centered">Центр · симметрично</option><option value="bubble">Облако · мягкая форма</option><option value="minimal">Минимал · тонкий акцент</option><option value="poster">Постер · вертикальный акцент</option><option value="split">Разделение · цветная кромка</option><option value="glass">Стекло · лёгкая прозрачность</option><option value="ticket">Билет · пунктирная рамка</option><option value="terminal">Терминал · техно-стиль</option><option value="stacked">Сумма снизу · вертикальная</option></select></label>
+        <label class="compact-field" for="alert-surface"><span>Подложка карточки</span><select id="alert-surface"><option value="theme">В цвет выбранной темы</option><option value="glass">Стеклянная</option><option value="solid">Плотная</option><option value="outline">Контурная</option></select></label>
+        <label class="compact-field alert-width-row" for="alert-width"><span>Ширина карточки <output id="alert-width-output">640 px</output></span><input id="alert-width" type="range" min="380" max="960" step="20" value="640"></label>
+        <div class="two-column-fields alert-detail-ranges">
+          <div class="compact-field"><span><label for="alert-radius">Скругление</label><output id="alert-radius-output" for="alert-radius">По макету</output><button id="alert-radius-auto" class="alert-auto-button" type="button" aria-pressed="true">Авто</button></span><input id="alert-radius" type="range" min="0" max="40" step="1" value="14"></div>
+          <div class="compact-field"><span><label for="alert-padding">Отступы</label><output id="alert-padding-output" for="alert-padding">По макету</output><button id="alert-padding-auto" class="alert-auto-button" type="button" aria-pressed="true">Авто</button></span><input id="alert-padding" type="range" min="10" max="48" step="1" value="22"></div>
+        </div>
+        <p class="hint alert-layout-hint">Форма, подложка и поля применяются к оверлею при нажатии «Применить в OBS».</p>
+        <div class="alert-content-toggles">
+          <label class="alert-element-toggle"><input id="alert-show-message" type="checkbox" checked><span>Текст события</span></label>
+          <label class="alert-element-toggle"><input id="alert-show-amount" type="checkbox" checked><span>Сумма</span></label>
+          <label class="alert-element-toggle"><input id="alert-show-badge" type="checkbox" checked><span>Плашка события</span></label>
+          <label class="alert-element-toggle"><input id="alert-show-footer" type="checkbox" checked><span>Подпись внизу</span></label>
+          <label class="alert-element-toggle"><input id="alert-show-brand" type="checkbox" checked><span>Бренд MiniChat</span></label>
+          <label class="alert-element-toggle"><input id="alert-show-eyebrow" type="checkbox" checked><span>Заголовок события</span></label>
+        </div>
+      </fieldset>
+
+      <details class="alert-animation-details">
+        <summary><span>Анимации появления</span><small>15 стилей · 3 подстиля</small></summary>
+        <p class="hint">Назначь отдельный эффект каждому событию и нажми «Применить в OBS». Для проверки используй тестовые кнопки ниже.</p>
+        <div id="alert-animation-settings" class="alert-animation-list" aria-label="Настройки анимации каждого типа события"></div>
+      </details>
 
       <div class="switch-list">
         <label class="switch-row" for="sound-enabled"><span><strong>Звук</strong><small>Схема ThemeFX</small></span><span class="switch"><input id="sound-enabled" type="checkbox" checked><i></i></span></label>
@@ -282,7 +357,9 @@
         <label class="switch-row" for="confetti-enabled"><span><strong>Конфетти</strong><small>Цвета в тон событию</small></span><span class="switch"><input id="confetti-enabled" type="checkbox" checked><i></i></span></label>
         <label class="switch-row" for="ambient-enabled"><span><strong>Детали темы</strong><small>HUD, сканлайны и декор</small></span><span class="switch"><input id="ambient-enabled" type="checkbox"><i></i></span></label>
       </div>
+      </div>
 
+      <div data-control-view="settings">
       <div class="test-area">
         <div class="test-heading"><strong>Тестовые события</strong><small>не меняют настройки источника</small></div>
         <div class="test-grid" id="test-buttons">
@@ -301,8 +378,10 @@
         </div>
       </div>
       </div>
+      </div>
 
       <div id="fundraiser-settings" hidden>
+        <div data-control-view="settings">
         <label class="compact-field" for="goal-title"><span>Название сбора</span><input id="goal-title" type="text" maxlength="80" value="Цель стрима"></label>
         <div class="two-column-fields">
           <label class="compact-field" for="goal-target"><span>Целевая сумма</span><span class="number-wrap"><input id="goal-target" type="number" min="1" max="1000000000" step="100" value="10000"><i class="goal-currency-suffix">₽</i></span></label>
@@ -312,19 +391,12 @@
           <label class="compact-field" for="goal-currency"><span>Валюта (символ или код)</span><input id="goal-currency" type="text" maxlength="8" value="₽"></label>
           <label class="compact-field" for="goal-currency-display"><span>Показывать валюту</span><select id="goal-currency-display"><option value="symbol">Символ · ₽</option><option value="code">Код · RUB</option></select></label>
         </div>
-        <label class="switch-row" for="goal-auto"><span><strong>Суммировать донаты MiniChat</strong><small>Только донаты в валюте сбора; состояние сохраняется на этом Browser Source</small></span><span class="switch"><input id="goal-auto" type="checkbox" checked><i></i></span></label>
+        <label class="switch-row" for="goal-auto"><span><strong>Автоматически учитывать денежные донаты</strong><small>Только выбранные источники и валюта сбора; состояние хранится в этом Browser Source</small></span><span class="switch"><input id="goal-auto" type="checkbox" checked><i></i></span></label>
         <p id="goal-live-status" class="hint" role="status" aria-live="polite">Ожидаем состояние выбранного Browser Source.</p>
+        </div>
 
-        <section class="goal-designer" aria-labelledby="goal-designer-heading">
+        <section class="goal-designer" data-control-view="design" hidden aria-labelledby="goal-designer-heading">
           <div class="goal-designer-heading"><div><p class="eyebrow">WIDGET DESIGNER</p><h3 id="goal-designer-heading">Дизайн виджета</h3></div></div>
-          <div class="goal-preview-frame-wrap">
-            <div class="goal-preview-caption"><strong>Предпросмотр сбора</strong><span>настройки обновляются в реальном времени</span></div>
-            <div id="goal-preview-stage" class="goal-preview-stage" data-game-background="on">
-              <iframe id="goal-preview-frame" class="goal-preview-frame" title="Предпросмотр дизайна сбора средств на игровом фоне" loading="lazy" referrerpolicy="no-referrer"></iframe>
-              <label class="goal-preview-game-toggle" for="goal-preview-game-background"><span>Игровой фон</span><span class="switch"><input id="goal-preview-game-background" type="checkbox" checked><i></i></span></label>
-            </div>
-            <p class="goal-preview-footnote">Игровой фон виден только в редакторе и не попадёт в OBS.</p>
-          </div>
           <div class="goal-style-row">
             <label class="compact-field" for="goal-design"><span>Стиль</span><select id="goal-design"><option value="theme">Оформление выбранной темы</option><option value="custom">Собственный стиль</option></select></label>
             <p class="hint">Любое изменение оформления переключает виджет на собственный стиль. Нажми «Применить в OBS», чтобы сохранить его в источнике.</p>
@@ -424,6 +496,7 @@
           </div>
         </section>
 
+        <div data-control-view="settings">
         <fieldset class="event-fieldset">
           <legend>Ручная корректировка</legend>
           <label class="compact-field" for="goal-adjust"><span>Сумма шага</span><span class="number-wrap"><input id="goal-adjust" type="number" min="0.01" max="1000000000" step="100" value="100"><i class="goal-currency-suffix">₽</i></span></label>
@@ -436,9 +509,11 @@
             <button id="goal-reset" class="button button--quiet" type="button">Сбросить к старту</button>
           </div>
         </fieldset>
+        </div>
       </div>
 
       <div id="top-donors-settings" hidden>
+        <div data-control-view="settings">
         <p class="hint top-donors-settings-intro">Рейтинг строится только по событиям DonationAlerts и DonatePay, полученным этим Browser Source. История хранится локально и не загружается из кабинетов провайдеров.</p>
         <div class="two-column-fields">
           <label class="compact-field" for="top-donors-period"><span>Период рейтинга</span><select id="top-donors-period"><option value="day">Последние 24 часа</option><option value="week" selected>Последние 7 дней</option><option value="month">Последние 30 дней</option><option value="all">За всё время</option></select></label>
@@ -453,6 +528,38 @@
             <button id="top-donors-reset" class="button button--quiet" type="button">Очистить рейтинг</button>
           </div>
         </fieldset>
+        </div>
+        <div class="widget-display-settings" data-control-view="design" hidden>
+          <label class="compact-field" for="top-donors-title"><span>Название рейтинга</span><input id="top-donors-title" type="text" maxlength="80" value="Топ донатеров"></label>
+          <div class="two-column-fields">
+            <label class="compact-field" for="top-donors-metric"><span>Сортировать по данным</span><select id="top-donors-metric"><option value="amount">Сумме донатов</option><option value="count">Количеству донатов</option></select></label>
+            <label class="compact-field" for="top-donors-layout"><span>Шаблон строк</span><select id="top-donors-layout"><option value="compact">Компактный</option><option value="cards">Карточки</option><option value="minimal">Минималистичный</option></select></label>
+          </div>
+          <div class="alert-content-toggles">
+            <label class="alert-element-toggle"><input id="top-donors-show-rank" type="checkbox" checked><span>Номер места</span></label>
+            <label class="alert-element-toggle"><input id="top-donors-show-count" type="checkbox" checked><span>Число донатов</span></label>
+          </div>
+          <p class="hint">Период и число участников настраиваются во вкладке «Настройки». Рейтинг остаётся статичным списком, не тикером.</p>
+        </div>
+      </div>
+
+      <div id="recent-donations-settings" hidden>
+        <div data-control-view="settings">
+        <p class="hint recent-donations-settings-intro">Список принимает денежные донаты из MiniChat, DonationAlerts и DonatePay, показывает суммы в исходной валюте и хранит до 100 записей на этом Browser Source.</p>
+        <label class="compact-field" for="recent-donations-limit"><span>Количество донатов в списке</span><select id="recent-donations-limit"><option value="3">Последние 3</option><option value="5" selected>Последние 5</option><option value="10">Последние 10</option></select></label>
+        <fieldset class="event-fieldset">
+          <legend>Проверка и история</legend>
+          <div class="button-row button-row--compact">
+            <button id="recent-donations-test" class="button button--secondary" type="button">Добавить тестовый донат</button>
+            <button id="recent-donations-reset" class="button button--quiet" type="button">Очистить список</button>
+          </div>
+        </fieldset>
+        </div>
+        <div class="widget-display-settings" data-control-view="design" hidden>
+          <label class="compact-field" for="recent-donations-title"><span>Название списка</span><input id="recent-donations-title" type="text" maxlength="80" value="Последние донаты"></label>
+          <label class="compact-field" for="recent-donations-layout"><span>Шаблон строк</span><select id="recent-donations-layout"><option value="compact">Компактный список</option><option value="cards">Карточки</option><option value="minimal">Минималистичный</option></select></label>
+          <p class="hint">Показываются только имена и суммы. Список не движется и не превращается в тикер.</p>
+        </div>
       </div>
 
       <button id="apply-settings" class="button button--primary button--full" type="button">Применить в OBS</button>
@@ -463,12 +570,19 @@
       <span>Пароль OBS хранится только в памяти локального процесса и не записывается на диск.</span>
       <span>Чтобы слышать звук Browser Source, включи в свойствах источника «Управлять звуком через OBS» и проверь его уровень в микшере.</span>
       <span>Эта Dock-панель управляет Browser Source через OBS WebSocket v5.</span>
+      <nav class="panel-social-links" aria-label="Ссылки автора">
+        <a href="https://www.twitch.tv/dedworkshop" target="_blank" rel="noopener noreferrer">Twitch</a>
+        <a href="https://dalink.to/dedworkshop" target="_blank" rel="noopener noreferrer">Поддержать автора</a>
+        <a href="https://t.me/cherdakmd" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <a href="https://github.com/cherdakmd" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </footer>
   </main>
 
   <script src="assets/themes.generated.js"></script>
-  <script src="assets/engine.js"></script>
+  <script src="assets/engine.js?v=widget-design-tabs-1"></script>
   <script src="assets/goal-presets.js"></script>
-  <script src="assets/obs-panel.js"></script>
+  <script src="assets/animation-designer.js"></script>
+  <script src="assets/obs-panel.js?v=widget-design-tabs-1"></script>
 </body>
 </html>

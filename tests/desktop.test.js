@@ -57,6 +57,8 @@ test('package exposes installable Windows targets and a desktop development comm
 
 test('desktop opens only approved HTTPS account and project hosts externally', () => {
   assert.equal(getAllowedExternalUrl('https://www.donationalerts.com/oauth2/authorize'), 'https://www.donationalerts.com/oauth2/authorize');
+  assert.equal(getAllowedExternalUrl('https://dalink.to/dedworkshop'), 'https://dalink.to/dedworkshop');
+  assert.equal(getAllowedExternalUrl('https://t.me/cherdakmd'), 'https://t.me/cherdakmd');
   assert.equal(getAllowedExternalUrl('https://id.twitch.tv/oauth2/authorize'), 'https://id.twitch.tv/oauth2/authorize');
   assert.equal(getAllowedExternalUrl('https://dev.live.vkvideo.ru/docs/index'), 'https://dev.live.vkvideo.ru/docs/index');
   assert.equal(getAllowedExternalUrl('https://github.com/cherdakmd/CHRDK_minichat_OVERLAYS'), 'https://github.com/cherdakmd/CHRDK_minichat_OVERLAYS');
@@ -64,6 +66,8 @@ test('desktop opens only approved HTTPS account and project hosts externally', (
   for (const address of [
     'http://www.donationalerts.com/',
     'https://donationalerts.com.attacker.example/',
+    'https://dalink.to.attacker.example/',
+    'https://t.me.attacker.example/',
     'https://github.com.attacker.example/',
     'https://user:secret@github.com/',
     'file:///C:/Windows/win.ini',

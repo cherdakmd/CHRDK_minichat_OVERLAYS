@@ -4,10 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Конструктор OBS-уведомлений и отдельного виджета сбора средств для MiniChat. Демо-предпросмотр, оформление всех 39 тем и OBS Dock.">
-  <title>Minichat Overlays — уведомления и сбор</title>
+  <meta name="description" content="Конструктор OBS-виджетов: уведомления, сбор средств, донатеры и последние донаты. Прямые DonationAlerts и DonatePay без MiniChat, 39 тем и демо-предпросмотр.">
+  <title>Minichat Overlays — уведомления, сбор и виджеты донатов</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/builder.css">
+  <link rel="stylesheet" href="assets/builder.css?v=widget-design-tabs-1">
+  <link rel="stylesheet" href="assets/material-ui.css?v=widget-design-tabs-1">
+  <link rel="stylesheet" href="assets/animation-designer.css">
+  <link rel="stylesheet" href="assets/card-editor.css?v=alert-card-live-3">
 </head>
 <body>
   <div class="app-shell">
@@ -17,7 +20,8 @@
         <span class="brand-name">minichat<span>/</span>overlays</span>
       </a>
       <div class="topbar-meta">
-        <span class="build-pill"><span class="status-pulse"></span> ALERTS + FUNDRAISER · 01</span>
+        <span class="build-pill"><span class="status-pulse"></span> 4 WIDGETS · OBS</span>
+        <a id="connect-providers-link" class="top-link top-link--providers" href="http://127.0.0.1:8765/obs-panel.html#donation-sources" target="_blank" rel="noopener" title="Подключить DonationAlerts и DonatePay напрямую через локальный OBS Dock; MiniChat не обязателен">Подключить платформы <span aria-hidden="true">↗</span></a>
         <a class="top-link" href="README.md">Документация <span aria-hidden="true">↗</span></a>
       </div>
     </header>
@@ -27,120 +31,231 @@
         <div class="intro-block">
           <p class="eyebrow"><span>01</span> OBS OVERLAY BUILDER</p>
           <h1>Пусть каждый<br><em>ивент</em> будет заметен.</h1>
-          <p class="intro-copy">Настройте уведомления или отдельный сбор средств: выберите тему и посмотрите оба виджета в демо-предпросмотре без подключения к MiniChat.</p>
+          <p class="intro-copy">Настройте карточку и проверьте четыре виджета в демо-предпросмотре. Донат-платформы подключаются напрямую через локальный OBS Dock — MiniChat для этого не нужен.</p>
         </div>
 
-        <section class="control-card theme-card-section" aria-labelledby="theme-heading">
-          <div class="section-heading">
+        <section class="control-card alert-design-card" aria-labelledby="alert-design-heading">
+          <div class="alert-editor-header">
+            <div class="section-heading section-heading--compact">
+              <span class="section-index">CARD</span>
+              <div>
+                <h2 id="alert-design-heading">Макет уведомления</h2>
+                <p>Настрой карточку и сразу смотри результат</p>
+              </div>
+            </div>
+            <span class="alert-editor-live"><i aria-hidden="true"></i> LIVE</span>
+          </div>
+
+          <section class="alert-editor-layout" aria-labelledby="alert-layout-title">
+            <div class="alert-editor-section-head">
+              <div>
+                <span class="alert-editor-step">01 <i></i> КОМПОНОВКА</span>
+                <h3 id="alert-layout-title">Выбери основу</h3>
+              </div>
+              <div class="alert-layout-navigation" aria-label="Навигация по макетам">
+                <span id="alert-layout-count" aria-live="polite">01 / 12</span>
+                <button id="alert-layout-prev" type="button" aria-label="Предыдущий макет">‹</button>
+                <button id="alert-layout-next" type="button" aria-label="Следующий макет">›</button>
+              </div>
+            </div>
+            <div id="alert-layout-picker" class="alert-layout-rail" role="group" aria-label="Варианты компоновки уведомления"></div>
+            <div class="alert-layout-selection" aria-live="polite">
+              <span class="alert-layout-selection__spark" aria-hidden="true">✦</span>
+              <div><strong id="alert-layout-selected-title">Классика</strong><p id="alert-layout-description">Сохраняет оформление выбранной темы</p></div>
+            </div>
+          </section>
+
+          <div class="alert-design-tabs" role="tablist" aria-label="Параметры карточки">
+            <button id="alert-design-tab-appearance" type="button" role="tab" aria-selected="true" aria-controls="alert-design-panel-appearance" data-alert-design-tab="appearance">Внешний вид</button>
+            <button id="alert-design-tab-content" type="button" role="tab" aria-selected="false" aria-controls="alert-design-panel-content" data-alert-design-tab="content">Состав карточки</button>
+          </div>
+
+          <section id="alert-design-panel-appearance" class="alert-design-panel" role="tabpanel" aria-labelledby="alert-design-tab-appearance" data-alert-design-panel="appearance">
+            <div class="alert-editor-field-group">
+              <div class="alert-editor-field-heading"><div><h3>Подложка</h3><p>Фон карточки относительно выбранной темы</p></div><span class="alert-editor-field-number">A</span></div>
+              <div id="alert-surface-picker" class="alert-surface-options" role="group" aria-label="Стиль подложки">
+                <button class="alert-surface-option" type="button" data-alert-surface-option="theme" aria-pressed="true"><span class="alert-surface-option__icon" aria-hidden="true">◩</span><span>Тема</span></button>
+                <button class="alert-surface-option" type="button" data-alert-surface-option="glass" aria-pressed="false"><span class="alert-surface-option__icon" aria-hidden="true">◌</span><span>Стекло</span></button>
+                <button class="alert-surface-option" type="button" data-alert-surface-option="solid" aria-pressed="false"><span class="alert-surface-option__icon" aria-hidden="true">▰</span><span>Плотная</span></button>
+                <button class="alert-surface-option" type="button" data-alert-surface-option="outline" aria-pressed="false"><span class="alert-surface-option__icon" aria-hidden="true">□</span><span>Контур</span></button>
+              </div>
+            </div>
+
+            <div class="alert-editor-field-group alert-editor-field-group--measure">
+              <div class="alert-editor-field-heading"><div><h3>Размер и форма</h3><p>Авто сохраняет пропорции выбранного макета</p></div><span class="alert-editor-field-number">B</span></div>
+              <div class="alert-measure-control alert-measure-control--wide">
+                <label class="alert-measure-label" for="alert-width"><span>Ширина</span><output id="alert-width-output" for="alert-width">640 px</output></label>
+                <input id="alert-width" type="range" min="380" max="960" step="20" value="640">
+                <div class="alert-measure-limits"><span>380 px</span><span>960 px</span></div>
+              </div>
+              <div class="alert-measure-row">
+                <div class="alert-measure-control">
+                  <div class="alert-measure-label"><label for="alert-radius">Углы</label><output id="alert-radius-output" for="alert-radius">По макету</output><button id="alert-radius-auto" class="alert-auto-button" type="button" aria-pressed="true">Авто</button></div>
+                  <input id="alert-radius" type="range" min="0" max="40" step="1" value="14">
+                  <div class="alert-measure-limits"><span>0</span><span>40 px</span></div>
+                </div>
+                <div class="alert-measure-control">
+                  <div class="alert-measure-label"><label for="alert-padding">Отступы</label><output id="alert-padding-output" for="alert-padding">По макету</output><button id="alert-padding-auto" class="alert-auto-button" type="button" aria-pressed="true">Авто</button></div>
+                  <input id="alert-padding" type="range" min="10" max="48" step="1" value="22">
+                  <div class="alert-measure-limits"><span>Компактно</span><span>Свободно</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="alert-design-panel-content" class="alert-design-panel" role="tabpanel" aria-labelledby="alert-design-tab-content" data-alert-design-panel="content" hidden>
+            <fieldset class="alert-visibility-fieldset">
+              <legend>Показывать на карточке</legend>
+              <div class="alert-visibility-grid">
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">Aa</span><span class="alert-visibility-copy"><strong>Текст события</strong><small>Сообщение автора</small></span><span class="alert-visibility-switch"><input id="alert-show-message" type="checkbox" checked><i></i></span></label>
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">₽</span><span class="alert-visibility-copy"><strong>Сумма</strong><small>Донат или награда</small></span><span class="alert-visibility-switch"><input id="alert-show-amount" type="checkbox" checked><i></i></span></label>
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">✦</span><span class="alert-visibility-copy"><strong>Тип события</strong><small>Плашка и иконка</small></span><span class="alert-visibility-switch"><input id="alert-show-badge" type="checkbox" checked><i></i></span></label>
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">↳</span><span class="alert-visibility-copy"><strong>Подпись</strong><small>Текст внизу карточки</small></span><span class="alert-visibility-switch"><input id="alert-show-footer" type="checkbox" checked><i></i></span></label>
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">M</span><span class="alert-visibility-copy"><strong>Бренд MiniChat</strong><small>Маркировка в шапке</small></span><span class="alert-visibility-switch"><input id="alert-show-brand" type="checkbox" checked><i></i></span></label>
+                <label class="alert-visibility-option"><span class="alert-visibility-icon" aria-hidden="true">01</span><span class="alert-visibility-copy"><strong>Заголовок</strong><small>Короткое описание события</small></span><span class="alert-visibility-switch"><input id="alert-show-eyebrow" type="checkbox" checked><i></i></span></label>
+              </div>
+            </fieldset>
+            <p class="alert-content-note">Имя автора остаётся обязательной частью алерта; остальные поля можно скрывать независимо.</p>
+          </section>
+
+          <div class="alert-design-live"><span class="alert-design-live__dot" aria-hidden="true"></span><span>Предпросмотр синхронизирован</span><span class="alert-design-live__divider">·</span><span>без перезагрузки</span></div>
+        </section>
+
+        <details class="control-card theme-card-section control-disclosure" aria-labelledby="theme-heading">
+          <summary class="section-heading control-disclosure__summary">
             <span class="section-index">01 / 03</span>
-            <div>
-              <h2 id="theme-heading">Тема оформления</h2>
-              <p><span id="theme-count">39</span> стилей из minichat_THEMES</p>
-            </div>
+            <span class="control-disclosure__copy">
+              <span id="theme-heading" class="control-disclosure__title" role="heading" aria-level="2">Тема оформления</span>
+              <span class="control-disclosure__subtitle"><span id="theme-count">39</span> тем · выбрана <span id="theme-current-label">Neon</span></span>
+            </span>
+          </summary>
+          <div class="control-disclosure__body">
+            <label class="theme-search-label" for="theme-search">Найти тему</label>
+            <input id="theme-search" class="theme-search" type="search" placeholder="Например, Matrix" autocomplete="off" aria-controls="theme-grid">
+            <p id="theme-search-status" class="theme-search-status" role="status" aria-live="polite" hidden></p>
+            <div id="theme-grid" class="theme-grid" role="listbox" aria-label="Выберите тему"></div>
           </div>
-          <label class="theme-search-label" for="theme-search">Найти тему</label>
-          <input id="theme-search" class="theme-search" type="search" placeholder="Например, Matrix" autocomplete="off" aria-controls="theme-grid">
-          <p id="theme-search-status" class="theme-search-status" role="status" aria-live="polite" hidden></p>
-          <div id="theme-grid" class="theme-grid" role="listbox" aria-label="Выберите тему"></div>
-        </section>
+        </details>
 
-        <section class="control-card" aria-labelledby="source-heading">
-          <div class="section-heading">
+        <details class="control-card control-disclosure" aria-labelledby="source-heading">
+          <summary class="section-heading control-disclosure__summary">
             <span class="section-index">02 / 03</span>
-            <div>
-              <h2 id="source-heading">Источник событий</h2>
-              <p>Локальный Minichat WebSocket</p>
+            <span class="control-disclosure__copy">
+              <span id="source-heading" class="control-disclosure__title" role="heading" aria-level="2">Источник событий</span>
+              <span class="control-disclosure__subtitle">Локальный Minichat WebSocket</span>
+            </span>
+          </summary>
+          <div class="control-disclosure__body">
+            <label class="field-label" for="ws-url">Адрес API</label>
+            <div class="input-with-prefix">
+              <span aria-hidden="true">⌁</span>
+              <input id="ws-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="ws://localhost:4848/Chat" aria-describedby="ws-hint">
             </div>
+            <p id="ws-hint" class="field-hint">По умолчанию: <code>ws://localhost:4848/Chat</code></p>
+            <label class="switch-row" for="demo-mode">
+              <span class="switch-copy"><strong>Демо-режим в OBS</strong><small>Не подключаться к Minichat; показать пример события</small></span>
+              <span class="switch"><input id="demo-mode" type="checkbox"><span class="switch-track"></span></span>
+            </label>
           </div>
-          <label class="field-label" for="ws-url">Адрес API</label>
-          <div class="input-with-prefix">
-            <span aria-hidden="true">⌁</span>
-            <input id="ws-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="ws://localhost:4848/Chat" aria-describedby="ws-hint">
-          </div>
-          <p id="ws-hint" class="field-hint">По умолчанию: <code>ws://localhost:4848/Chat</code></p>
-          <label class="switch-row" for="demo-mode">
-            <span class="switch-copy"><strong>Демо-режим в OBS</strong><small>Не подключаться к Minichat; показать пример события</small></span>
-            <span class="switch"><input id="demo-mode" type="checkbox"><span class="switch-track"></span></span>
-          </label>
-        </section>
+        </details>
 
-        <section class="control-card" aria-labelledby="event-heading">
-          <div class="section-heading">
+        <details class="control-card control-disclosure" aria-labelledby="event-heading">
+          <summary class="section-heading control-disclosure__summary">
             <span class="section-index">03 / 03</span>
-            <div>
-              <h2 id="event-heading">События и фильтры</h2>
-              <p>Что показывать и как долго</p>
+            <span class="control-disclosure__copy">
+              <span id="event-heading" class="control-disclosure__title" role="heading" aria-level="2">События и фильтры</span>
+              <span class="control-disclosure__subtitle">Что показывать и как долго</span>
+            </span>
+          </summary>
+          <div class="control-disclosure__body">
+            <div class="event-types" id="event-types" aria-label="Типы событий">
+              <label class="event-type"><input type="checkbox" value="donation" checked><span class="event-type-icon">✦</span><span>Донат</span></label>
+              <label class="event-type"><input type="checkbox" value="subscription" checked><span class="event-type-icon">★</span><span>Подписка</span></label>
+              <label class="event-type"><input type="checkbox" value="giftSubscription" checked><span class="event-type-icon">🎁</span><span>Подарок</span></label>
+              <label class="event-type"><input type="checkbox" value="follow" checked><span class="event-type-icon">＋</span><span>Фоллоу</span></label>
+              <label class="event-type"><input type="checkbox" value="raid" checked><span class="event-type-icon">↗</span><span>Рейд</span></label>
+              <label class="event-type"><input type="checkbox" value="reward" checked><span class="event-type-icon">◇</span><span>Награда</span></label>
+              <label class="event-type event-type--wide"><input type="checkbox" value="other" checked><span class="event-type-icon">●</span><span>Другие Live-события</span></label>
             </div>
-          </div>
-          <div class="event-types" id="event-types" aria-label="Типы событий">
-            <label class="event-type"><input type="checkbox" value="donation" checked><span class="event-type-icon">✦</span><span>Донат</span></label>
-            <label class="event-type"><input type="checkbox" value="subscription" checked><span class="event-type-icon">★</span><span>Подписка</span></label>
-            <label class="event-type"><input type="checkbox" value="giftSubscription" checked><span class="event-type-icon">🎁</span><span>Подарок</span></label>
-            <label class="event-type"><input type="checkbox" value="follow" checked><span class="event-type-icon">＋</span><span>Фоллоу</span></label>
-            <label class="event-type"><input type="checkbox" value="raid" checked><span class="event-type-icon">↗</span><span>Рейд</span></label>
-            <label class="event-type"><input type="checkbox" value="reward" checked><span class="event-type-icon">◇</span><span>Награда</span></label>
-            <label class="event-type event-type--wide"><input type="checkbox" value="other" checked><span class="event-type-icon">●</span><span>Другие Live-события</span></label>
-          </div>
 
-          <div class="range-row">
-            <label class="field-label" for="minimum">Минимальный донат</label>
-            <div class="number-input"><input id="minimum" type="number" min="0" max="1000000000" step="10" value="0"><span>₽</span></div>
-          </div>
-          <div class="range-row duration-row">
-            <label class="field-label" for="duration">Длительность алерта <output id="duration-output" for="duration">6 с</output></label>
-            <input id="duration" class="range-input" type="range" min="2" max="30" step="1" value="6">
-            <div class="range-limits"><span>2 секунды</span><span>30 секунд</span></div>
-          </div>
+            <div class="range-row">
+              <label class="field-label" for="minimum">Минимальный донат</label>
+              <div class="number-input"><input id="minimum" type="number" min="0" max="1000000000" step="10" value="0"><span>₽</span></div>
+            </div>
+            <div class="range-row duration-row">
+              <label class="field-label" for="duration">Длительность алерта <output id="duration-output" for="duration">6 с</output></label>
+              <input id="duration" class="range-input" type="range" min="2" max="30" step="1" value="6">
+              <div class="range-limits"><span>2 секунды</span><span>30 секунд</span></div>
+            </div>
 
-          <details class="advanced-settings">
-            <summary><span>Индивидуальный вид и длительность</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
-            <p class="advanced-copy">Можно задать свой цвет и время для каждого типа. Пустое время использует общий слайдер выше.</p>
-            <div id="type-customizations" class="type-customizations"></div>
-          </details>
-        </section>
+            <details class="advanced-settings">
+              <summary><span>Индивидуальный вид и длительность</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
+              <p class="advanced-copy">Можно задать свой цвет и время для каждого типа. Пустое время использует общий слайдер выше.</p>
+              <div id="type-customizations" class="type-customizations"></div>
+            </details>
+          </div>
+        </details>
 
-        <section class="control-card effects-card" aria-labelledby="effects-heading">
-          <div class="section-heading section-heading--compact">
+        <details class="control-card alert-animation-card control-disclosure" aria-labelledby="animation-heading">
+          <summary class="section-heading section-heading--compact control-disclosure__summary">
+            <span class="section-index">15 × 3</span>
+            <span class="control-disclosure__copy">
+              <span id="animation-heading" class="control-disclosure__title" role="heading" aria-level="2">Анимации событий</span>
+              <span class="control-disclosure__subtitle">15 стилей · 3 подстиля для каждого события</span>
+            </span>
+          </summary>
+          <div class="control-disclosure__body">
+            <p class="animation-intro">Назначь донату вспышку, подписке облако, а остальным событиям — свой эффект. Каждый стиль можно отдельно проверить кнопками предпросмотра.</p>
+            <div id="animation-customizations" class="alert-animation-list" aria-label="Настройки анимации каждого типа события"></div>
+          </div>
+        </details>
+
+        <details class="control-card effects-card control-disclosure" aria-labelledby="effects-heading">
+          <summary class="section-heading section-heading--compact control-disclosure__summary">
             <span class="section-index">FX</span>
-            <div>
-              <h2 id="effects-heading">Эффекты ThemeFX</h2>
-              <p>Синтезированный звук и конфетти</p>
-            </div>
+            <span class="control-disclosure__copy">
+              <span id="effects-heading" class="control-disclosure__title" role="heading" aria-level="2">Эффекты ThemeFX</span>
+              <span class="control-disclosure__subtitle">Синтезированный звук и конфетти</span>
+            </span>
+          </summary>
+          <div class="control-disclosure__body">
+            <label class="switch-row switch-row--inline" for="sound-enabled">
+              <span class="switch-copy"><strong>Звук</strong><small>Web Audio · без файлов</small></span>
+              <span class="switch"><input id="sound-enabled" type="checkbox" checked><span class="switch-track"></span></span>
+            </label>
+            <label class="switch-row switch-row--inline" for="confetti-enabled">
+              <span class="switch-copy"><strong>Конфетти</strong><small>Цвета в тон событию</small></span>
+              <span class="switch"><input id="confetti-enabled" type="checkbox" checked><span class="switch-track"></span></span>
+            </label>
+            <label class="select-label" for="sound-scheme">Звуковая схема</label>
+            <select id="sound-scheme">
+              <option value="classic">Классика</option>
+              <option value="retro">Ретро / 8-bit</option>
+              <option value="bubble">Пузырьки</option>
+              <option value="crystal">Кристалл</option>
+              <option value="spooky">Хоррор</option>
+            </select>
+            <label class="switch-row switch-row--inline ambient-row" for="ambient-enabled">
+              <span class="switch-copy"><strong>Фоновые детали темы</strong><small>Сканлайны, HUD или дождь Матрицы</small></span>
+              <span class="switch"><input id="ambient-enabled" type="checkbox"><span class="switch-track"></span></span>
+            </label>
           </div>
-          <label class="switch-row switch-row--inline" for="sound-enabled">
-            <span class="switch-copy"><strong>Звук</strong><small>Web Audio · без файлов</small></span>
-            <span class="switch"><input id="sound-enabled" type="checkbox" checked><span class="switch-track"></span></span>
-          </label>
-          <label class="switch-row switch-row--inline" for="confetti-enabled">
-            <span class="switch-copy"><strong>Конфетти</strong><small>Цвета в тон событию</small></span>
-            <span class="switch"><input id="confetti-enabled" type="checkbox" checked><span class="switch-track"></span></span>
-          </label>
-          <label class="select-label" for="sound-scheme">Звуковая схема</label>
-          <select id="sound-scheme">
-            <option value="classic">Классика</option>
-            <option value="retro">Ретро / 8-bit</option>
-            <option value="bubble">Пузырьки</option>
-            <option value="crystal">Кристалл</option>
-            <option value="spooky">Хоррор</option>
-          </select>
-          <label class="switch-row switch-row--inline ambient-row" for="ambient-enabled">
-            <span class="switch-copy"><strong>Фоновые детали темы</strong><small>Сканлайны, HUD или дождь Матрицы</small></span>
-            <span class="switch"><input id="ambient-enabled" type="checkbox"><span class="switch-track"></span></span>
-          </label>
-        </section>
+        </details>
 
-        <section class="obs-link-card" aria-labelledby="link-heading">
-          <div class="link-card-top">
-            <div>
-              <p class="eyebrow">ГОТОВО ДЛЯ BROWSER SOURCE</p>
-              <h2 id="link-heading">Ссылка для уведомлений</h2>
-            </div>
+        <details class="obs-link-card control-disclosure control-disclosure--link" aria-labelledby="link-heading">
+          <summary class="link-card-top control-disclosure__summary">
+            <span class="control-disclosure__copy">
+              <span class="eyebrow">ГОТОВО ДЛЯ BROWSER SOURCE</span>
+              <span id="link-heading" class="control-disclosure__title" role="heading" aria-level="2">Ссылка для уведомлений</span>
+            </span>
             <span class="obs-mark">OBS</span>
+          </summary>
+          <div class="control-disclosure__body">
+            <div class="url-box"><code id="obs-url" aria-label="Готовая ссылка OBS"></code></div>
+            <button id="copy-url" class="primary-button" type="button"><span class="button-icon">↗</span><span>Скопировать ссылку</span></button>
+            <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite">Ссылка для уведомлений · 1920 × 1080. Сбор, топ и последние донаты добавляются отдельными Browser Source через Dock.</p>
           </div>
-          <div class="url-box"><code id="obs-url" aria-label="Готовая ссылка OBS"></code></div>
-          <button id="copy-url" class="primary-button" type="button"><span class="button-icon">↗</span><span>Скопировать ссылку</span></button>
-          <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite">Ссылка для уведомлений · 1920 × 1080. Сбор средств добавляется отдельным Browser Source через Dock.</p>
-        </section>
+        </details>
       </aside>
 
       <section class="preview-column" aria-label="Предпросмотр и тесты">
@@ -155,7 +270,9 @@
         <div class="preview-mode-switch" role="group" aria-label="Тип виджета предпросмотра">
           <button class="preview-mode-button is-active" type="button" data-preview-mode="alerts" aria-pressed="true">Уведомления</button>
           <button class="preview-mode-button" type="button" data-preview-mode="fundraiser" aria-pressed="false">Сбор средств</button>
-          <span class="preview-mode-hint">Виджеты остаются отдельными Browser Source</span>
+          <button class="preview-mode-button" type="button" data-preview-mode="top-donors" aria-pressed="false">Топ донатеров</button>
+          <button class="preview-mode-button" type="button" data-preview-mode="recent-donations" aria-pressed="false">Последние донаты</button>
+          <span class="preview-mode-hint">Четыре отдельных Browser Source в OBS</span>
         </div>
 
         <div class="preview-stage" id="preview-stage">
@@ -207,6 +324,52 @@
             </label>
             <p class="goal-preview-hint">Демо-пример без подключения к MiniChat. В OBS сбор добавляется отдельным Browser Source.</p>
           </div>
+          <div class="top-donors-preview-fields" id="top-donors-preview-fields" hidden>
+            <label class="goal-preview-field goal-preview-field--title" for="preview-top-title">Название рейтинга
+              <input id="preview-top-title" type="text" maxlength="80" value="Топ донатеров">
+            </label>
+            <label class="goal-preview-field" for="preview-top-period">Период
+              <select id="preview-top-period">
+                <option value="day">24 часа</option>
+                <option value="week" selected>7 дней</option>
+                <option value="month">30 дней</option>
+                <option value="all">Всё время</option>
+              </select>
+            </label>
+            <label class="goal-preview-field" for="preview-top-limit">Строк в рейтинге
+              <select id="preview-top-limit">
+                <option value="3" selected>Топ 3</option>
+                <option value="5">Топ 5</option>
+                <option value="10">Топ 10</option>
+              </select>
+            </label>
+            <label class="goal-preview-field" for="preview-top-currency">Валюта
+              <input id="preview-top-currency" type="text" maxlength="8" value="₽">
+            </label>
+            <label class="goal-preview-field" for="preview-top-metric">Рейтинг по
+              <select id="preview-top-metric"><option value="amount">Сумме</option><option value="count">Числу донатов</option></select>
+            </label>
+            <label class="goal-preview-field" for="preview-top-layout">Шаблон строк
+              <select id="preview-top-layout"><option value="compact">Компактный</option><option value="cards">Карточки</option><option value="minimal">Минималистичный</option></select>
+            </label>
+            <p class="goal-preview-hint">Демо-список синтетический, не сохраняется и не подключается. Реальный рейтинг считает донаты DonationAlerts и DonatePay.</p>
+          </div>
+          <div class="recent-donations-preview-fields" id="recent-donations-preview-fields" hidden>
+            <label class="goal-preview-field goal-preview-field--title" for="preview-recent-title">Название списка
+              <input id="preview-recent-title" type="text" maxlength="80" value="Последние донаты">
+            </label>
+            <label class="goal-preview-field" for="preview-recent-limit">Количество строк
+              <select id="preview-recent-limit">
+                <option value="3">Последние 3</option>
+                <option value="5" selected>Последние 5</option>
+                <option value="10">Последние 10</option>
+              </select>
+            </label>
+            <label class="goal-preview-field" for="preview-recent-layout">Шаблон строк
+              <select id="preview-recent-layout"><option value="compact">Компактный список</option><option value="cards">Карточки</option><option value="minimal">Минималистичный</option></select>
+            </label>
+            <p class="goal-preview-hint">Синтетические имена и суммы. Реальный список — статичный компактный список без тикера.</p>
+          </div>
           <div class="preview-bottomline">
             <span class="connection-indicator" id="preview-status-dot"></span>
             <span id="preview-status">Загружаем предпросмотр…</span>
@@ -218,7 +381,7 @@
           <summary><span>Что входит в первую версию</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
           <div class="phase-note-content">
             <div class="phase-number">01</div>
-            <div><strong>Оповещения и сбор средств</strong><p>Алерты и прогресс сбора доступны как отдельные Browser Source. Обе карточки оформлены для всех 39 тем; переключи режим предпросмотра и проверь пример цели без подключения к MiniChat. Реальную проверку обоих источников в OBS ещё нужно провести.</p></div>
+            <div><strong>Четыре виджета для OBS</strong><p>Уведомления, сбор средств, топ донатеров и последние донаты — отдельные Browser Source. В конструкторе все четыре можно проверить на синтетических демо-данных без подключения к MiniChat; они не сохраняются. Реальную проверку источников в OBS ещё нужно провести.</p></div>
           </div>
         </details>
       </section>
@@ -226,14 +389,21 @@
 
     <footer class="site-footer">
       <span>MINICHAT OVERLAYS <span class="footer-dot">·</span> PHASE 01</span>
-      <span>Стили синхронизируются из <a href="https://github.com/cherdakmd/minichat_THEMES" target="_blank" rel="noopener">minichat_THEMES</a></span>
+      <span>Стили синхронизируются из <a href="https://github.com/cherdakmd/minichat_THEMES" target="_blank" rel="noopener noreferrer">minichat_THEMES</a></span>
       <span><a href="README.en.md">EN</a> <span class="footer-dot">/</span> RU</span>
+      <nav class="creator-links" aria-label="Ссылки автора">
+        <a href="https://www.twitch.tv/dedworkshop" target="_blank" rel="noopener noreferrer">Twitch</a>
+        <a href="https://dalink.to/dedworkshop" target="_blank" rel="noopener noreferrer">Поддержать автора</a>
+        <a href="https://t.me/cherdakmd" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <a href="https://github.com/cherdakmd" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </footer>
   </div>
 
-  <script src="assets/themes.generated.js"></script>
-  <script src="assets/engine.js"></script>
-  <script src="assets/theme-catalog.js"></script>
-  <script src="assets/builder.js"></script>
+  <script src="assets/themes.generated.js?v=alert-card-live-3"></script>
+  <script src="assets/engine.js?v=widget-design-tabs-1"></script>
+  <script src="assets/theme-catalog.js?v=alert-card-live-3"></script>
+  <script src="assets/animation-designer.js?v=alert-card-live-3"></script>
+  <script src="assets/builder.js?v=widget-design-tabs-1"></script>
 </body>
 </html>

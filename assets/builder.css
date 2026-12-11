@@ -119,6 +119,7 @@ a { color: inherit; }
   transition: color 160ms ease;
 }
 .top-link:hover, .site-footer a:hover { color: var(--mint); }
+.top-link--providers { color: var(--mint); }
 .top-link span { color: var(--mint); padding-left: 3px; }
 
 .builder-layout {
@@ -689,8 +690,8 @@ details[open] > summary .summary-plus { transform: rotate(45deg); }
 
 @media (max-width: 560px) {
   .app-shell { padding: 0 14px; }
-  .topbar { min-height: 62px; }
-  .topbar-meta { gap: 10px; }
+  .topbar { min-height: 62px; flex-wrap: wrap; gap: 8px; padding: 7px 0; }
+  .topbar-meta { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .build-pill { padding: 7px; font-size: 7px; }
   .top-link { font-size: 9px; }
   .brand-name { font-size: 11px; }

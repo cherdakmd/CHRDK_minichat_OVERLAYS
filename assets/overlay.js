@@ -10,11 +10,14 @@
   const fundraiserWidget = document.getElementById('fundraiser-widget');
   const topDonorsWidget = document.getElementById('top-donors-widget');
   const topDonorsList = document.getElementById('top-donors-list');
+  const recentDonationsWidget = document.getElementById('recent-donations-widget');
+  const recentDonationsList = document.getElementById('recent-donations-list');
   const statusBox = document.getElementById('connection-status');
   const statusLabel = statusBox.querySelector('.connection-status__label');
   const queueLabel = statusBox.querySelector('.connection-status__queue');
   const ambient = document.getElementById('ambient-layer');
   let currentCard = null;
+  let currentEvent = null;
   let socket = null;
   let controlPollTimer = null;
   let controlHeartbeatTimer = null;
@@ -29,6 +32,7 @@
     auto: config.fundraiserAuto,
   });
   const donorLeaderboard = new Engine.DonorLeaderboard();
+  const recentDonations = new Engine.RecentDonations();
 
   function rgba(hex, alpha) {
     const value = String(hex || '#111111').replace('#', '');
@@ -65,7 +69,7 @@
     root.dataset.theme = config.themeId;
     body.dataset.overlay = config.widgetType;
     root.dataset.overlay = config.widgetType;
-    document.title = `Minichat — ${{ alerts: 'Уведомления', fundraiser: 'Сбор средств', 'top-donors': 'Топ донатеров' }[config.widgetType] || 'Уведомления'}`;
+    document.title = `Minichat — ${{ alerts: 'Уведомления', fundraiser: 'Сбор средств', 'top-donors': 'Топ донатеров', 'recent-donations': 'Последние донаты' }[config.widgetType] || 'Уведомления'}`;
     body.dataset.fx = config.ambient ? '1' : '0';
     root.style.setProperty('--theme-accent', accent);
     root.style.setProperty('--theme-background', rgba(bg, opacity));
@@ -76,15 +80,24 @@
     root.style.setProperty('--alert-scale', String(config.alertScale || 1));
     root.style.setProperty('--alert-enter-scale', String((config.alertScale || 1) * 0.96));
     root.style.setProperty('--alert-exit-scale', String((config.alertScale || 1) * 0.98));
+    root.style.setProperty('--alert-width', `${config.alertWidth || 640}px`);
     stack.dataset.position = config.alertPosition || 'bottom';
     stack.dataset.align = config.alertAlign || 'center';
     fundraiserWidget.dataset.position = config.alertPosition || 'bottom';
     fundraiserWidget.dataset.align = config.alertAlign || 'center';
     topDonorsWidget.dataset.position = config.alertPosition || 'bottom';
     topDonorsWidget.dataset.align = config.alertAlign || 'center';
+    recentDonationsWidget.dataset.position = config.alertPosition || 'bottom';
+    recentDonationsWidget.dataset.align = config.alertAlign || 'center';
+    topDonorsWidget.dataset.layout = config.topDonorsLayout || 'compact';
+    topDonorsWidget.dataset.showRank = config.topDonorsShowRank ? '1' : '0';
+    topDonorsWidget.dataset.showCount = config.topDonorsShowCount ? '1' : '0';
+    topDonorsWidget.dataset.metric = config.topDonorsMetric || 'amount';
+    recentDonationsWidget.dataset.layout = config.recentDonationsLayout || 'compact';
     stack.hidden = config.widgetType !== 'alerts';
     fundraiserWidget.hidden = config.widgetType !== 'fundraiser';
     topDonorsWidget.hidden = config.widgetType !== 'top-donors';
+    recentDonationsWidget.hidden = config.widgetType !== 'recent-donations';
     applyFundraiserDesign();
 
     const fontsReady = waitForStylesheet('theme-fonts', theme.fontCss);
@@ -242,9 +255,13 @@
   }
 
   function saveFundraiserProgress() {
+    if (config.preview) return false;
     try {
       window.localStorage.setItem(fundraiserStorageKey(), JSON.stringify(fundraiserProgress.snapshot()));
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function renderFundraiserProgress() {
@@ -284,6 +301,11 @@
   }
 
   function restoreFundraiserProgress() {
+    if (config.preview) {
+      fundraiserProgress.setCurrent(config.fundraiserCurrent, '');
+      renderFundraiserProgress();
+      return;
+    }
     try {
       const stored = JSON.parse(window.localStorage.getItem(fundraiserStorageKey()) || 'null');
       fundraiserProgress.restore(stored);
@@ -317,7 +339,13 @@
   }
 
   function saveDonorLeaderboard() {
-    try { window.localStorage.setItem(topDonorsStorageKey(), JSON.stringify(donorLeaderboard.snapshot())); } catch (_) {}
+    if (config.preview) return false;
+    try {
+      window.localStorage.setItem(topDonorsStorageKey(), JSON.stringify(donorLeaderboard.snapshot()));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function restoreDonorLeaderboard() {
@@ -329,6 +357,30 @@
     renderTopDonors();
   }
 
+  function seedPreviewDonorLeaderboard() {
+    const now = Date.now();
+    const examples = [
+      { provider: 'donationalerts', id: 'preview-donation-1', name: 'Морской кот', amount: 3500, age: 3 * 60 * 60 * 1000 },
+      { provider: 'donatepay', id: 'preview-donation-2', name: 'Луна', amount: 2800, age: 5 * 60 * 60 * 1000 },
+      { provider: 'donationalerts', id: 'preview-donation-3', name: 'Пиксель', amount: 1300, age: 7 * 60 * 60 * 1000 },
+      { provider: 'donatepay', id: 'preview-donation-4', name: 'Морской кот', amount: 500, age: 9 * 60 * 60 * 1000 },
+      { provider: 'donatepay', id: 'preview-donation-5', name: 'Капибара', amount: 950, age: 11 * 60 * 60 * 1000 },
+      { provider: 'donationalerts', id: 'preview-donation-6', name: 'Рикошет', amount: 720, age: 13 * 60 * 60 * 1000 },
+      { provider: 'donatepay', id: 'preview-donation-7', name: 'Кнопка', amount: 340, age: 16 * 60 * 60 * 1000 },
+    ];
+    donorLeaderboard.clear();
+    examples.forEach((entry) => donorLeaderboard.recordDonation({
+      provider: entry.provider,
+      id: entry.id,
+      kind: 'donation',
+      name: entry.name,
+      amount: entry.amount,
+      currency: config.topDonorsCurrency,
+      createdAt: now - entry.age,
+    }));
+    renderTopDonors();
+  }
+
   function renderTopDonors() {
     if (config.widgetType !== 'top-donors') return;
     const periodLabels = { day: '24 ЧАСА', week: '7 ДНЕЙ', month: '30 ДНЕЙ', all: 'ВСЁ ВРЕМЯ' };
@@ -336,7 +388,9 @@
       period: config.topDonorsPeriod,
       currency: config.topDonorsCurrency,
       limit: config.topDonorsLimit,
+      metric: config.topDonorsMetric,
     });
+    document.getElementById('top-donors-title').textContent = config.topDonorsTitle;
     topDonorsList.replaceChildren();
     entries.forEach((entry, index) => {
       const row = makeElement('li', 'top-donors-row');
@@ -350,13 +404,76 @@
       topDonorsList.append(row);
     });
     document.getElementById('top-donors-empty').hidden = entries.length > 0;
-    document.getElementById('top-donors-period-label').textContent = periodLabels[config.topDonorsPeriod] || periodLabels.week;
+    const metricLabels = { amount: 'по сумме', count: 'по числу донатов' };
+    document.getElementById('top-donors-period-label').textContent = `${periodLabels[config.topDonorsPeriod] || periodLabels.week} · ${metricLabels[config.topDonorsMetric] || metricLabels.amount}`;
   }
 
   function recordTopDonorDonation(event) {
     if (!donorLeaderboard.recordDonation(event)) return false;
     saveDonorLeaderboard();
     renderTopDonors();
+    return true;
+  }
+
+  function recentDonationsStorageKey() {
+    return `minichat-recent-donations:${config.controlId || window.location.pathname}`;
+  }
+
+  function saveRecentDonations() {
+    if (config.preview) return false;
+    try {
+      window.localStorage.setItem(recentDonationsStorageKey(), JSON.stringify(recentDonations.snapshot()));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function restoreRecentDonations() {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(recentDonationsStorageKey()) || 'null');
+      recentDonations.restore(stored);
+    } catch (_) {}
+    renderRecentDonations();
+  }
+
+  function seedPreviewRecentDonations() {
+    const now = Date.now();
+    const examples = [
+      { id: 'preview-recent-1', name: 'Морской кот', amount: 2500, currency: '₽', age: 2 * 60 * 1000 },
+      { id: 'preview-recent-2', name: 'Луна', amount: 15, currency: '$', age: 8 * 60 * 1000 },
+      { id: 'preview-recent-3', name: 'Пиксель', amount: 1200, currency: '₽', age: 17 * 60 * 1000 },
+      { id: 'preview-recent-4', name: 'Капибара', amount: 8, currency: '€', age: 31 * 60 * 1000 },
+      { id: 'preview-recent-5', name: 'Рикошет', amount: 700, currency: '₽', age: 54 * 60 * 1000 },
+      { id: 'preview-recent-6', name: 'Кнопка', amount: 350, currency: '₽', age: 76 * 60 * 1000 },
+      { id: 'preview-recent-7', name: 'Север', amount: 500, currency: '₽', age: 95 * 60 * 1000 },
+    ];
+    recentDonations.clear();
+    examples.forEach((entry) => recentDonations.recordDonation({
+      id: entry.id, kind: 'donation', name: entry.name, amount: entry.amount, currency: entry.currency, createdAt: now - entry.age,
+    }, now));
+    renderRecentDonations();
+  }
+
+  function renderRecentDonations() {
+    if (config.widgetType !== 'recent-donations') return;
+    const entries = recentDonations.latest(config.recentDonationsLimit);
+    recentDonationsList.replaceChildren();
+    entries.forEach((entry) => {
+      const row = makeElement('li', 'recent-donations-row');
+      row.append(makeElement('span', 'recent-donations-row__name', entry.name));
+      const amount = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(entry.amount);
+      row.append(makeElement('strong', 'recent-donations-row__amount', `${amount} ${entry.currency}`));
+      recentDonationsList.append(row);
+    });
+    document.getElementById('recent-donations-title').textContent = config.recentDonationsTitle;
+    document.getElementById('recent-donations-empty').hidden = entries.length > 0;
+  }
+
+  function recordRecentDonation(event) {
+    if (!recentDonations.recordDonation(event)) return false;
+    saveRecentDonations();
+    renderRecentDonations();
     return true;
   }
 
@@ -378,13 +495,64 @@
     return details.join(' · ');
   }
 
+  function applyAlertCardDesign(card, event) {
+    card.dataset.alertLayout = config.alertLayout || 'classic';
+    card.dataset.showMessage = config.alertShowMessage ? '1' : '0';
+    card.dataset.showAmount = config.alertShowAmount ? '1' : '0';
+    card.dataset.showBadge = config.alertShowBadge ? '1' : '0';
+    card.dataset.showFooter = config.alertShowFooter ? '1' : '0';
+    card.dataset.showBrand = config.alertShowBrand ? '1' : '0';
+    card.dataset.showEyebrow = config.alertShowEyebrow ? '1' : '0';
+    card.dataset.alertSurface = config.alertSurface || 'theme';
+
+    if (config.alertRadius === null || config.alertRadius === undefined) card.style.removeProperty('--alert-design-radius');
+    else card.style.setProperty('--alert-design-radius', `${config.alertRadius}px`);
+    if (config.alertPadding === null || config.alertPadding === undefined) {
+      card.dataset.customSpacing = '0';
+      card.style.removeProperty('--alert-design-padding');
+    } else {
+      card.dataset.customSpacing = '1';
+      card.style.setProperty('--alert-design-padding', `${config.alertPadding}px`);
+    }
+
+    ['--alert-surface-background', '--alert-surface-border', '--alert-surface-shadow', '--alert-surface-filter', '--alert-surface-left-border']
+      .forEach((property) => card.style.removeProperty(property));
+    const background = Engine.validColor(config.theme && config.theme.backgroundColor) || '#0B1020';
+    const accent = Engine.validColor(event && event.color) || Engine.validColor(config.theme && config.theme.accentColor) || '#FF3EF0';
+    const themeOpacity = Math.max(0.76, Math.min(0.96, Number(config.theme && config.theme.backgroundOpacity || 70) / 100));
+    if (config.alertSurface === 'glass') {
+      card.style.setProperty('--alert-surface-background', `linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.025)), ${rgba(background, themeOpacity * 0.52)}`);
+      card.style.setProperty('--alert-surface-border', `1px solid ${rgba('#FFFFFF', 0.28)}`);
+      card.style.setProperty('--alert-surface-shadow', '0 22px 64px rgba(0,0,0,0.26), inset 0 1px 0 rgba(255,255,255,0.18)');
+      card.style.setProperty('--alert-surface-filter', 'blur(18px) saturate(1.22)');
+    } else if (config.alertSurface === 'solid') {
+      card.style.setProperty('--alert-surface-background', rgba(background, Math.max(0.92, themeOpacity)));
+      card.style.setProperty('--alert-surface-border', `1px solid ${rgba(accent, 0.44)}`);
+      card.style.setProperty('--alert-surface-shadow', '0 20px 58px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.08)');
+      card.style.setProperty('--alert-surface-filter', 'none');
+    } else if (config.alertSurface === 'outline') {
+      card.style.setProperty('--alert-surface-background', 'transparent');
+      card.style.setProperty('--alert-surface-border', `1px solid ${rgba(accent, 0.82)}`);
+      card.style.setProperty('--alert-surface-shadow', '0 0 26px rgba(0,0,0,0.15)');
+      card.style.setProperty('--alert-surface-filter', 'none');
+    }
+  }
+
   function renderEvent(event) {
     const info = event.info || Engine.TYPE_INFO[event.kind] || Engine.TYPE_INFO.other;
+    const animation = Engine.resolveAlertAnimation(event.animation, event.animationVariant, event.kind);
     const card = makeElement('article', `live_event alert-card alert-card--${event.kind} is-entering`);
     card.dataset.kind = event.kind;
+    card.dataset.animation = animation.style;
+    card.dataset.variant = animation.variant;
+    applyAlertCardDesign(card, event);
     card.setAttribute('role', 'status');
     card.style.setProperty('--accent', event.color || config.theme.accentColor || '#FF3EF0');
     card.style.setProperty('--event-accent', event.color || config.theme.accentColor || '#FF3EF0');
+    card.style.setProperty('--alert-exit-duration', `${Math.max(0, Number(config.exitMs) || 0)}ms`);
+    card.addEventListener('animationend', (animationEvent) => {
+      if (animationEvent.target === card && animationEvent.animationName.startsWith('alert-enter-')) card.classList.remove('is-entering');
+    });
 
     const top = makeElement('div', 'alert-card__topline');
     const brand = makeElement('span', 'alert-card__brand', 'MINICHAT / LIVE');
@@ -419,13 +587,12 @@
 
     const ornament = makeElement('span', 'alert-card__ornament');
     ornament.setAttribute('aria-hidden', 'true');
-    card.append(ornament, top, content, footer);
+    const motionFx = makeElement('span', 'alert-card__motion-fx');
+    motionFx.setAttribute('aria-hidden', 'true');
+    card.append(ornament, motionFx, top, content, footer);
     stack.replaceChildren(card);
     currentCard = card;
-
-    window.requestAnimationFrame(() => {
-      if (card.isConnected) card.classList.remove('is-entering');
-    });
+    currentEvent = event;
   }
 
   function controlEndpoint(path) {
@@ -477,6 +644,21 @@
       });
       return;
     }
+    if (command.type === 'recent-donations-reset') {
+      if (config.widgetType !== 'recent-donations') return;
+      recentDonations.clear();
+      saveRecentDonations();
+      renderRecentDonations();
+      return;
+    }
+    if (command.type === 'recent-donations-test') {
+      if (config.widgetType !== 'recent-donations') return;
+      recordRecentDonation({
+        id: `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        kind: 'donation', name: 'Тестовый донатер', amount: 1234, currency: '₽', createdAt: Date.now(),
+      });
+      return;
+    }
     if (['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type)) {
       if (config.widgetType !== 'fundraiser') return;
       if (command.type === 'fundraiser-adjust') adjustFundraiser(command.amount);
@@ -506,8 +688,13 @@
     if (command.type === 'reconnect') {
       if (config.demo) {
         setStatus('demo', 'Демо-режим не подключается к MiniChat');
-      } else if (config.widgetType === 'top-donors') {
+      } else if (config.widgetType === 'top-donors' || config.eventSourceMode === 'providers') {
         renderTopDonors();
+        renderFundraiserProgress();
+        renderRecentDonations();
+        if (config.eventSourceMode === 'providers' && config.widgetType !== 'top-donors') {
+          setStatus('provider-only', 'Подключены прямые сервисы; MiniChat не используется.');
+        }
       } else if (socket) {
         socket.reconnect();
       } else {
@@ -526,11 +713,15 @@
       if (source === 'provider') recordTopDonorDonation(event);
       return;
     }
+    if (config.widgetType === 'recent-donations') {
+      if (event.kind === 'donation') recordRecentDonation(event);
+      return;
+    }
     queue.enqueue(event);
   }
 
   function handleProviderEvent(raw) {
-    if (!raw || typeof raw !== 'object') return;
+    if (config.eventSourceMode === 'minichat' || !raw || typeof raw !== 'object') return;
     const donationProvider = ['donationalerts', 'donatepay'].includes(raw.provider) && raw.kind === 'donation';
     const streamProvider = raw.provider === 'twitch' && ['follow', 'subscription', 'giftSubscription', 'raid', 'reward', 'other'].includes(raw.kind);
     if (!donationProvider && !streamProvider) return;
@@ -576,9 +767,10 @@
     latestRetryMs = Math.max(0, Number(retryMs) || 0);
     reportControlStatus(state, retryMs, state === 'stopped');
     const names = {
-      demo: 'Демо · без Minichat',
-      connecting: 'Подключение к Minichat…',
-      connected: 'Minichat подключён',
+      demo: 'Демо · без MiniChat',
+      connecting: 'Подключение к MiniChat…',
+      connected: 'MiniChat подключён',
+      'provider-only': 'Прямые платформы · без MiniChat',
       reconnecting: retryMs ? `Переподключение через ${Math.ceil(retryMs / 1000)} с` : 'Переподключение…',
       error: detail || 'Ошибка WebSocket',
       unsupported: detail || 'WebSocket недоступен',
@@ -633,12 +825,13 @@
       if (!active && currentCard && currentCard.classList.contains('is-exiting')) {
         currentCard.remove();
         currentCard = null;
+        currentEvent = null;
       }
     },
   });
 
   function handleSocketEvent(raw) {
-    if (config.widgetType === 'top-donors') return;
+    if (config.widgetType === 'top-donors' || config.eventSourceMode === 'providers') return;
     const event = Engine.normalizeRoutedEvent(raw, 'minichat', {
       currency: config.widgetType === 'fundraiser' ? config.fundraiserCurrency : config.currency,
       ignoreMinichatDonations: config.ignoreMinichatDonations,
@@ -647,6 +840,7 @@
   }
 
   function startSocket() {
+    if (config.widgetType === 'top-donors' || config.eventSourceMode === 'providers') return;
     socket = new Engine.ReconnectingSocket({
       url: config.wsUrl,
       onData: handleSocketEvent,
@@ -657,7 +851,23 @@
 
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || !event.data || event.data.source !== 'minichat-overlay-builder') return;
-    if (event.data.type === 'test' && Engine.TYPE_ORDER.includes(event.data.kind)) {
+    if (event.data.type === 'alert-design') {
+      if (!config.preview || config.widgetType !== 'alerts' || typeof event.data.params !== 'string' || event.data.params.length > 16384) return;
+      const updated = Engine.readConfig(event.data.params, catalog);
+      if (!updated.preview || updated.widgetType !== 'alerts') return;
+      [
+        'alertLayout', 'alertWidth', 'alertShowMessage', 'alertShowAmount', 'alertShowBadge',
+        'alertShowFooter', 'alertShowBrand', 'alertShowEyebrow', 'alertRadius', 'alertPadding', 'alertSurface',
+      ].forEach((key) => { config[key] = updated[key]; });
+      root.style.setProperty('--alert-width', `${config.alertWidth || 640}px`);
+      if (currentCard) applyAlertCardDesign(currentCard, currentEvent);
+      else {
+        const sampleKind = config.enabledTypes && typeof config.enabledTypes.values === 'function'
+          ? Engine.TYPE_ORDER.find((kind) => config.enabledTypes.has(kind))
+          : 'donation';
+        if (sampleKind) queue.enqueue(Engine.makeDemoEvent(sampleKind, config.minAmount));
+      }
+    } else if (event.data.type === 'test' && Engine.TYPE_ORDER.includes(event.data.kind)) {
       queue.enqueue(Engine.makeDemoEvent(event.data.kind, config.minAmount));
     } else if (event.data.type === 'clear') {
       queue.clear();
@@ -671,11 +881,23 @@
         window.setInterval(updateFundraiserCountdown, 30000);
       }
     } else if (config.widgetType === 'top-donors') {
-      restoreDonorLeaderboard();
-      topDonorsRefreshTimer = window.setInterval(renderTopDonors, 60000);
+      if (config.preview) seedPreviewDonorLeaderboard();
+      else {
+        restoreDonorLeaderboard();
+        topDonorsRefreshTimer = window.setInterval(renderTopDonors, 60000);
+      }
+    } else if (config.widgetType === 'recent-donations') {
+      if (config.preview) seedPreviewRecentDonations();
+      else restoreRecentDonations();
     }
-    setStatus(config.demo ? 'demo' : (config.widgetType === 'top-donors' ? 'connected' : 'connecting'));
-    if (!config.demo && config.widgetType !== 'top-donors') {
+    const previewingTopDonors = config.preview && config.widgetType === 'top-donors';
+    const providerOnly = config.widgetType === 'top-donors' || config.eventSourceMode === 'providers';
+    const usesMiniChat = config.widgetType !== 'top-donors' && config.eventSourceMode !== 'providers';
+    const initialState = config.demo || previewingTopDonors
+      ? 'demo'
+      : providerOnly ? 'provider-only' : 'connecting';
+    setStatus(initialState, providerOnly && !config.demo ? 'Ожидание прямых событий платформ; MiniChat не используется.' : '');
+    if (!config.demo && usesMiniChat) {
       startSocket();
     } else if (config.widgetType === 'alerts' && (config.preview || new URLSearchParams(window.location.search).get('demo') === '1')) {
       window.setTimeout(() => queue.enqueue(Engine.makeDemoEvent('donation', config.minAmount)), 750);

@@ -3,6 +3,8 @@
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const ALLOWED_EXTERNAL_HOSTS = Object.freeze([
   'donationalerts.com',
+  'dalink.to',
+  't.me',
   'twitch.tv',
   'vkplay.live',
   'vkvideo.ru',

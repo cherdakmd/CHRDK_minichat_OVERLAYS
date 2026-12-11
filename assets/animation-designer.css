@@ -1,0 +1,129 @@
+/* Shared animation controls used by the web builder and OBS Dock. */
+.alert-animation-list {
+  display: grid;
+  gap: 9px;
+}
+
+.alert-animation-row {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--md-outline-variant, rgba(222, 230, 255, 0.1));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--md-surface-container, #22242b) 72%, transparent);
+}
+
+.alert-animation-row__heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.alert-animation-row__icon {
+  width: 21px;
+  height: 21px;
+  display: inline-grid;
+  flex: 0 0 21px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--md-primary-container, rgba(132, 242, 205, 0.12));
+  color: var(--md-on-primary-container, var(--md-primary, #c3c6ff));
+  font-size: 12px;
+}
+
+.alert-animation-row__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--md-on-surface, #e3e2e9);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alert-animation-row__number {
+  margin-left: auto;
+  color: var(--md-on-surface-variant, #9ba0af);
+  font: 8px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+}
+
+.alert-animation-row__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.alert-animation-field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: var(--md-on-surface-variant, #a2a8b8);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.alert-animation-field select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--md-outline, rgba(222, 230, 255, 0.16));
+  border-radius: 10px;
+  outline: 0;
+  background: var(--md-surface-container-high, rgba(5, 7, 12, 0.64));
+  color: var(--md-on-surface, #eaf0f8);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.alert-animation-field select:focus-visible {
+  border-color: var(--md-primary, #c3c6ff);
+  box-shadow: 0 0 0 1px var(--md-primary, #c3c6ff);
+}
+
+.alert-animation-row__description {
+  min-height: 1.35em;
+  margin: 7px 0 0;
+  color: var(--md-on-surface-variant, #8d96aa);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.animation-intro {
+  margin: -5px 0 12px;
+  color: var(--md-on-surface-variant, #8d96aa);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* Shared content visibility controls used by the OBS Dock. */
+.alert-auto-button { flex: 0 0 auto; min-height: 23px; padding: 2px 8px; border: 1px solid var(--md-outline-variant, rgba(222,230,255,0.14)); border-radius: 999px; background: var(--md-surface-container-high, #292b33); color: var(--md-on-surface-variant, #a2a8b8); font-size: 8px; font-weight: 650; cursor: pointer; }
+.alert-auto-button:hover { border-color: var(--md-primary, #c3c6ff); color: var(--md-on-surface, #e3e2e9); }
+.alert-auto-button[aria-pressed="true"] { border-color: var(--md-primary, #c3c6ff); background: var(--md-primary-container, #37394b); color: var(--md-on-primary-container, #e2e3ff); }
+.alert-auto-button:focus-visible { outline: 2px solid var(--md-primary, #c3c6ff); outline-offset: 2px; }
+.alert-content-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.alert-element-toggle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--md-outline-variant, rgba(222, 230, 255, 0.08));
+  border-radius: 10px;
+  background: var(--md-surface-container, rgba(5, 7, 13, 0.36));
+  color: var(--md-on-surface-variant, #b9c0cf);
+  font-size: 10px;
+  cursor: pointer;
+}
+.alert-element-toggle input { width: 15px; height: 15px; flex: 0 0 15px; margin: 0; accent-color: var(--md-primary, #c3c6ff); }
+.alert-element-toggle:has(input:checked) { border-color: color-mix(in srgb, var(--md-primary, #c3c6ff) 45%, transparent); background: var(--md-primary-container, rgba(132, 242, 205, 0.08)); color: var(--md-on-primary-container, #e2e3ff); }
+.alert-element-toggle:focus-within { outline: 2px solid color-mix(in srgb, var(--md-primary, #c3c6ff) 60%, transparent); outline-offset: 1px; }
+
+@media (max-width: 360px) {
+  .alert-content-toggles { grid-template-columns: minmax(0, 1fr); }
+  .alert-animation-row { padding: 8px; }
+  .alert-animation-row__fields { grid-template-columns: minmax(0, 1fr); }
+}

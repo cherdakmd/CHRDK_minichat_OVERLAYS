@@ -17,6 +17,55 @@
     reward: { label: 'Награда', title: 'Награда получена', icon: '◇', sound: 'live' },
     other: { label: 'Live-событие', title: 'Событие в эфире', icon: '●', sound: 'live' },
   });
+  const ALERT_ANIMATIONS = Object.freeze([
+    { id: 'flash', label: 'Вспышка', description: 'Короткий световой импульс', variants: [{ id: 'soft', label: 'Мягкая' }, { id: 'double', label: 'Двойная' }, { id: 'burst', label: 'Яркий взрыв' }] },
+    { id: 'cloud', label: 'Облако', description: 'Мягкое появление в дымке', variants: [{ id: 'mist', label: 'Лёгкий туман' }, { id: 'puff', label: 'Пушистое облако' }, { id: 'drift', label: 'Дрейф' }] },
+    { id: 'lightning', label: 'Молния', description: 'Резкий электрический разряд', variants: [{ id: 'bolt', label: 'Разряд' }, { id: 'strobe', label: 'Стробоскоп' }, { id: 'storm', label: 'Гроза' }] },
+    { id: 'slide', label: 'Выезд', description: 'Карточка въезжает в кадр', variants: [{ id: 'from-left', label: 'Слева' }, { id: 'from-right', label: 'Справа' }, { id: 'from-bottom', label: 'Снизу' }] },
+    { id: 'drop', label: 'Падение', description: 'Карточка падает сверху', variants: [{ id: 'light', label: 'Лёгкое' }, { id: 'heavy', label: 'Тяжёлое' }, { id: 'bounce', label: 'С отскоком' }] },
+    { id: 'rise', label: 'Взлёт', description: 'Карточка поднимается в кадр', variants: [{ id: 'gentle', label: 'Плавный' }, { id: 'float', label: 'Парение' }, { id: 'spring', label: 'Пружина' }] },
+    { id: 'pop', label: 'Поп', description: 'Быстрое увеличение с акцентом', variants: [{ id: 'bubble', label: 'Пузырь' }, { id: 'snap', label: 'Щелчок' }, { id: 'elastic', label: 'Упругий' }] },
+    { id: 'zoom', label: 'Масштаб', description: 'Появление из глубины фокуса', variants: [{ id: 'focus', label: 'Фокус' }, { id: 'lens', label: 'Линза' }, { id: 'burst', label: 'Взрыв масштаба' }] },
+    { id: 'glitch', label: 'Глитч', description: 'Цифровой сдвиг и помехи', variants: [{ id: 'rgb', label: 'RGB-сдвиг' }, { id: 'scan', label: 'Сканирование' }, { id: 'pixel', label: 'Пиксельный сбой' }] },
+    { id: 'spin', label: 'Вращение', description: 'Поворот карточки при входе', variants: [{ id: 'clockwise', label: 'По часовой' }, { id: 'counterclockwise', label: 'Против часовой' }, { id: 'spiral', label: 'Спираль' }] },
+    { id: 'flip', label: 'Переворот', description: 'Объёмный разворот карточки', variants: [{ id: 'horizontal', label: 'Горизонтальный' }, { id: 'vertical', label: 'Вертикальный' }, { id: 'card', label: 'Игральная карта' }] },
+    { id: 'ripple', label: 'Волна', description: 'Кольцевая волна расходится от центра', variants: [{ id: 'water', label: 'Вода' }, { id: 'ring', label: 'Кольцо' }, { id: 'shockwave', label: 'Ударная волна' }] },
+    { id: 'dissolve', label: 'Растворение', description: 'Постепенно проявляется из частиц', variants: [{ id: 'mist', label: 'Дымка' }, { id: 'spark', label: 'Искры' }, { id: 'fade', label: 'Плавное' }] },
+    { id: 'bounce', label: 'Отскок', description: 'Пружинящее движение с одним или несколькими ударами', variants: [{ id: 'single', label: 'Один отскок' }, { id: 'double', label: 'Двойной отскок' }, { id: 'elastic', label: 'Эластичный' }] },
+    { id: 'spotlight', label: 'Прожектор', description: 'Свет открывает карточку', variants: [{ id: 'center', label: 'Из центра' }, { id: 'sweep', label: 'Световой проход' }, { id: 'stage', label: 'Сцена' }] },
+  ].map((style) => Object.freeze({ ...style, variants: Object.freeze(style.variants.map((variant) => Object.freeze(variant))) })));
+  const ALERT_ANIMATIONS_BY_ID = Object.freeze(Object.fromEntries(ALERT_ANIMATIONS.map((style) => [style.id, style])));
+  const DEFAULT_ALERT_ANIMATIONS = Object.freeze({
+    donation: Object.freeze({ style: 'flash', variant: 'double' }),
+    subscription: Object.freeze({ style: 'cloud', variant: 'puff' }),
+    giftSubscription: Object.freeze({ style: 'lightning', variant: 'bolt' }),
+    follow: Object.freeze({ style: 'slide', variant: 'from-left' }),
+    raid: Object.freeze({ style: 'drop', variant: 'bounce' }),
+    reward: Object.freeze({ style: 'ripple', variant: 'shockwave' }),
+    other: Object.freeze({ style: 'glitch', variant: 'scan' }),
+  });
+  const ALERT_LAYOUTS = Object.freeze([
+    Object.freeze({ id: 'classic', label: 'Классика', description: 'Сохраняет оформление выбранной темы' }),
+    Object.freeze({ id: 'compact', label: 'Компакт', description: 'Плотная карточка, имя на первом плане' }),
+    Object.freeze({ id: 'banner', label: 'Баннер', description: 'Широкая горизонтальная композиция' }),
+    Object.freeze({ id: 'centered', label: 'Центр', description: 'Симметричная карточка с центральным акцентом' }),
+    Object.freeze({ id: 'bubble', label: 'Облако', description: 'Мягкие углы и лёгкий характер' }),
+    Object.freeze({ id: 'minimal', label: 'Минимал', description: 'Тонкий акцент без плотной подложки' }),
+    Object.freeze({ id: 'poster', label: 'Постер', description: 'Крупная вертикальная композиция' }),
+    Object.freeze({ id: 'split', label: 'Разделение', description: 'Акцентная кромка и отдельная сумма' }),
+    Object.freeze({ id: 'glass', label: 'Стекло', description: 'Полупрозрачная стеклянная панель' }),
+    Object.freeze({ id: 'ticket', label: 'Билет', description: 'Пунктирная рамка и билетный силуэт' }),
+    Object.freeze({ id: 'terminal', label: 'Терминал', description: 'Резкая геометрия и моноширинный акцент' }),
+    Object.freeze({ id: 'stacked', label: 'Сумма снизу', description: 'Вертикальная раскладка с блоком суммы' }),
+  ]);
+  const ALERT_LAYOUT_IDS = Object.freeze(ALERT_LAYOUTS.map((layout) => layout.id));
+  const ALERT_SURFACES = Object.freeze([
+    Object.freeze({ id: 'theme', label: 'Тема' }),
+    Object.freeze({ id: 'glass', label: 'Стекло' }),
+    Object.freeze({ id: 'solid', label: 'Плотная' }),
+    Object.freeze({ id: 'outline', label: 'Контур' }),
+  ]);
+  const ALERT_SURFACE_IDS = Object.freeze(ALERT_SURFACES.map((surface) => surface.id));
 
   const ALIASES = Object.freeze({
     donation: 'donation', donate: 'donation', donat: 'donation', tip: 'donation',
@@ -261,8 +310,27 @@
     return values.includes(value) ? value : fallback;
   }
 
+  function safeTitle(value, fallback) {
+    return String(value || fallback)
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) || fallback;
+  }
+
   function validColor(value) {
     return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value || '').trim()) ? String(value).trim() : null;
+  }
+
+  function resolveAlertAnimation(styleId, variantId, kind) {
+    const fallback = Object.prototype.hasOwnProperty.call(DEFAULT_ALERT_ANIMATIONS, kind)
+      ? DEFAULT_ALERT_ANIMATIONS[kind]
+      : DEFAULT_ALERT_ANIMATIONS.other;
+    const style = Object.prototype.hasOwnProperty.call(ALERT_ANIMATIONS_BY_ID, styleId)
+      ? ALERT_ANIMATIONS_BY_ID[styleId]
+      : ALERT_ANIMATIONS_BY_ID[fallback.style];
+    const variant = style.variants.find((item) => item.id === variantId) || style.variants.find((item) => item.id === fallback.variant) || style.variants[0];
+    return { style: style.id, variant: variant.id };
   }
 
   function validSocketUrl(value) {
@@ -303,17 +371,23 @@
       : new Set(TYPE_ORDER);
     const typeColors = {};
     const typeDurations = {};
+    const typeAnimations = {};
+    const typeAnimationVariants = {};
     for (const kind of TYPE_ORDER) {
-      const color = validColor(params.get(`color${camelParam(kind)}`));
+      const suffix = camelParam(kind);
+      const color = validColor(params.get(`color${suffix}`));
       if (color) typeColors[kind] = color;
-      const duration = params.get(`duration${camelParam(kind)}`);
+      const duration = params.get(`duration${suffix}`);
       if (duration !== null && duration !== '') typeDurations[kind] = clampNumber(duration, 6, 2, 30) * 1000;
+      const animation = resolveAlertAnimation(params.get(`animation${suffix}`), params.get(`animationVariant${suffix}`), kind);
+      typeAnimations[kind] = animation.style;
+      typeAnimationVariants[kind] = animation.variant;
     }
     const minAmount = clampNumber(params.get('min'), 0, 0, 1000000000);
     const durationSeconds = clampNumber(params.get('duration'), 6, 2, 30);
     const scheme = ['classic', 'retro', 'bubble', 'crystal', 'spooky'].includes(params.get('soundScheme'))
       ? params.get('soundScheme') : 'classic';
-    const widgetType = ['alerts', 'fundraiser', 'top-donors'].includes(params.get('type')) ? params.get('type') : 'alerts';
+    const widgetType = ['alerts', 'fundraiser', 'top-donors', 'recent-donations'].includes(params.get('type')) ? params.get('type') : 'alerts';
 
     return {
       theme,
@@ -326,6 +400,8 @@
       durationMs: durationSeconds * 1000,
       typeDurations,
       typeColors,
+      typeAnimations,
+      typeAnimationVariants,
       enabledTypes: acceptedTypes,
       sound: boolParam(params, 'sound', true),
       soundVolume: clampNumber(params.get('volume'), 70, 0, 100),
@@ -333,10 +409,32 @@
       alertScale: clampNumber(params.get('alertScale'), 100, 50, 150) / 100,
       alertPosition: ['top', 'center', 'bottom'].includes(params.get('alertPosition')) ? params.get('alertPosition') : 'bottom',
       alertAlign: ['left', 'center', 'right'].includes(params.get('alertAlign')) ? params.get('alertAlign') : 'center',
+      alertLayout: enumParam(params, 'alertLayout', ALERT_LAYOUT_IDS, 'classic'),
+      alertWidth: clampNumber(params.get('alertWidth'), 640, 380, 960),
+      alertShowMessage: boolParam(params, 'showAlertMessage', true),
+      alertShowAmount: boolParam(params, 'showAlertAmount', true),
+      alertShowBadge: boolParam(params, 'showAlertBadge', true),
+      alertShowFooter: boolParam(params, 'showAlertFooter', true),
+      alertShowBrand: boolParam(params, 'showAlertBrand', true),
+      alertShowEyebrow: boolParam(params, 'showAlertEyebrow', true),
+      alertRadius: params.has('alertRadius') ? Math.round(clampNumber(params.get('alertRadius'), 14, 0, 40)) : null,
+      alertPadding: params.has('alertPadding') ? Math.round(clampNumber(params.get('alertPadding'), 22, 10, 48)) : null,
+      alertSurface: enumParam(params, 'alertSurface', ALERT_SURFACE_IDS, 'theme'),
       widgetType,
+      eventSourceMode: widgetType === 'top-donors'
+        ? 'providers'
+        : enumParam(params, 'sourceMode', ['both', 'providers', 'minichat'], 'both'),
       topDonorsPeriod: enumParam(params, 'topPeriod', ['day', 'week', 'month', 'all'], 'week'),
       topDonorsLimit: [3, 5, 10].includes(Number(params.get('topLimit'))) ? Number(params.get('topLimit')) : 3,
       topDonorsCurrency: toCurrency(params.get('topCurrency'), '₽').slice(0, 8) || '₽',
+      topDonorsTitle: safeTitle(params.get('topTitle'), 'Топ донатеров'),
+      topDonorsMetric: enumParam(params, 'topMetric', ['amount', 'count'], 'amount'),
+      topDonorsLayout: enumParam(params, 'topLayout', ['compact', 'cards', 'minimal'], 'compact'),
+      topDonorsShowRank: boolParam(params, 'topRank', true),
+      topDonorsShowCount: boolParam(params, 'topCount', true),
+      recentDonationsLimit: [3, 5, 10].includes(Number(params.get('recentLimit'))) ? Number(params.get('recentLimit')) : 5,
+      recentDonationsTitle: safeTitle(params.get('recentTitle'), 'Последние донаты'),
+      recentDonationsLayout: enumParam(params, 'recentLayout', ['compact', 'cards', 'minimal'], 'compact'),
       fundraiserTitle: String(params.get('goalTitle') || 'Цель стрима').trim().slice(0, 80) || 'Цель стрима',
       fundraiserTarget: clampNumber(params.get('goalTarget'), 10000, 1, 1000000000),
       fundraiserCurrent: clampNumber(params.get('goalCurrent'), 0, 0, 1000000000),
@@ -448,6 +546,13 @@
         ? this.config.typeDurations[event.kind]
         : Number(this.config.durationMs) || 6000;
       event.info = TYPE_INFO[event.kind] || TYPE_INFO.other;
+      const animation = resolveAlertAnimation(
+        this.config.typeAnimations && this.config.typeAnimations[event.kind],
+        this.config.typeAnimationVariants && this.config.typeAnimationVariants[event.kind],
+        event.kind,
+      );
+      event.animation = animation.style;
+      event.animationVariant = animation.variant;
 
       const capacity = Math.max(1, Number(this.config.maxQueue) || 20);
       while (this.pending.length >= capacity) this.pending.shift();
@@ -639,6 +744,7 @@
       const currency = opts.currency ? toCurrency(opts.currency, '') : '';
       const now = Number.isFinite(Number(opts.now)) ? Number(opts.now) : Date.now();
       const limit = Math.max(1, Math.min(10, Math.round(Number(opts.limit) || 3)));
+      const metric = opts.metric === 'count' ? 'count' : 'amount';
       const totals = new Map();
       this.events.forEach((event) => {
         if (currency && event.currency !== currency) return;
@@ -653,8 +759,75 @@
         totals.set(key, current);
       });
       return Array.from(totals.values())
-        .sort((left, right) => right.total - left.total || right.donations - left.donations || right.latestAt - left.latestAt || left.name.localeCompare(right.name, 'ru'))
+        .sort((left, right) => (metric === 'count' ? right.donations - left.donations || right.total - left.total : right.total - left.total || right.donations - left.donations)
+          || right.latestAt - left.latestAt || left.name.localeCompare(right.name, 'ru'))
         .slice(0, limit);
+    }
+  }
+
+  class RecentDonations {
+    constructor(options) {
+      const opts = options || {};
+      this.maxEvents = Math.max(1, Math.min(500, Math.round(Number(opts.maxEvents) || 100)));
+      this.events = [];
+      this.seenDonationIds = new Set();
+    }
+
+    clear() {
+      this.events = [];
+      this.seenDonationIds.clear();
+    }
+
+    restore(snapshot, now = Date.now()) {
+      this.clear();
+      if (!snapshot || Number(snapshot.version) !== 1 || !Array.isArray(snapshot.events)) return false;
+      snapshot.events.slice(0, this.maxEvents).forEach((entry) => {
+        if (!entry || typeof entry !== 'object') return;
+        const id = String(entry.id || '').trim().slice(0, 256);
+        const amount = Number(entry.amount);
+        const timestamp = Number(entry.timestamp);
+        const currency = toCurrency(entry.currency, '');
+        const name = plainText(entry.name).slice(0, 80);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000
+          || !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now + 5 * 60 * 1000 || !currency || !name
+          || (id && this.seenDonationIds.has(id))) return;
+        this.events.push({ id, name, amount, currency, timestamp });
+        if (id) this.seenDonationIds.add(id);
+      });
+      this.events.sort((left, right) => right.timestamp - left.timestamp);
+      return true;
+    }
+
+    snapshot() {
+      return { version: 1, events: this.events.slice(0, this.maxEvents).map((event) => ({ ...event })) };
+    }
+
+    recordDonation(event, now = Date.now()) {
+      if (!event || event.kind !== 'donation') return false;
+      const id = String(event.id || '').trim().slice(0, 256);
+      const amount = Number(event.amount);
+      const currency = toCurrency(event.currency, '');
+      const name = plainText(event.name || 'Аноним').slice(0, 80) || 'Аноним';
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000 || !currency || (id && this.seenDonationIds.has(id))) return false;
+      let timestamp = Number(event.createdAt);
+      if (!Number.isFinite(timestamp)) timestamp = Date.parse(String(event.createdAt || ''));
+      if (Number.isFinite(timestamp) && timestamp > 0 && timestamp < 1000000000000) timestamp *= 1000;
+      if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now + 5 * 60 * 1000) timestamp = now;
+      const donation = { id, name, amount, currency, timestamp };
+      const insertAt = this.events.findIndex((entry) => entry.timestamp <= timestamp);
+      if (insertAt === -1) this.events.push(donation);
+      else this.events.splice(insertAt, 0, donation);
+      if (id) this.seenDonationIds.add(id);
+      while (this.events.length > this.maxEvents) {
+        const removed = this.events.pop();
+        if (removed.id) this.seenDonationIds.delete(removed.id);
+      }
+      return true;
+    }
+
+    latest(limit) {
+      const count = Math.max(1, Math.min(10, Math.round(Number(limit) || 5)));
+      return this.events.slice(0, count);
     }
   }
 
@@ -797,6 +970,11 @@
     DEFAULT_WS,
     TYPE_ORDER,
     TYPE_INFO,
+    ALERT_ANIMATIONS,
+    DEFAULT_ALERT_ANIMATIONS,
+    ALERT_LAYOUTS,
+    ALERT_SURFACES,
+    resolveAlertAnimation,
     normalizeKind,
     normalizeEvent,
     normalizeRoutedEvent,
@@ -809,6 +987,7 @@
     AlertQueue,
     FundraiserProgress,
     DonorLeaderboard,
+    RecentDonations,
     ReconnectingSocket,
     makeDemoEvent,
   });

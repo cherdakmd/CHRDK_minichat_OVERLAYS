@@ -162,9 +162,21 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(defaults.alertPosition, 'bottom');
   assert.equal(defaults.alertAlign, 'center');
   assert.equal(defaults.widgetType, 'alerts');
+  assert.equal(defaults.eventSourceMode, 'both');
+  assert.equal(Engine.readConfig('?sourceMode=providers', catalog).eventSourceMode, 'providers');
+  assert.equal(Engine.readConfig('?sourceMode=minichat', catalog).eventSourceMode, 'minichat');
+  assert.equal(Engine.readConfig('?sourceMode=untrusted', catalog).eventSourceMode, 'both');
   assert.equal(defaults.topDonorsPeriod, 'week');
   assert.equal(defaults.topDonorsLimit, 3);
   assert.equal(defaults.topDonorsCurrency, '₽');
+  assert.equal(defaults.topDonorsTitle, 'Топ донатеров');
+  assert.equal(defaults.topDonorsMetric, 'amount');
+  assert.equal(defaults.topDonorsLayout, 'compact');
+  assert.equal(defaults.topDonorsShowRank, true);
+  assert.equal(defaults.topDonorsShowCount, true);
+  assert.equal(defaults.recentDonationsLimit, 5);
+  assert.equal(defaults.recentDonationsTitle, 'Последние донаты');
+  assert.equal(defaults.recentDonationsLayout, 'compact');
   assert.equal(defaults.fundraiserTarget, 10000);
   assert.equal(defaults.fundraiserCurrent, 0);
   assert.equal(defaults.fundraiserCurrency, '₽');
@@ -186,12 +198,28 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(fundraiser.fundraiserCurrency, '$');
   assert.equal(fundraiser.fundraiserCurrencyInput, 'USD');
   assert.equal(fundraiser.fundraiserAuto, false);
-  const leaderboardConfig = Engine.readConfig('?type=top-donors&topPeriod=month&topLimit=5&topCurrency=USD', catalog);
+  const leaderboardConfig = Engine.readConfig('?type=top-donors&topPeriod=month&topLimit=5&topCurrency=USD&topTitle=%20Community%20top%20&topMetric=count&topLayout=cards&topRank=0&topCount=0', catalog);
   assert.equal(leaderboardConfig.widgetType, 'top-donors');
   assert.equal(leaderboardConfig.topDonorsPeriod, 'month');
   assert.equal(leaderboardConfig.topDonorsLimit, 5);
   assert.equal(leaderboardConfig.topDonorsCurrency, '$');
+  assert.equal(leaderboardConfig.topDonorsTitle, 'Community top');
+  assert.equal(leaderboardConfig.topDonorsMetric, 'count');
+  assert.equal(leaderboardConfig.topDonorsLayout, 'cards');
+  assert.equal(leaderboardConfig.topDonorsShowRank, false);
+  assert.equal(leaderboardConfig.topDonorsShowCount, false);
+  assert.equal(leaderboardConfig.eventSourceMode, 'providers');
+  assert.equal(Engine.readConfig('?type=top-donors&sourceMode=minichat', catalog).eventSourceMode, 'providers');
   assert.equal(Engine.readConfig('?type=top-donors&demo=1', catalog).demo, false);
+  const recentDonationsConfig = Engine.readConfig('?type=recent-donations&recentLimit=10&recentTitle=%20Recent%20&recentLayout=minimal&demo=1', catalog);
+  assert.equal(recentDonationsConfig.widgetType, 'recent-donations');
+  assert.equal(recentDonationsConfig.recentDonationsLimit, 10);
+  assert.equal(recentDonationsConfig.recentDonationsTitle, 'Recent');
+  assert.equal(recentDonationsConfig.recentDonationsLayout, 'minimal');
+  assert.equal(recentDonationsConfig.eventSourceMode, 'both');
+  assert.equal(Engine.readConfig('?type=recent-donations&sourceMode=providers', catalog).eventSourceMode, 'providers');
+  assert.equal(recentDonationsConfig.demo, true);
+  assert.equal(Engine.readConfig('?type=recent-donations&recentLimit=99', catalog).recentDonationsLimit, 5);
   assert.equal(Engine.readConfig('?type=top-donors&topPeriod=year&topLimit=99', catalog).topDonorsPeriod, 'week');
   assert.equal(Engine.readConfig('?type=top-donors&topPeriod=year&topLimit=99', catalog).topDonorsLimit, 3);
   assert.equal(Engine.readConfig('?goalCurrency=RUB&goalCurrencyDisplay=code', catalog).fundraiserCurrencyDisplay, 'code');
@@ -229,6 +257,85 @@ test('reads and clamps query-string settings, theme, type colors and event-speci
   assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).alertPosition, 'top');
   assert.equal(Engine.readConfig('?volume=0&alertScale=145&alertPosition=top&alertAlign=right', catalog).alertAlign, 'right');
   assert.equal(Engine.readConfig('?status=0', catalog).status, false);
+});
+
+test('reads safe alert-card layouts, bounded shape controls, surfaces, and independent content visibility flags', () => {
+  const defaults = Engine.readConfig('', catalog);
+  assert.equal(Engine.ALERT_LAYOUTS.length, 12);
+  assert.equal(new Set(Engine.ALERT_LAYOUTS.map((layout) => layout.id)).size, 12);
+  assert.equal(Engine.ALERT_SURFACES.length, 4);
+  assert.equal(defaults.alertLayout, 'classic');
+  assert.equal(defaults.alertWidth, 640);
+  assert.equal(defaults.alertSurface, 'theme');
+  assert.equal(defaults.alertRadius, null);
+  assert.equal(defaults.alertPadding, null);
+  assert.equal(defaults.alertShowMessage, true);
+  assert.equal(defaults.alertShowAmount, true);
+  assert.equal(defaults.alertShowBadge, true);
+  assert.equal(defaults.alertShowFooter, true);
+  assert.equal(defaults.alertShowBrand, true);
+  assert.equal(defaults.alertShowEyebrow, true);
+
+  const customized = Engine.readConfig(
+    '?alertLayout=stacked&alertWidth=1200&alertSurface=glass&alertRadius=60&alertPadding=6&showAlertMessage=0&showAlertAmount=off&showAlertBadge=no&showAlertFooter=false&showAlertBrand=0&showAlertEyebrow=off',
+    catalog,
+  );
+  assert.equal(customized.alertLayout, 'stacked');
+  assert.equal(customized.alertWidth, 960);
+  assert.equal(customized.alertSurface, 'glass');
+  assert.equal(customized.alertRadius, 40);
+  assert.equal(customized.alertPadding, 10);
+  assert.equal(customized.alertShowMessage, false);
+  assert.equal(customized.alertShowAmount, false);
+  assert.equal(customized.alertShowBadge, false);
+  assert.equal(customized.alertShowFooter, false);
+  assert.equal(customized.alertShowBrand, false);
+  assert.equal(customized.alertShowEyebrow, false);
+
+  assert.equal(Engine.readConfig('?alertLayout=untrusted&alertWidth=1&alertSurface=untrusted', catalog).alertLayout, 'classic');
+  assert.equal(Engine.readConfig('?alertWidth=1', catalog).alertWidth, 380);
+  assert.equal(Engine.readConfig('?alertRadius=-10&alertPadding=100', catalog).alertRadius, 0);
+  assert.equal(Engine.readConfig('?alertRadius=-10&alertPadding=100', catalog).alertPadding, 48);
+  assert.equal(Engine.readConfig('?alertSurface=outline', catalog).alertSurface, 'outline');
+  assert.deepEqual(Engine.resolveAlertAnimation('__proto__', '__proto__', 'constructor'), { style: 'glitch', variant: 'scan' });
+});
+
+test('offers fifteen animation families with three named substyles and distinct event defaults', () => {
+  assert.equal(Engine.ALERT_ANIMATIONS.length, 15);
+  assert.equal(new Set(Engine.ALERT_ANIMATIONS.map((style) => style.id)).size, 15);
+  Engine.ALERT_ANIMATIONS.forEach((style) => {
+    assert.ok(style.label, style.id);
+    assert.equal(style.variants.length, 3, style.id);
+    assert.equal(new Set(style.variants.map((variant) => variant.id)).size, 3, style.id);
+  });
+  assert.deepEqual(Engine.DEFAULT_ALERT_ANIMATIONS.donation, { style: 'flash', variant: 'double' });
+  assert.deepEqual(Engine.DEFAULT_ALERT_ANIMATIONS.subscription, { style: 'cloud', variant: 'puff' });
+  assert.deepEqual(Engine.DEFAULT_ALERT_ANIMATIONS.giftSubscription, { style: 'lightning', variant: 'bolt' });
+});
+
+test('reads safe per-event animation settings and attaches them to queued alerts', () => {
+  const config = Engine.readConfig(
+    '?animationDonation=lightning&animationVariantDonation=storm&animationSubscription=spotlight&animationVariantSubscription=sweep&animationGiftSubscription=unknown&animationVariantGiftSubscription=invalid',
+    catalog,
+  );
+  assert.equal(config.typeAnimations.donation, 'lightning');
+  assert.equal(config.typeAnimationVariants.donation, 'storm');
+  assert.equal(config.typeAnimations.subscription, 'spotlight');
+  assert.equal(config.typeAnimationVariants.subscription, 'sweep');
+  assert.equal(config.typeAnimations.giftSubscription, 'lightning');
+  assert.equal(config.typeAnimationVariants.giftSubscription, 'bolt');
+  assert.equal(config.typeAnimations.follow, 'slide');
+  assert.equal(config.typeAnimationVariants.follow, 'from-left');
+
+  const shown = [];
+  const queue = new Engine.AlertQueue({
+    config: { ...config, durationMs: 1000, exitMs: 0 },
+    onShow: (event) => shown.push(event),
+  });
+  assert.equal(queue.enqueue(Engine.makeDemoEvent('subscription')), true);
+  assert.equal(shown[0].animation, 'spotlight');
+  assert.equal(shown[0].animationVariant, 'sweep');
+  queue.destroy();
 });
 
 test('fundraiser progress counts only matching donations and deduplicates replayed IDs', () => {
@@ -293,6 +400,8 @@ test('provider-only donor leaderboard supports currency, selectable periods, rep
 
   const weekly = board.ranking({ period: 'week', currency: 'RUB', limit: 3, now });
   assert.deepEqual(weekly.map((item) => [item.name, item.total, item.donations]), [['Борис', 150, 1], ['ира', 120, 2]]);
+  const weeklyByCount = board.ranking({ period: 'week', currency: 'RUB', limit: 3, now, metric: 'count' });
+  assert.deepEqual(weeklyByCount.map((item) => [item.name, item.total, item.donations]), [['ира', 120, 2], ['Борис', 150, 1]]);
   const allTime = board.ranking({ period: 'all', currency: 'RUB', limit: 3, now });
   assert.deepEqual(allTime.map((item) => [item.name, item.total]), [['ира', 220], ['Борис', 150]]);
   assert.equal(board.ranking({ period: 'day', currency: 'USD', now })[0].name, 'Dollar');
@@ -303,6 +412,30 @@ test('provider-only donor leaderboard supports currency, selectable periods, rep
   assert.deepEqual(restored.ranking({ period: 'all', currency: 'RUB', limit: 3, now }).map((item) => item.total), [220, 150]);
   restored.clear();
   assert.deepEqual(restored.ranking({ period: 'all', currency: 'RUB', now }), []);
+});
+
+test('recent donations keep a deduplicated, persisted newest-first list across currencies', () => {
+  const now = 1_700_000_000_000;
+  const recent = new Engine.RecentDonations({ maxEvents: 3 });
+  assert.equal(recent.recordDonation({ kind: 'follow', id: 'follow-1', name: 'Не донат' }, now), false);
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'bad-amount', name: 'Ноль', amount: 0, currency: 'RUB' }, now), false);
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'old', name: 'Старый донатер', amount: 100, currency: 'RUB', createdAt: now - 5000 }, now), true);
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'new', name: 'Новый донатер', amount: 20.5, currency: 'USD', createdAt: now }, now), true);
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'middle', name: 'Средний донатер', amount: 75, currency: 'EUR', createdAt: now - 2500 }, now), true);
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'new', name: 'Повтор', amount: 99, currency: 'USD', createdAt: now }, now), false);
+  assert.deepEqual(recent.latest(5).map((event) => [event.name, event.amount, event.currency]), [
+    ['Новый донатер', 20.5, '$'], ['Средний донатер', 75, '€'], ['Старый донатер', 100, '₽'],
+  ]);
+  assert.equal(recent.latest(1).length, 1);
+
+  assert.equal(recent.recordDonation({ kind: 'donation', id: 'newest', name: 'Самый новый', amount: 15, currency: 'RUB', createdAt: now + 1000 }, now), true);
+  assert.deepEqual(recent.latest(10).map((event) => event.name), ['Самый новый', 'Новый донатер', 'Средний донатер']);
+  const restored = new Engine.RecentDonations();
+  assert.equal(restored.restore(recent.snapshot(), now + 1001), true);
+  assert.deepEqual(restored.latest(10).map((event) => event.name), ['Самый новый', 'Новый донатер', 'Средний донатер']);
+  assert.equal(restored.recordDonation({ kind: 'donation', id: 'new', name: 'Повтор', amount: 20, currency: 'USD' }, now + 1002), false);
+  restored.clear();
+  assert.deepEqual(restored.latest(5), []);
 });
 
 test('fundraiser progress clamps manual adjustments and respects disabled auto-counting', () => {

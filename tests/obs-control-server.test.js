@@ -284,6 +284,24 @@ test('bridges overlay status and commands only to the recorded source origin', a
     body: JSON.stringify({ controlId, command: { type: 'top-donors-reset' } }),
   });
   assert.equal(topDonorsReset.response.status, 202);
+  const recentDonationsTest = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'recent-donations-test' } }),
+  });
+  assert.equal(recentDonationsTest.response.status, 202);
+  const recentDonationsReset = await request(base, '/api/control/command', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', Connection: 'close' },
+    body: JSON.stringify({ controlId, command: { type: 'recent-donations-reset' } }),
+  });
+  assert.equal(recentDonationsReset.response.status, 202);
+  const receivedRecentCommands = await request(base, `/api/control/commands?controlId=${encodeURIComponent(controlId)}`, {
+    headers: { Origin: 'https://overlay.example', Connection: 'close' },
+  });
+  assert.deepEqual(receivedRecentCommands.data.commands.map((command) => command.type), [
+    'top-donors-reset', 'recent-donations-test', 'recent-donations-reset',
+  ]);
 
   const invalidFundraiserSet = await request(base, '/api/control/command', {
     method: 'POST',
@@ -331,13 +349,28 @@ test('routes provider donations only to active authorised overlays and deduplica
   const activeStatus = await request(base, '/api/control/status', {
     method: 'POST',
     headers: { Origin: 'https://overlay.example', 'Content-Type': 'application/json', Connection: 'close' },
-    body: JSON.stringify({ controlId, state: 'connected', retryMs: 0 }),
+    body: JSON.stringify({ controlId, state: 'provider-only', retryMs: 0 }),
   });
-  assert.equal(activeStatus.response.status, 200);
+  assert.equal(activeStatus.response.status, 200, 'a source explicitly running without MiniChat must be eligible for direct events');
 
   const donation = { provider: 'donatepay', id: 'pay-1', kind: 'donation', name: 'Саша', amount: 125.5, currency: 'RUB', message: 'На микрофон', createdAt: '2026-11-30T12:15:00.000Z' };
   assert.equal(app.publishProviderDonation(donation), true);
   assert.equal(app.publishProviderDonation(donation), false);
+
+  const eventFeed = await request(base, '/api/donations/status', {
+    headers: { Origin: base, Connection: 'close' },
+  });
+  assert.equal(eventFeed.response.status, 200);
+  assert.equal(eventFeed.data.recentEvents.length, 1);
+  assert.equal(eventFeed.data.recentEvents[0].id, 'donatepay:pay-1');
+  assert.equal(eventFeed.data.recentEvents[0].amount, 125.5);
+  assert.equal(eventFeed.data.recentEvents[0].message, 'На микрофон');
+  assert.ok(eventFeed.data.recentEvents[0].receivedAt > 0);
+
+  const rejectedEventFeed = await request(base, '/api/donations/status', {
+    headers: { Origin: 'https://attacker.example', Connection: 'close' },
+  });
+  assert.equal(rejectedEventFeed.response.status, 403);
 
   const attackerPoll = await request(base, `/api/control/poll?controlId=${encodeURIComponent(controlId)}`, {
     headers: { Origin: 'https://attacker.example', Connection: 'close' },
@@ -404,6 +437,27 @@ test('routes provider donations only to active authorised overlays and deduplica
     headers: { Origin: 'https://overlay.example', Connection: 'close' },
   });
   assert.deepEqual(demoPoll.data.events, []);
+});
+
+test('keeps only the 30 newest accepted provider events in the local diagnostics feed', async (t) => {
+  const panel = await startPanelServer();
+  const { app, base } = panel;
+  t.after(() => closeServer(app.server));
+
+  for (let index = 1; index <= 35; index += 1) {
+    assert.equal(app.publishProviderEvent({
+      provider: 'twitch', id: `event-${index}`, kind: 'follow', name: `Viewer ${index}`,
+    }), true);
+  }
+
+  const feed = await request(base, '/api/donations/status', {
+    headers: { Origin: base, Connection: 'close' },
+  });
+  assert.equal(feed.response.status, 200);
+  assert.equal(feed.data.recentEvents.length, 30);
+  assert.equal(feed.data.recentEvents[0].id, 'twitch:event-35');
+  assert.equal(feed.data.recentEvents.at(-1).id, 'twitch:event-6');
+  assert.ok(feed.data.recentEvents.every((event) => Number.isFinite(event.receivedAt) && event.provider === 'twitch'));
 });
 
 test('local VK Video Live routes protect OAuth setup, expose no secrets, and complete the callback', async (t) => {

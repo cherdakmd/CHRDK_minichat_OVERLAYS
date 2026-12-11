@@ -9,8 +9,10 @@
   <link rel="icon" href="data:,">
   <link id="theme-fonts" rel="stylesheet">
   <link id="theme-style" rel="stylesheet">
-  <link rel="stylesheet" href="assets/themefx.css">
-  <link rel="stylesheet" href="assets/overlay.css">
+  <link rel="stylesheet" href="assets/themefx.css?v=alert-card-live-3">
+  <link rel="stylesheet" href="assets/overlay.css?v=widget-design-tabs-1">
+  <link rel="stylesheet" href="assets/alert-animations.css?v=alert-card-live-3">
+  <link rel="stylesheet" href="assets/alert-layouts.css?v=alert-card-live-3">
 </head>
 <body data-theme="Neon">
   <div class="ambient-layer" id="ambient-layer" aria-hidden="true"></div>
@@ -39,11 +41,23 @@
         <div class="top-donors-card__eyebrow">DONATION LEADERBOARD</div>
         <div class="top-donors-card__heading">
           <h1 id="top-donors-title">Топ донатеров</h1>
-          <span id="top-donors-period-label" class="top-donors-card__period">7 дней</span>
+          <span id="top-donors-period-label" class="top-donors-card__period">7 дней · по сумме</span>
         </div>
         <ol id="top-donors-list" class="top-donors-list"></ol>
         <p id="top-donors-empty" class="top-donors-card__empty">Пока нет донатов за выбранный период.</p>
         <p class="top-donors-card__note">DonationAlerts · DonatePay</p>
+      </div>
+    </section>
+    <section id="recent-donations-widget" class="recent-donations-widget" aria-live="polite" aria-atomic="true" hidden>
+      <div class="recent-donations-card fundraiser-card">
+        <div class="recent-donations-card__eyebrow">LATEST DONATIONS</div>
+        <div class="recent-donations-card__heading">
+          <h1 id="recent-donations-title">Последние донаты</h1>
+          <span class="recent-donations-card__live">LIVE</span>
+        </div>
+        <ol id="recent-donations-list" class="recent-donations-list"></ol>
+        <p id="recent-donations-empty" class="recent-donations-card__empty">Пока нет донатов.</p>
+        <p class="recent-donations-card__note">MiniChat · DonationAlerts · DonatePay</p>
       </div>
     </section>
   </div>
@@ -52,9 +66,9 @@
     <span class="connection-status__label">Подключение…</span>
     <span class="connection-status__queue"></span>
   </div>
-  <script src="assets/themes.generated.js"></script>
-  <script src="assets/themefx.js"></script>
-  <script src="assets/engine.js"></script>
-  <script src="assets/overlay.js"></script>
+  <script src="assets/themes.generated.js?v=alert-card-live-3"></script>
+  <script src="assets/themefx.js?v=alert-card-live-3"></script>
+  <script src="assets/engine.js?v=widget-design-tabs-1"></script>
+  <script src="assets/overlay.js?v=widget-design-tabs-1"></script>
 </body>
 </html>

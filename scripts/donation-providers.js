@@ -372,7 +372,10 @@ class DonationProviderManager {
     authorizationUrl.searchParams.set('response_type', 'code');
     authorizationUrl.searchParams.set('scope', DONATION_ALERTS_SCOPES);
     authorizationUrl.searchParams.set('state', state);
-    return { authorizationUrl: authorizationUrl.href, redirectUri };
+
+    const loginUrl = new URL('/auth/login', DONATION_ALERTS_API);
+    loginUrl.searchParams.set('redirectTo', authorizationUrl.href);
+    return { authorizationUrl: loginUrl.href, redirectUri };
   }
 
   async completeDonationAlertsOAuth(params = {}) {

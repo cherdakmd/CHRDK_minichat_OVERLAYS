@@ -208,11 +208,16 @@ test('completes DonationAlerts OAuth only for the pending state and keeps its se
 
   const redirectUri = 'http://127.0.0.1:8765/api/donations/donationalerts/callback';
   const pending = manager.beginDonationAlertsOAuth('client-id-abc', 'private-app-secret', redirectUri);
-  const authorizationUrl = new URL(pending.authorizationUrl);
+  const loginUrl = new URL(pending.authorizationUrl);
+  assert.equal(loginUrl.origin, 'https://www.donationalerts.com');
+  assert.equal(loginUrl.pathname, '/auth/login');
+  const authorizationUrl = new URL(loginUrl.searchParams.get('redirectTo'));
   assert.equal(authorizationUrl.origin, 'https://www.donationalerts.com');
+  assert.equal(authorizationUrl.pathname, '/oauth/authorize');
   assert.equal(authorizationUrl.searchParams.get('redirect_uri'), redirectUri);
   assert.match(authorizationUrl.searchParams.get('scope'), /oauth-user-show/);
   assert.match(authorizationUrl.searchParams.get('scope'), /oauth-donation-subscribe/);
+  assert.doesNotMatch(authorizationUrl.searchParams.get('scope'), /oauth-donation-index/);
   assert.equal(authorizationUrl.searchParams.has('client_secret'), false);
   const state = authorizationUrl.searchParams.get('state');
   await assert.rejects(manager.completeDonationAlertsOAuth({ state: 'wrong-state', code: 'auth-code' }), /проверку/);

@@ -1,0 +1,449 @@
+/* Fifteen lightweight, CSS-only alert entrances with three selectable variants each. */
+.alert-card {
+  --alert-motion-duration: 740ms;
+  --fx-strength: 0.8;
+}
+
+.live_event.alert-card { transition: none; }
+
+.alert-card.is-entering,
+.alert-card.is-exiting {
+  opacity: 1;
+  transform: translateY(0) scale(var(--alert-scale, 1));
+  animation-fill-mode: both;
+  will-change: opacity, transform, translate, scale, rotate, filter, clip-path;
+}
+
+.alert-card__motion-fx {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.alert-card__motion-fx::before,
+.alert-card__motion-fx::after {
+  position: absolute;
+  display: block;
+  content: '';
+  pointer-events: none;
+}
+
+.alert-card[data-animation="flash"] { --alert-motion-duration: 760ms; }
+.alert-card[data-animation="flash"][data-variant="soft"] { --alert-motion-duration: 860ms; --flash-start-scale: 0.92; --flash-brightness: 1.8; --fx-strength: 0.34; }
+.alert-card[data-animation="flash"][data-variant="double"] { --alert-motion-duration: 760ms; --flash-start-scale: 0.82; --flash-brightness: 3.6; --fx-strength: 0.78; }
+.alert-card[data-animation="flash"][data-variant="burst"] { --alert-motion-duration: 640ms; --flash-start-scale: 0.72; --flash-brightness: 5; --fx-strength: 1; }
+
+.alert-card[data-animation="cloud"] { --alert-motion-duration: 900ms; }
+.alert-card[data-animation="cloud"][data-variant="mist"] { --alert-motion-duration: 1050ms; --cloud-start-scale: 0.92; --cloud-blur: 26px; --fx-strength: 0.42; }
+.alert-card[data-animation="cloud"][data-variant="puff"] { --alert-motion-duration: 850ms; --cloud-start-scale: 0.76; --cloud-blur: 18px; --fx-strength: 0.72; }
+.alert-card[data-animation="cloud"][data-variant="drift"] { --alert-motion-duration: 1100ms; --cloud-start-scale: 0.84; --cloud-blur: 22px; --cloud-shift: -34px; --fx-strength: 0.58; }
+
+.alert-card[data-animation="lightning"] { --alert-motion-duration: 650ms; }
+.alert-card[data-animation="lightning"][data-variant="bolt"] { --alert-motion-duration: 620ms; --bolt-scale: 0.72; --fx-strength: 0.78; }
+.alert-card[data-animation="lightning"][data-variant="strobe"] { --alert-motion-duration: 760ms; --bolt-scale: 1.05; --fx-strength: 0.95; }
+.alert-card[data-animation="lightning"][data-variant="storm"] { --alert-motion-duration: 850ms; --bolt-scale: 1.3; --fx-strength: 1; }
+
+.alert-card[data-animation="slide"] { --alert-motion-duration: 700ms; }
+.alert-card[data-animation="slide"][data-variant="from-left"] { --slide-x: -110vw; --slide-y: 0px; --slide-exit-x: 110vw; --slide-exit-y: 0px; }
+.alert-card[data-animation="slide"][data-variant="from-right"] { --slide-x: 110vw; --slide-y: 0px; --slide-exit-x: -110vw; --slide-exit-y: 0px; }
+.alert-card[data-animation="slide"][data-variant="from-bottom"] { --slide-x: 0px; --slide-y: 110vh; --slide-exit-x: 0px; --slide-exit-y: -110vh; }
+
+.alert-card[data-animation="drop"] { --alert-motion-duration: 780ms; }
+.alert-card[data-animation="drop"][data-variant="light"] { --drop-top: -105vh; --drop-impact: 5px; --drop-rebound: -1px; --drop-over-scale: 1.005; --alert-motion-duration: 850ms; }
+.alert-card[data-animation="drop"][data-variant="heavy"] { --drop-top: -140vh; --drop-impact: 27px; --drop-rebound: -8px; --drop-over-scale: 1.04; --alert-motion-duration: 760ms; }
+.alert-card[data-animation="drop"][data-variant="bounce"] { --drop-top: -120vh; --drop-impact: 18px; --drop-rebound: -6px; --drop-over-scale: 1.03; --alert-motion-duration: 900ms; }
+
+.alert-card[data-animation="rise"] { --alert-motion-duration: 850ms; }
+.alert-card[data-animation="rise"][data-variant="gentle"] { --rise-bottom: 95vh; --rise-over: -5px; --rise-return: 0px; --rise-scale: 0.96; --alert-motion-duration: 950ms; }
+.alert-card[data-animation="rise"][data-variant="float"] { --rise-bottom: 55vh; --rise-over: -22px; --rise-return: 4px; --rise-scale: 0.92; --alert-motion-duration: 1150ms; }
+.alert-card[data-animation="rise"][data-variant="spring"] { --rise-bottom: 110vh; --rise-over: -20px; --rise-return: 7px; --rise-scale: 0.88; --alert-motion-duration: 780ms; }
+
+.alert-card[data-animation="pop"] { --alert-motion-duration: 580ms; }
+.alert-card[data-animation="pop"][data-variant="bubble"] { --pop-start: 0.28; --pop-over: 1.14; --pop-filter: 2px; --alert-motion-duration: 760ms; }
+.alert-card[data-animation="pop"][data-variant="snap"] { --pop-start: 0.66; --pop-over: 1.025; --pop-filter: 0px; --alert-motion-duration: 440ms; }
+.alert-card[data-animation="pop"][data-variant="elastic"] { --pop-start: 0.42; --pop-over: 1.22; --pop-filter: 1px; --alert-motion-duration: 820ms; }
+
+.alert-card[data-animation="zoom"] { --alert-motion-duration: 760ms; }
+.alert-card[data-animation="zoom"][data-variant="focus"] { --zoom-start: 1.65; --zoom-over: 0.98; --zoom-blur: 12px; --alert-motion-duration: 800ms; }
+.alert-card[data-animation="zoom"][data-variant="lens"] { --zoom-start: 0.52; --zoom-over: 1.06; --zoom-blur: 7px; --alert-motion-duration: 950ms; }
+.alert-card[data-animation="zoom"][data-variant="burst"] { --zoom-start: 1.95; --zoom-over: 0.94; --zoom-blur: 18px; --alert-motion-duration: 640ms; }
+
+.alert-card[data-animation="glitch"] { --alert-motion-duration: 680ms; --glitch-shift: 12px; --glitch-shift-neg: -12px; --glitch-shift-half-neg: -6px; }
+.alert-card[data-animation="glitch"][data-variant="rgb"] { --glitch-shift: 18px; --glitch-shift-neg: -18px; --glitch-shift-half-neg: -9px; --fx-strength: 0.85; --alert-motion-duration: 660ms; }
+.alert-card[data-animation="glitch"][data-variant="scan"] { --glitch-shift: 7px; --glitch-shift-neg: -7px; --glitch-shift-half-neg: -3px; --fx-strength: 0.48; --alert-motion-duration: 880ms; }
+.alert-card[data-animation="glitch"][data-variant="pixel"] { --glitch-shift: 27px; --glitch-shift-neg: -27px; --glitch-shift-half-neg: -13px; --fx-strength: 0.76; --alert-motion-duration: 540ms; }
+
+.alert-card[data-animation="spin"] { --alert-motion-duration: 820ms; }
+.alert-card[data-animation="spin"][data-variant="clockwise"] { --spin-start: -155deg; --spin-over: 5deg; --spin-scale: 0.62; --spin-exit: 42deg; --alert-motion-duration: 740ms; }
+.alert-card[data-animation="spin"][data-variant="counterclockwise"] { --spin-start: 155deg; --spin-over: -5deg; --spin-scale: 0.62; --spin-exit: -42deg; --alert-motion-duration: 740ms; }
+.alert-card[data-animation="spin"][data-variant="spiral"] { --spin-start: -320deg; --spin-over: 10deg; --spin-scale: 0.38; --spin-exit: 320deg; --alert-motion-duration: 980ms; }
+
+.alert-card[data-animation="flip"] { --alert-motion-duration: 820ms; }
+.alert-card[data-animation="flip"][data-variant="horizontal"] { --flip-axis: y; --flip-start: -86deg; --flip-over: 5deg; --flip-exit: 62deg; }
+.alert-card[data-animation="flip"][data-variant="vertical"] { --flip-axis: x; --flip-start: 82deg; --flip-over: -5deg; --flip-exit: -62deg; }
+.alert-card[data-animation="flip"][data-variant="card"] { --flip-axis: y; --flip-start: 150deg; --flip-over: -8deg; --flip-exit: -90deg; --alert-motion-duration: 980ms; }
+
+.alert-card[data-animation="ripple"] { --alert-motion-duration: 850ms; }
+.alert-card[data-animation="ripple"][data-variant="water"] { --ripple-scale: 0.78; --ripple-size: 58%; --fx-strength: 0.54; --alert-motion-duration: 1080ms; }
+.alert-card[data-animation="ripple"][data-variant="ring"] { --ripple-scale: 0.88; --ripple-size: 76%; --fx-strength: 0.76; --alert-motion-duration: 860ms; }
+.alert-card[data-animation="ripple"][data-variant="shockwave"] { --ripple-scale: 0.64; --ripple-size: 98%; --fx-strength: 1; --alert-motion-duration: 720ms; }
+
+.alert-card[data-animation="dissolve"] { --alert-motion-duration: 920ms; }
+.alert-card[data-animation="dissolve"][data-variant="mist"] { --dissolve-blur: 22px; --dissolve-clip: circle(0% at 50% 50%); --fx-strength: 0.56; --alert-motion-duration: 1100ms; }
+.alert-card[data-animation="dissolve"][data-variant="spark"] { --dissolve-blur: 12px; --dissolve-clip: inset(45% 45% 45% 45%); --fx-strength: 0.95; --alert-motion-duration: 780ms; }
+.alert-card[data-animation="dissolve"][data-variant="fade"] { --dissolve-blur: 4px; --dissolve-clip: inset(0 0 0 0); --fx-strength: 0.2; --alert-motion-duration: 750ms; }
+
+.alert-card[data-animation="bounce"] { --alert-motion-duration: 880ms; }
+.alert-card[data-animation="bounce"][data-variant="single"] { --bounce-start: 70vh; --bounce-first: -12px; --bounce-second: 0px; --bounce-third: 0px; --bounce-stretch: 0.84; --alert-motion-duration: 760ms; }
+.alert-card[data-animation="bounce"][data-variant="double"] { --bounce-start: 90vh; --bounce-first: -22px; --bounce-second: 10px; --bounce-third: -4px; --bounce-stretch: 0.78; --alert-motion-duration: 940ms; }
+.alert-card[data-animation="bounce"][data-variant="elastic"] { --bounce-start: 110vh; --bounce-first: -30px; --bounce-second: 15px; --bounce-third: -7px; --bounce-stretch: 0.72; --alert-motion-duration: 1120ms; }
+
+.alert-card[data-animation="spotlight"] { --alert-motion-duration: 800ms; }
+.alert-card[data-animation="spotlight"][data-variant="center"] { --spot-x: 50%; --spot-y: 50%; --spot-radius: 150%; --fx-strength: 0.5; }
+.alert-card[data-animation="spotlight"][data-variant="sweep"] { --spot-x: 0%; --spot-y: 50%; --spot-radius: 220%; --fx-strength: 0.84; --alert-motion-duration: 980ms; }
+.alert-card[data-animation="spotlight"][data-variant="stage"] { --spot-x: 50%; --spot-y: 0%; --spot-radius: 180%; --fx-strength: 0.72; --alert-motion-duration: 920ms; }
+
+.alert-card.is-entering[data-animation="flash"] { animation: alert-enter-flash var(--alert-motion-duration) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="flash"] { animation: alert-exit-flash var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="cloud"] { animation: alert-enter-cloud var(--alert-motion-duration) cubic-bezier(0.18, 0.78, 0.24, 1) both; }
+.alert-card.is-exiting[data-animation="cloud"] { animation: alert-exit-cloud var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="lightning"] { animation: alert-enter-lightning var(--alert-motion-duration) steps(1, end) both; }
+.alert-card.is-exiting[data-animation="lightning"] { animation: alert-exit-lightning var(--alert-exit-duration, 380ms) steps(1, end) both; }
+.alert-card.is-entering[data-animation="slide"] { animation: alert-enter-slide var(--alert-motion-duration) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.alert-card.is-exiting[data-animation="slide"] { animation: alert-exit-slide var(--alert-exit-duration, 380ms) cubic-bezier(0.4, 0, 1, 1) both; }
+.alert-card.is-entering[data-animation="drop"] { animation: alert-enter-drop var(--alert-motion-duration) cubic-bezier(0.18, 0.9, 0.22, 1) both; }
+.alert-card.is-exiting[data-animation="drop"] { animation: alert-exit-drop var(--alert-exit-duration, 380ms) cubic-bezier(0.5, 0, 1, 1) both; }
+.alert-card.is-entering[data-animation="rise"] { animation: alert-enter-rise var(--alert-motion-duration) cubic-bezier(0.18, 0.75, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="rise"] { animation: alert-exit-rise var(--alert-exit-duration, 380ms) cubic-bezier(0.5, 0, 1, 1) both; }
+.alert-card.is-entering[data-animation="pop"] { animation: alert-enter-pop var(--alert-motion-duration) cubic-bezier(0.2, 0.85, 0.25, 1.25) both; }
+.alert-card.is-exiting[data-animation="pop"] { animation: alert-exit-pop var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="zoom"] { animation: alert-enter-zoom var(--alert-motion-duration) cubic-bezier(0.18, 0.7, 0.25, 1) both; }
+.alert-card.is-exiting[data-animation="zoom"] { animation: alert-exit-zoom var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="glitch"] { animation: alert-enter-glitch var(--alert-motion-duration) steps(1, end) both; }
+.alert-card.is-exiting[data-animation="glitch"] { animation: alert-exit-glitch var(--alert-exit-duration, 380ms) steps(1, end) both; }
+.alert-card.is-entering[data-animation="spin"] { animation: alert-enter-spin var(--alert-motion-duration) cubic-bezier(0.22, 0.74, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="spin"] { animation: alert-exit-spin var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="flip"] { animation: alert-enter-flip var(--alert-motion-duration) cubic-bezier(0.18, 0.76, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="flip"] { animation: alert-exit-flip var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="ripple"] { animation: alert-enter-ripple var(--alert-motion-duration) cubic-bezier(0.18, 0.75, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="ripple"] { animation: alert-exit-ripple var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="dissolve"] { animation: alert-enter-dissolve var(--alert-motion-duration) ease-out both; }
+.alert-card.is-exiting[data-animation="dissolve"] { animation: alert-exit-dissolve var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="bounce"][data-variant="single"] { animation: alert-enter-bounce-single var(--alert-motion-duration) cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.alert-card.is-entering[data-animation="bounce"][data-variant="double"] { animation: alert-enter-bounce-double var(--alert-motion-duration) cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.alert-card.is-entering[data-animation="bounce"][data-variant="elastic"] { animation: alert-enter-bounce-elastic var(--alert-motion-duration) cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.alert-card.is-exiting[data-animation="bounce"] { animation: alert-exit-bounce var(--alert-exit-duration, 380ms) ease-in both; }
+.alert-card.is-entering[data-animation="spotlight"][data-variant="sweep"] { animation: alert-enter-spotlight-sweep var(--alert-motion-duration) ease-out both; }
+.alert-card.is-entering[data-animation="spotlight"][data-variant="center"],
+.alert-card.is-entering[data-animation="spotlight"][data-variant="stage"] { animation: alert-enter-spotlight var(--alert-motion-duration) ease-out both; }
+.alert-card.is-exiting[data-animation="spotlight"] { animation: alert-exit-spotlight var(--alert-exit-duration, 380ms) ease-in both; }
+
+.alert-card.is-entering[data-animation="flash"] .alert-card__motion-fx::before {
+  inset: -38%;
+  background: radial-gradient(ellipse at 50% 50%, #fff 0%, var(--event-accent) 16%, transparent 66%);
+  opacity: 0;
+  animation: alert-fx-flash var(--alert-motion-duration) ease-out both;
+}
+
+.alert-card.is-entering[data-animation="cloud"] .alert-card__motion-fx::before {
+  inset: -35%;
+  background: radial-gradient(ellipse at 24% 62%, rgba(255,255,255,0.38), transparent 48%), radial-gradient(ellipse at 72% 40%, var(--event-accent) 0%, transparent 58%), radial-gradient(ellipse at 52% 88%, rgba(255,255,255,0.2), transparent 45%);
+  filter: blur(var(--cloud-blur, 20px));
+  opacity: 0;
+  animation: alert-fx-cloud var(--alert-motion-duration) ease-out both;
+}
+
+.alert-card.is-entering[data-animation="lightning"] .alert-card__motion-fx::before {
+  top: -20%;
+  left: calc(50% - 54px);
+  width: 108px;
+  height: 145%;
+  background: linear-gradient(90deg, transparent, var(--event-accent) 34%, #fff 49%, var(--event-accent) 63%, transparent);
+  clip-path: polygon(54% 0, 22% 39%, 47% 39%, 22% 73%, 73% 29%, 51% 29%, 82% 0);
+  filter: drop-shadow(0 0 16px var(--event-accent));
+  opacity: 0;
+  scale: var(--bolt-scale, 1);
+  animation: alert-fx-lightning var(--alert-motion-duration) steps(1, end) both;
+}
+
+.alert-card.is-entering[data-animation="glitch"] .alert-card__motion-fx::before,
+.alert-card.is-entering[data-animation="glitch"] .alert-card__motion-fx::after {
+  inset: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,255,255,0.25) 8px, transparent 10px 17px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: alert-fx-glitch var(--alert-motion-duration) steps(1, end) both;
+}
+.alert-card.is-entering[data-animation="glitch"] .alert-card__motion-fx::after {
+  background: repeating-linear-gradient(0deg, transparent 0 18px, color-mix(in srgb, var(--event-accent) 48%, transparent) 19px 22px, transparent 23px 35px);
+  animation-delay: 18ms;
+}
+
+.alert-card.is-entering[data-animation="ripple"] .alert-card__motion-fx::before,
+.alert-card.is-entering[data-animation="ripple"] .alert-card__motion-fx::after {
+  top: 50%;
+  left: 50%;
+  width: var(--ripple-size, 76%);
+  height: var(--ripple-size, 76%);
+  border: 2px solid color-mix(in srgb, var(--event-accent) 84%, white);
+  border-radius: 50%;
+  box-shadow: 0 0 20px color-mix(in srgb, var(--event-accent) 50%, transparent), inset 0 0 18px color-mix(in srgb, var(--event-accent) 25%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: alert-fx-ripple var(--alert-motion-duration) ease-out both;
+}
+.alert-card.is-entering[data-animation="ripple"] .alert-card__motion-fx::after {
+  animation-delay: 120ms;
+  scale: 0.66;
+}
+
+.alert-card.is-entering[data-animation="dissolve"] .alert-card__motion-fx::before {
+  inset: -30%;
+  background: radial-gradient(circle at 20% 35%, #fff 0 1.5px, transparent 3px), radial-gradient(circle at 68% 26%, var(--event-accent) 0 2px, transparent 4px), radial-gradient(circle at 48% 72%, #fff 0 1px, transparent 3px), radial-gradient(circle at 82% 66%, var(--event-accent) 0 1.5px, transparent 4px), radial-gradient(circle at 31% 84%, #fff 0 1px, transparent 3px), radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--event-accent) 35%, transparent), transparent 62%);
+  opacity: 0;
+  filter: blur(4px);
+  animation: alert-fx-dissolve var(--alert-motion-duration) ease-out both;
+}
+
+.alert-card.is-entering[data-animation="spotlight"] .alert-card__motion-fx::before {
+  inset: -40%;
+  background: radial-gradient(ellipse at var(--spot-x, 50%) var(--spot-y, 50%), rgba(255,255,255,0.56) 0%, color-mix(in srgb, var(--event-accent) 62%, transparent) 18%, transparent 67%);
+  opacity: 0;
+  filter: blur(8px);
+  animation: alert-fx-spotlight var(--alert-motion-duration) ease-out both;
+}
+
+@keyframes alert-enter-flash {
+  0% { opacity: 0; scale: var(--flash-start-scale, 0.84); filter: brightness(var(--flash-brightness, 3)); }
+  12% { opacity: 1; scale: 1.04; filter: brightness(2.2); }
+  25% { opacity: 0.26; scale: 0.98; filter: brightness(1.2); }
+  39% { opacity: 1; scale: 1.025; filter: brightness(1.5); }
+  58%, 100% { opacity: 1; scale: 1; filter: none; }
+}
+@keyframes alert-exit-flash {
+  0% { opacity: 1; scale: 1; filter: none; }
+  32% { opacity: 1; scale: 1.04; filter: brightness(2.6); }
+  100% { opacity: 0; scale: 0.86; filter: blur(2px); }
+}
+@keyframes alert-fx-flash {
+  0%, 54%, 100% { opacity: 0; scale: 0.62; }
+  12% { opacity: var(--fx-strength, 0.8); scale: 1.06; }
+  25% { opacity: 0.08; scale: 0.84; }
+  39% { opacity: 0.58; scale: 1.02; }
+}
+
+@keyframes alert-enter-cloud {
+  0% { opacity: 0; translate: 0 34px; scale: var(--cloud-start-scale, 0.8); filter: blur(var(--cloud-blur, 20px)); }
+  68% { opacity: 1; translate: 0 var(--cloud-shift, -8px); scale: 1.025; filter: blur(1px); }
+  100% { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+}
+@keyframes alert-exit-cloud {
+  0% { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+  100% { opacity: 0; translate: 0 -16px; scale: 0.92; filter: blur(12px); }
+}
+@keyframes alert-fx-cloud {
+  0% { opacity: 0; scale: 0.5; translate: 0 22px; }
+  44% { opacity: var(--fx-strength, 0.7); scale: 1.08; translate: 0 -4px; }
+  100% { opacity: 0; scale: 1.34; translate: 0 -22px; }
+}
+
+@keyframes alert-enter-lightning {
+  0% { opacity: 0; scale: 0.9; filter: brightness(1); }
+  8% { opacity: 1; scale: 1.015; filter: brightness(2.8); }
+  18% { opacity: 0.34; scale: 0.995; filter: brightness(1.1); }
+  30% { opacity: 1; scale: 1.01; filter: brightness(1.8); }
+  46%, 100% { opacity: 1; scale: 1; filter: none; }
+}
+@keyframes alert-exit-lightning {
+  0%, 38% { opacity: 1; }
+  13%, 51% { opacity: 0.28; }
+  100% { opacity: 0; scale: 0.95; filter: brightness(2); }
+}
+@keyframes alert-fx-lightning {
+  0%, 5%, 22%, 42%, 100% { opacity: 0; scale: var(--bolt-scale, 1) 0.2; }
+  6%, 15%, 31% { opacity: var(--fx-strength, 0.8); scale: var(--bolt-scale, 1) 1; }
+  10%, 26%, 38% { opacity: 0.08; scale: var(--bolt-scale, 1) 0.82; }
+}
+
+@keyframes alert-enter-slide {
+  0% { opacity: 0; translate: var(--slide-x, -110vw) var(--slide-y, 0px); scale: 0.96; }
+  76% { opacity: 1; translate: 0 0; scale: 1.015; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes alert-exit-slide {
+  0% { opacity: 1; translate: 0 0; scale: 1; }
+  100% { opacity: 0; translate: var(--slide-exit-x, 110vw) var(--slide-exit-y, 0px); scale: 0.94; }
+}
+
+@keyframes alert-enter-drop {
+  0% { opacity: 0; translate: 0 var(--drop-top, -120vh); rotate: -5deg; scale: 0.9; }
+  68% { opacity: 1; translate: 0 var(--drop-impact, 16px); rotate: 1.6deg; scale: var(--drop-over-scale, 1.03); }
+  84% { translate: 0 var(--drop-rebound, -5px); rotate: -0.5deg; scale: 0.995; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes alert-exit-drop {
+  0% { opacity: 1; translate: 0 0; rotate: 0deg; }
+  100% { opacity: 0; translate: 0 42vh; rotate: 5deg; scale: 0.92; }
+}
+
+@keyframes alert-enter-rise {
+  0% { opacity: 0; translate: 0 var(--rise-bottom, 100vh); scale: var(--rise-scale, 0.92); filter: blur(5px); }
+  74% { opacity: 1; translate: 0 var(--rise-over, -12px); scale: 1.015; filter: none; }
+  88% { translate: 0 var(--rise-return, 4px); scale: 0.995; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes alert-exit-rise {
+  0% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -42vh; scale: 0.94; filter: blur(4px); }
+}
+
+@keyframes alert-enter-pop {
+  0% { opacity: 0; scale: var(--pop-start, 0.42); filter: blur(var(--pop-filter, 1px)); }
+  67% { opacity: 1; scale: var(--pop-over, 1.14); filter: none; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes alert-exit-pop {
+  0% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.78; filter: blur(3px); }
+}
+
+@keyframes alert-enter-zoom {
+  0% { opacity: 0; scale: var(--zoom-start, 1.6); filter: blur(var(--zoom-blur, 12px)); }
+  72% { opacity: 1; scale: var(--zoom-over, 0.98); filter: blur(0); }
+  100% { opacity: 1; scale: 1; filter: none; }
+}
+@keyframes alert-exit-zoom {
+  0% { opacity: 1; scale: 1; filter: none; }
+  100% { opacity: 0; scale: 1.22; filter: blur(8px); }
+}
+
+@keyframes alert-enter-glitch {
+  0% { opacity: 0; translate: var(--glitch-shift-neg, -12px) 0; clip-path: inset(0 100% 0 0); filter: saturate(2); }
+  12% { opacity: 1; translate: var(--glitch-shift, 12px) 0; clip-path: inset(0 0 0 0); }
+  24% { opacity: 0.32; translate: var(--glitch-shift-half-neg, -6px) 0; clip-path: inset(18% 0 24% 0); }
+  38% { opacity: 1; translate: 0 0; clip-path: inset(0 0 0 0); }
+  52% { opacity: 0.72; clip-path: inset(0 0 0 0); }
+  66%, 100% { opacity: 1; translate: 0 0; clip-path: inset(0 0 0 0); filter: none; }
+}
+@keyframes alert-exit-glitch {
+  0% { opacity: 1; clip-path: inset(0 0 0 0); }
+  28% { opacity: 0.45; translate: var(--glitch-shift, 12px) 0; clip-path: inset(0 0 45% 0); }
+  57% { opacity: 1; translate: var(--glitch-shift-neg, -12px) 0; clip-path: inset(54% 0 0 0); }
+  100% { opacity: 0; translate: 0 8px; clip-path: inset(50% 0 50% 0); filter: blur(2px); }
+}
+@keyframes alert-fx-glitch {
+  0%, 100% { opacity: 0; translate: 0 0; }
+  12%, 34% { opacity: var(--fx-strength, 0.7); translate: var(--glitch-shift, 12px) 0; }
+  20%, 46% { opacity: 0.12; translate: var(--glitch-shift-neg, -12px) 0; }
+  60% { opacity: 0.34; translate: 2px 0; }
+}
+
+@keyframes alert-enter-spin {
+  0% { opacity: 0; rotate: var(--spin-start, -155deg); scale: var(--spin-scale, 0.6); }
+  78% { opacity: 1; rotate: var(--spin-over, 5deg); scale: 1.025; }
+  100% { opacity: 1; rotate: 0deg; scale: 1; }
+}
+@keyframes alert-exit-spin {
+  0% { opacity: 1; rotate: 0deg; scale: 1; }
+  100% { opacity: 0; rotate: var(--spin-exit, 42deg); scale: 0.72; }
+}
+
+@keyframes alert-enter-flip {
+  0% { opacity: 0; rotate: var(--flip-axis, y) var(--flip-start, -86deg); scale: 0.86; filter: brightness(1.3); }
+  74% { opacity: 1; rotate: var(--flip-axis, y) var(--flip-over, 5deg); scale: 1.02; }
+  100% { opacity: 1; rotate: y 0deg; scale: 1; filter: none; }
+}
+@keyframes alert-exit-flip {
+  0% { opacity: 1; rotate: y 0deg; }
+  100% { opacity: 0; rotate: var(--flip-axis, y) var(--flip-exit, 62deg); scale: 0.82; }
+}
+
+@keyframes alert-enter-ripple {
+  0% { opacity: 0; scale: var(--ripple-scale, 0.7); filter: blur(5px); }
+  72% { opacity: 1; scale: 1.035; filter: none; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes alert-exit-ripple {
+  0% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.88; filter: blur(3px); }
+}
+@keyframes alert-fx-ripple {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.12); }
+  18% { opacity: var(--fx-strength, 0.75); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+
+@keyframes alert-enter-dissolve {
+  0% { opacity: 0; scale: 0.94; filter: blur(var(--dissolve-blur, 18px)) saturate(1.8); clip-path: var(--dissolve-clip, circle(0% at 50% 50%)); }
+  82% { opacity: 1; scale: 1.01; filter: blur(0) saturate(1.2); clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; scale: 1; filter: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes alert-exit-dissolve {
+  0% { opacity: 1; filter: none; clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; filter: blur(12px) saturate(1.8); clip-path: circle(0% at 50% 50%); }
+}
+@keyframes alert-fx-dissolve {
+  0% { opacity: 0; scale: 0.78; filter: blur(8px); }
+  50% { opacity: var(--fx-strength, 0.7); scale: 1; filter: blur(1px); }
+  100% { opacity: 0; scale: 1.18; filter: blur(5px); }
+}
+
+@keyframes alert-enter-bounce-single {
+  0% { opacity: 0; translate: 0 var(--bounce-start, 70vh); scale: 0.9 var(--bounce-stretch, 0.84); }
+  64% { opacity: 1; translate: 0 var(--bounce-first, -12px); scale: 1.04 1.08; }
+  84% { translate: 0 var(--bounce-second, 0px); scale: 0.99 0.98; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes alert-enter-bounce-double {
+  0% { opacity: 0; translate: 0 var(--bounce-start, 90vh); scale: 0.9 var(--bounce-stretch, 0.78); }
+  58% { opacity: 1; translate: 0 var(--bounce-first, -22px); scale: 1.05 1.1; }
+  75% { translate: 0 var(--bounce-second, 10px); scale: 0.97 0.94; }
+  88% { translate: 0 var(--bounce-third, -4px); scale: 1.01 1.02; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes alert-enter-bounce-elastic {
+  0% { opacity: 0; translate: 0 var(--bounce-start, 110vh); scale: 0.82 var(--bounce-stretch, 0.72); }
+  52% { opacity: 1; translate: 0 var(--bounce-first, -30px); scale: 1.08 1.12; }
+  68% { translate: 0 var(--bounce-second, 15px); scale: 0.94 0.9; }
+  81% { translate: 0 var(--bounce-third, -7px); scale: 1.03 1.04; }
+  91% { translate: 0 3px; scale: 0.99 0.98; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes alert-exit-bounce {
+  0% { opacity: 1; translate: 0 0; scale: 1; }
+  45% { opacity: 1; translate: 0 -8px; scale: 1.01 1.04; }
+  100% { opacity: 0; translate: 0 28px; scale: 0.9 0.86; }
+}
+
+@keyframes alert-enter-spotlight {
+  0% { opacity: 0; clip-path: circle(0% at var(--spot-x, 50%) var(--spot-y, 50%)); filter: brightness(1.8); }
+  84% { opacity: 1; clip-path: circle(var(--spot-radius, 150%) at var(--spot-x, 50%) var(--spot-y, 50%)); filter: brightness(1.12); }
+  100% { opacity: 1; clip-path: circle(150% at var(--spot-x, 50%) var(--spot-y, 50%)); filter: none; }
+}
+@keyframes alert-enter-spotlight-sweep {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); filter: brightness(1.6); }
+  76% { opacity: 1; clip-path: inset(0 0 0 0); filter: brightness(1.08); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); filter: none; }
+}
+@keyframes alert-exit-spotlight {
+  0% { opacity: 1; clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; clip-path: circle(0% at var(--spot-x, 50%) var(--spot-y, 50%)); filter: brightness(1.7); }
+}
+@keyframes alert-fx-spotlight {
+  0% { opacity: 0; translate: -18% 0; scale: 0.7; }
+  45% { opacity: var(--fx-strength, 0.7); translate: 0 0; scale: 1.04; }
+  100% { opacity: 0; translate: 22% 0; scale: 1.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-card.is-entering,
+  .alert-card.is-exiting,
+  .alert-card__motion-fx::before,
+  .alert-card__motion-fx::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

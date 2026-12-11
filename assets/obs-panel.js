@@ -2,11 +2,15 @@
   'use strict';
 
   const Engine = window.MinichatOverlayEngine;
+  const AnimationDesigner = window.MinichatAlertAnimationDesigner;
   const GoalPresetStore = window.MinichatGoalPresets;
   const themes = Array.isArray(window.MINICHAT_OVERLAY_THEMES) ? window.MINICHAT_OVERLAY_THEMES : [];
   const EVENT_LABELS = {
     donation: 'Донат', subscription: 'Подписка', giftSubscription: 'Подарок',
     follow: 'Фоллоу', raid: 'Рейд', reward: 'Награда', other: 'Другие Live-события',
+  };
+  const PROVIDER_NAMES = {
+    donationalerts: 'DonationAlerts', donatepay: 'DonatePay', twitch: 'Twitch', vklive: 'VK Video Live',
   };
   const GOAL_DESIGN_FIELDS = [
     { id: 'goal-design', param: 'goalDesign', config: 'fundraiserDesign' },
@@ -170,6 +174,7 @@
     alerts: { id: 'alerts', label: 'Уведомления', type: 'alerts', description: 'Настройки этого Browser Source для уведомлений.' },
     fundraiser: { id: 'fundraiser', label: 'Сбор средств', type: 'fundraiser', description: 'Настройки этого Browser Source для сбора средств.' },
     'top-donors': { id: 'top-donors', label: 'Топ донатеров', type: 'top-donors', description: 'Рейтинг донатов DonationAlerts и DonatePay на этом Browser Source.' },
+    'recent-donations': { id: 'recent-donations', label: 'Последние донаты', type: 'recent-donations', description: 'Компактный список последних донатов MiniChat, DonationAlerts и DonatePay.' },
   });
   const MODULE_IDS = Object.keys(MODULES);
   const SETUP_WIZARD_EXPANDED_KEY = 'minichat-setup-wizard-expanded';
@@ -193,12 +198,13 @@
     setupWizardExpanded: readLocalFlag(SETUP_WIZARD_EXPANDED_KEY, true),
     obsUrlCopied: readLocalFlag(SETUP_WIZARD_COPIED_KEY, false),
     activeModule: 'alerts',
+    controlTab: 'settings',
     moduleBindings: Object.fromEntries(MODULE_IDS.map((moduleId) => [
       moduleId,
       { sourceName: '', sourceUrl: '', controlId: '', status: null },
     ])),
     sourceName: '', sourceUrl: '', controlId: '', pollTimer: null, providerPollTimer: null,
-    providerApiAvailable: false, sourceLoadSequence: 0, sourceRefreshSequence: 0, sources: [], moduleStatus: null,
+    providerApiAvailable: false, providerEventLogSignature: '', sourceLoadSequence: 0, sourceRefreshSequence: 0, sources: [], moduleStatus: null,
     goalPreviewTimer: null, goalPresetFilter: 'all', activeGoalPreset: 'current', savedGoalPresets: [],
   };
   const hostIsLocal = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname.replace(/^\[|\]$/g, '').toLowerCase());
@@ -262,6 +268,9 @@
     byId('active-module-description').textContent = module.description;
     byId('overlay-mode').value = module.type;
     updateOverlayMode();
+    selectControlTab(state.controlTab);
+    byId('widget-preview-caption').textContent = `Предпросмотр · ${module.label}`;
+    scheduleGoalPreview();
     renderSetupWizard();
   }
 
@@ -378,10 +387,107 @@
     byId(`disconnect-${provider}`).disabled = !state.providerApiAvailable;
   }
 
+  function formatProviderEventTime(timestamp) {
+    const date = new Date(Number(timestamp));
+    if (!Number.isFinite(date.getTime())) return '';
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function formatProviderEventDetail(event) {
+    if (event.kind === 'donation' && ['donationalerts', 'donatepay'].includes(event.provider)) {
+      const amount = Number(event.amount);
+      const currency = String(event.currency || '').trim().slice(0, 8);
+      if (Number.isFinite(amount) && amount > 0 && currency) {
+        const formatted = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount);
+        return `${formatted} ${currency}`;
+      }
+    }
+    const count = Number(event.count);
+    if (Number.isFinite(count) && count > 0 && event.kind === 'raid') return `${Math.round(count)} зрителей`;
+    if (Number.isFinite(count) && count > 0 && event.kind === 'giftSubscription') return `${Math.round(count)} подарков`;
+    return '';
+  }
+
+  function createProviderEventRow(event) {
+    const row = document.createElement('li');
+    const kind = Object.hasOwn(EVENT_LABELS, event.kind) ? event.kind : 'other';
+    const provider = Object.hasOwn(PROVIDER_NAMES, event.provider) ? PROVIDER_NAMES[event.provider] : 'Сервис';
+    row.className = 'provider-event-row';
+    row.dataset.kind = kind;
+
+    const meta = document.createElement('div');
+    meta.className = 'provider-event-meta';
+    const origin = document.createElement('span');
+    origin.className = 'provider-event-origin';
+    origin.textContent = `${provider} · ${EVENT_LABELS[kind]}`;
+    meta.append(origin);
+
+    const timestamp = Number(event.receivedAt);
+    const time = document.createElement('time');
+    time.className = 'provider-event-time';
+    time.textContent = formatProviderEventTime(timestamp) || 'сейчас';
+    if (Number.isFinite(timestamp) && timestamp > 0) time.dateTime = new Date(timestamp).toISOString();
+    meta.append(time);
+
+    const main = document.createElement('div');
+    main.className = 'provider-event-main';
+    const name = document.createElement('strong');
+    name.className = 'provider-event-name';
+    name.textContent = String(event.name || 'Аноним').slice(0, 100);
+    main.append(name);
+    const detailText = formatProviderEventDetail(event);
+    if (detailText) {
+      const detail = document.createElement('span');
+      detail.className = 'provider-event-detail';
+      detail.textContent = detailText;
+      main.append(detail);
+    }
+
+    row.append(meta, main);
+    const noteParts = [event.customLabel, event.recipient ? `Получатель: ${event.recipient}` : '', event.message]
+      .map((value) => String(value || '').trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    if (noteParts.length) {
+      const note = document.createElement('p');
+      note.className = 'provider-event-note';
+      note.textContent = noteParts.join(' · ').slice(0, 240);
+      row.append(note);
+    }
+    return row;
+  }
+
+  function providerEventCountLabel(count) {
+    const lastTwoDigits = count % 100;
+    const lastDigit = count % 10;
+    const noun = lastDigit === 1 && lastTwoDigits !== 11
+      ? 'событие'
+      : lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)
+        ? 'события'
+        : 'событий';
+    return `${count} ${noun}`;
+  }
+
+  function renderProviderEventLog(events) {
+    const entries = Array.isArray(events)
+      ? events.filter((event) => event && typeof event === 'object' && !Array.isArray(event)).slice(0, 30)
+      : [];
+    const signature = entries.map((event) => `${String(event.id || '')}:${Number(event.receivedAt) || 0}`).join('|');
+    if (signature === state.providerEventLogSignature) return;
+    state.providerEventLogSignature = signature;
+
+    const list = byId('provider-event-list');
+    const empty = byId('provider-event-empty');
+    byId('provider-event-count').textContent = providerEventCountLabel(entries.length);
+    empty.hidden = entries.length > 0;
+    list.hidden = entries.length === 0;
+    list.replaceChildren(...entries.map(createProviderEventRow));
+  }
+
   function renderDonationProviderStatus(result) {
     const providers = result && result.providers || {};
     const providerIds = ['donationalerts', 'donatepay', 'twitch', 'vklive'];
-    const providerNames = { donationalerts: 'DonationAlerts', donatepay: 'DonatePay', twitch: 'Twitch', vklive: 'VK Video Live' };
+    renderProviderEventLog(result && result.recentEvents);
     const defaultDetails = {
       donationalerts: 'Для OAuth нужны Client ID и Client Secret приложения.',
       donatepay: 'Нужен API-токен из кабинета DonatePay, не пароль аккаунта.',
@@ -405,7 +511,7 @@
     const active = entries.filter((entry) => entry.state === 'connected').length;
     state.connectedProviders = providerIds.filter((provider) => providers[provider] && providers[provider].state === 'connected');
     byId('setup-provider-detail').textContent = state.connectedProviders.length
-      ? `Подключено: ${state.connectedProviders.map((provider) => providerNames[provider]).join(', ')}. Для денежных донатов VK Video Live не предоставляет отдельный тип события.`
+      ? `Подключено: ${state.connectedProviders.map((provider) => PROVIDER_NAMES[provider]).join(', ')}. Для денежных донатов VK Video Live не предоставляет отдельный тип события.`
       : 'Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. VK channel points — награды, не денежные донаты; подключение сервисов необязательно.';
     const transitional = entries.some((entry) => ['connecting', 'reconnecting'].includes(entry.state));
     const failed = entries.some((entry) => entry.state === 'error');
@@ -425,7 +531,7 @@
     } catch (_) {
       state.providerApiAvailable = false;
       state.connectedProviders = [];
-      byId('setup-provider-detail').textContent = 'Доступны DonationAlerts, DonatePay, Twitch и VK Video Live. Подключение сервисов необязательно.';
+      byId('setup-provider-detail').textContent = 'DonationAlerts и DonatePay подключаются напрямую, без MiniChat; Twitch и экспериментальный VK Video Live дают отдельные Live-события.';
       setPill(byId('providers-state-pill'), 'offline', 'Локальный мост не найден');
       ['donationalerts', 'donatepay', 'twitch', 'vklive'].forEach((provider) => {
         setProviderButtonStates(provider, { state: 'disconnected' });
@@ -456,8 +562,15 @@
         method: 'POST',
         body: { clientId, clientSecret },
       });
-      const authorizeUrl = new URL(result.authorizationUrl);
-      if (authorizeUrl.origin !== 'https://www.donationalerts.com') throw new Error('Получена некорректная ссылка авторизации.');
+      const loginUrl = new URL(result.authorizationUrl);
+      const authorizeUrl = new URL(loginUrl.searchParams.get('redirectTo') || '');
+      const callbackUrl = new URL(result.redirectUri);
+      if (loginUrl.origin !== 'https://www.donationalerts.com' || loginUrl.pathname !== '/auth/login'
+        || authorizeUrl.origin !== 'https://www.donationalerts.com' || authorizeUrl.pathname !== '/oauth/authorize'
+        || callbackUrl.origin !== window.location.origin || callbackUrl.pathname !== '/api/donations/donationalerts/callback'
+        || authorizeUrl.searchParams.get('redirect_uri') !== result.redirectUri) {
+        throw new Error('Получена некорректная ссылка авторизации.');
+      }
       byId('da-redirect-uri').textContent = result.redirectUri;
       byId('da-client-id').value = '';
       byId('da-client-secret').value = '';
@@ -688,14 +801,38 @@
     return !['0', 'false', 'off', 'no'].includes(String(params.get(name)).toLowerCase());
   }
 
+  function selectControlTab(tabName) {
+    const selected = tabName === 'design' ? 'design' : 'settings';
+    state.controlTab = selected;
+    document.querySelectorAll('[data-control-tab]').forEach((button) => {
+      const active = button.dataset.controlTab === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.tabIndex = active ? 0 : -1;
+    });
+    document.querySelectorAll('[data-control-view]').forEach((panel) => {
+      panel.hidden = panel.dataset.controlView !== selected;
+    });
+    if (selected === 'design') scheduleGoalPreview();
+  }
+
   function updateOverlayMode() {
     const widgetType = activeModuleConfig().type;
+    const eventSourceMode = widgetType === 'top-donors' ? 'providers' : byId('event-source-mode').value;
+    const providerOnly = eventSourceMode === 'providers';
     byId('overlay-mode').value = widgetType;
     byId('alerts-settings').hidden = widgetType !== 'alerts';
     byId('fundraiser-settings').hidden = widgetType !== 'fundraiser';
     byId('top-donors-settings').hidden = widgetType !== 'top-donors';
-    byId('minichat-ws-field').hidden = widgetType === 'top-donors';
-    byId('ignore-minichat-donations-row').hidden = widgetType === 'top-donors';
+    byId('recent-donations-settings').hidden = widgetType !== 'recent-donations';
+    byId('event-source-settings').hidden = widgetType === 'top-donors';
+    byId('minichat-ws-field').hidden = widgetType === 'top-donors' || providerOnly;
+    byId('ignore-minichat-donations-row').hidden = widgetType === 'top-donors' || eventSourceMode !== 'both';
+    byId('event-source-mode-hint').textContent = eventSourceMode === 'providers'
+      ? 'MiniChat отключён для этого Browser Source. Подключи DonationAlerts или DonatePay в блоке «Сервисы событий» выше; MiniChat WebSocket этому виджету не нужен.'
+      : eventSourceMode === 'minichat'
+        ? 'Принимаются только события MiniChat. Прямые события подключённых платформ для этого Browser Source игнорируются.'
+        : 'Принимаются события MiniChat и подключённых платформ. Если один донат приходит двумя путями, включи фильтр ниже или выбери один источник.';
     byId('overlay-reconnect-row').hidden = widgetType === 'top-donors';
     byId('status-setting-row').hidden = widgetType === 'top-donors';
     byId('demo-setting-row').hidden = widgetType === 'top-donors';
@@ -940,19 +1077,60 @@
     if (!frame) return;
     const url = new URL('overlay.html', window.location.href);
     const params = url.searchParams;
-    params.set('type', 'fundraiser');
+    const widgetType = activeModuleConfig().type;
+    params.set('type', widgetType);
     params.set('theme', byId('theme-select').value || 'Neon');
     params.set('demo', '1');
     params.set('preview', '1');
     params.set('status', '0');
-    params.set('goalTitle', byId('goal-title').value.trim().slice(0, 80) || 'Цель стрима');
-    params.set('goalTarget', String(Math.max(1, Math.min(1000000000, Number(byId('goal-target').value) || 10000))));
-    params.set('goalCurrent', String(Math.max(0, Math.min(1000000000, Number(byId('goal-current').value) || 0))));
-    params.set('goalCurrency', byId('goal-currency').value.trim().slice(0, 8) || '₽');
-    params.set('goalCurrencyDisplay', byId('goal-currency-display').value);
-    params.set('goalAuto', '0');
-    params.set('controlId', 'goal-dock-preview');
-    Object.entries(readGoalDesignSettings()).forEach(([key, value]) => params.set(key, value));
+    params.set('debug', '0');
+    params.set('sourceMode', 'providers');
+    params.set('sound', '0');
+    params.set('confetti', '0');
+    params.set('fx', '0');
+    params.set('alertScale', String(Math.max(50, Math.min(150, Number(byId('alert-scale').value) || 100))));
+    params.set('alertPosition', byId('alert-position').value);
+    params.set('alertAlign', byId('alert-align').value);
+    if (widgetType === 'alerts') {
+      params.set('min', String(Math.max(0, Number(byId('minimum').value) || 0)));
+      params.set('duration', String(Math.max(2, Math.min(30, Number(byId('duration').value) || 6))));
+      params.set('types', Array.from(document.querySelectorAll('.event-grid input[type="checkbox"]:checked')).map((input) => input.value).join(','));
+      params.set('alertLayout', byId('alert-layout').value);
+      params.set('alertWidth', String(Math.max(380, Math.min(960, Number(byId('alert-width').value) || 640))));
+      params.set('alertSurface', byId('alert-surface').value);
+      if (byId('alert-radius-auto').getAttribute('aria-pressed') !== 'true') params.set('alertRadius', String(byId('alert-radius').value));
+      else params.delete('alertRadius');
+      if (byId('alert-padding-auto').getAttribute('aria-pressed') !== 'true') params.set('alertPadding', String(byId('alert-padding').value));
+      else params.delete('alertPadding');
+      params.set('showAlertMessage', byId('alert-show-message').checked ? '1' : '0');
+      params.set('showAlertAmount', byId('alert-show-amount').checked ? '1' : '0');
+      params.set('showAlertBadge', byId('alert-show-badge').checked ? '1' : '0');
+      params.set('showAlertFooter', byId('alert-show-footer').checked ? '1' : '0');
+      params.set('showAlertBrand', byId('alert-show-brand').checked ? '1' : '0');
+      params.set('showAlertEyebrow', byId('alert-show-eyebrow').checked ? '1' : '0');
+      if (AnimationDesigner) AnimationDesigner.writeParams(params, byId('alert-animation-settings'));
+    } else if (widgetType === 'fundraiser') {
+      params.set('goalTitle', byId('goal-title').value.trim().slice(0, 80) || 'Цель стрима');
+      params.set('goalTarget', String(Math.max(1, Math.min(1000000000, Number(byId('goal-target').value) || 10000))));
+      params.set('goalCurrent', String(Math.max(0, Math.min(1000000000, Number(byId('goal-current').value) || 0))));
+      params.set('goalCurrency', byId('goal-currency').value.trim().slice(0, 8) || '₽');
+      params.set('goalCurrencyDisplay', byId('goal-currency-display').value);
+      params.set('goalAuto', '0');
+      Object.entries(readGoalDesignSettings()).forEach(([key, value]) => params.set(key, value));
+    } else if (widgetType === 'top-donors') {
+      params.set('topPeriod', byId('top-donors-period').value);
+      params.set('topLimit', byId('top-donors-limit').value);
+      params.set('topCurrency', byId('top-donors-currency').value.trim().slice(0, 8) || '₽');
+      params.set('topTitle', byId('top-donors-title').value.trim().slice(0, 80) || 'Топ донатеров');
+      params.set('topMetric', byId('top-donors-metric').value);
+      params.set('topLayout', byId('top-donors-layout').value);
+      params.set('topRank', byId('top-donors-show-rank').checked ? '1' : '0');
+      params.set('topCount', byId('top-donors-show-count').checked ? '1' : '0');
+    } else if (widgetType === 'recent-donations') {
+      params.set('recentLimit', byId('recent-donations-limit').value);
+      params.set('recentTitle', byId('recent-donations-title').value.trim().slice(0, 80) || 'Последние донаты');
+      params.set('recentLayout', byId('recent-donations-layout').value);
+    }
     if (frame.src !== url.href) frame.src = url.href;
   }
 
@@ -1156,10 +1334,17 @@
     });
   }
 
+  function renderAlertAnimationSettings() {
+    const host = byId('alert-animation-settings');
+    if (AnimationDesigner && host) AnimationDesigner.render(host);
+  }
+
   function fillSettings(urlValue) {
     const url = new URL(urlValue);
     const params = url.searchParams;
     const overlayConfig = Engine.readConfig(params, themes);
+    if (AnimationDesigner) AnimationDesigner.applyConfig(byId('alert-animation-settings'), overlayConfig);
+    byId('event-source-mode').value = overlayConfig.eventSourceMode;
     byId('overlay-mode').value = activeModuleConfig().type;
     updateOverlayMode();
     const selectedTheme = themes.some((theme) => theme.id === params.get('theme')) ? params.get('theme') : (themes[0] && themes[0].id) || 'Neon';
@@ -1169,6 +1354,14 @@
     byId('top-donors-period').value = overlayConfig.topDonorsPeriod;
     byId('top-donors-limit').value = String(overlayConfig.topDonorsLimit);
     byId('top-donors-currency').value = overlayConfig.topDonorsCurrency;
+    byId('top-donors-title').value = overlayConfig.topDonorsTitle;
+    byId('top-donors-metric').value = overlayConfig.topDonorsMetric;
+    byId('top-donors-layout').value = overlayConfig.topDonorsLayout;
+    byId('top-donors-show-rank').checked = overlayConfig.topDonorsShowRank;
+    byId('top-donors-show-count').checked = overlayConfig.topDonorsShowCount;
+    byId('recent-donations-limit').value = String(overlayConfig.recentDonationsLimit);
+    byId('recent-donations-title').value = overlayConfig.recentDonationsTitle;
+    byId('recent-donations-layout').value = overlayConfig.recentDonationsLayout;
     byId('minimum').value = String(Math.max(0, Number(params.get('min')) || 0));
     const duration = Math.max(2, Math.min(30, Number(params.get('duration')) || 6));
     byId('duration').value = String(duration);
@@ -1189,6 +1382,22 @@
     byId('alert-scale-output').textContent = `${alertScale}%`;
     byId('alert-position').value = ['top', 'center', 'bottom'].includes(params.get('alertPosition')) ? params.get('alertPosition') : 'bottom';
     byId('alert-align').value = ['left', 'center', 'right'].includes(params.get('alertAlign')) ? params.get('alertAlign') : 'center';
+    byId('alert-layout').value = overlayConfig.alertLayout;
+    byId('alert-surface').value = overlayConfig.alertSurface;
+    byId('alert-width').value = String(overlayConfig.alertWidth);
+    byId('alert-width-output').textContent = `${overlayConfig.alertWidth} px`;
+    byId('alert-radius').value = String(overlayConfig.alertRadius === null ? 14 : overlayConfig.alertRadius);
+    byId('alert-radius-auto').setAttribute('aria-pressed', overlayConfig.alertRadius === null ? 'true' : 'false');
+    byId('alert-radius-output').textContent = overlayConfig.alertRadius === null ? 'По макету' : `${overlayConfig.alertRadius} px`;
+    byId('alert-padding').value = String(overlayConfig.alertPadding === null ? 22 : overlayConfig.alertPadding);
+    byId('alert-padding-auto').setAttribute('aria-pressed', overlayConfig.alertPadding === null ? 'true' : 'false');
+    byId('alert-padding-output').textContent = overlayConfig.alertPadding === null ? 'По макету' : `${overlayConfig.alertPadding} px`;
+    byId('alert-show-message').checked = overlayConfig.alertShowMessage;
+    byId('alert-show-amount').checked = overlayConfig.alertShowAmount;
+    byId('alert-show-badge').checked = overlayConfig.alertShowBadge;
+    byId('alert-show-footer').checked = overlayConfig.alertShowFooter;
+    byId('alert-show-brand').checked = overlayConfig.alertShowBrand;
+    byId('alert-show-eyebrow').checked = overlayConfig.alertShowEyebrow;
     byId('confetti-enabled').checked = booleanParam(params, 'confetti', true);
     byId('ambient-enabled').checked = booleanParam(params, 'fx', false);
     byId('status-enabled').checked = booleanParam(params, 'status', booleanParam(params, 'debug', true));
@@ -1223,6 +1432,7 @@
       demo: ['demo', 'Демо-режим'],
       connecting: ['connecting', 'Подключается…'],
       connected: ['connected', 'Модуль подключён'],
+      'provider-only': ['connected', 'Прямые платформы · без MiniChat'],
       reconnecting: ['reconnecting', 'Переподключение…'],
       error: ['error', 'Нет соединения'],
       unsupported: ['error', 'WebSocket недоступен'],
@@ -1472,24 +1682,54 @@
   function buildSettingsUrl() {
     if (!state.sourceUrl || !state.controlId) throw new Error('Сначала выберите Browser Source.');
     const widgetType = activeModuleConfig().type;
-    if (widgetType !== 'top-donors' && !validateSocketUrl(byId('overlay-ws-url').value)) throw new Error('Укажите корректный ws:// или wss:// адрес MiniChat.');
+    const eventSourceMode = widgetType === 'top-donors'
+      ? 'providers'
+      : ['both', 'providers', 'minichat'].includes(byId('event-source-mode').value)
+        ? byId('event-source-mode').value
+        : 'both';
+    const usesMiniChat = widgetType !== 'top-donors' && eventSourceMode !== 'providers';
+    if (usesMiniChat && !validateSocketUrl(byId('overlay-ws-url').value)) throw new Error('Укажите корректный ws:// или wss:// адрес MiniChat.');
     const url = new URL(state.sourceUrl);
     const params = url.searchParams;
     const min = Math.max(0, Math.min(1000000000, Number(byId('minimum').value) || 0));
     const duration = Math.max(2, Math.min(30, Number(byId('duration').value) || 6));
     params.set('type', widgetType);
     params.set('theme', byId('theme-select').value || 'Neon');
-    if (widgetType !== 'top-donors') params.set('ws', byId('overlay-ws-url').value.trim());
-    params.set('ignoreMinichatDonations', widgetType === 'top-donors' ? '0' : (byId('ignore-minichat-donations').checked ? '1' : '0'));
+    params.set('sourceMode', eventSourceMode);
+    if (usesMiniChat) params.set('ws', byId('overlay-ws-url').value.trim());
+    else params.delete('ws');
+    params.set('ignoreMinichatDonations', eventSourceMode === 'both' && byId('ignore-minichat-donations').checked ? '1' : '0');
     params.set('min', String(min));
     params.set('duration', String(duration));
     params.set('types', Array.from(document.querySelectorAll('.event-grid input[type="checkbox"]:checked')).map((input) => input.value).join(','));
+    if (widgetType === 'alerts' && AnimationDesigner) AnimationDesigner.writeParams(params, byId('alert-animation-settings'));
     params.set('sound', byId('sound-enabled').checked ? '1' : '0');
     params.set('volume', String(Math.max(0, Math.min(100, Number(byId('sound-volume').value) || 0))));
     params.set('soundScheme', byId('sound-scheme').value);
     params.set('alertScale', String(Math.max(50, Math.min(150, Number(byId('alert-scale').value) || 100))));
     params.set('alertPosition', byId('alert-position').value);
     params.set('alertAlign', byId('alert-align').value);
+    if (widgetType === 'alerts') {
+      params.set('alertLayout', byId('alert-layout').value);
+      params.set('alertWidth', String(Math.max(380, Math.min(960, Number(byId('alert-width').value) || 640))));
+      params.set('alertSurface', byId('alert-surface').value);
+      if (byId('alert-radius-auto').getAttribute('aria-pressed') !== 'true') {
+        params.set('alertRadius', String(Math.max(0, Math.min(40, Number(byId('alert-radius').value) || 0))));
+      } else {
+        params.delete('alertRadius');
+      }
+      if (byId('alert-padding-auto').getAttribute('aria-pressed') !== 'true') {
+        params.set('alertPadding', String(Math.max(10, Math.min(48, Number(byId('alert-padding').value) || 22))));
+      } else {
+        params.delete('alertPadding');
+      }
+      params.set('showAlertMessage', byId('alert-show-message').checked ? '1' : '0');
+      params.set('showAlertAmount', byId('alert-show-amount').checked ? '1' : '0');
+      params.set('showAlertBadge', byId('alert-show-badge').checked ? '1' : '0');
+      params.set('showAlertFooter', byId('alert-show-footer').checked ? '1' : '0');
+      params.set('showAlertBrand', byId('alert-show-brand').checked ? '1' : '0');
+      params.set('showAlertEyebrow', byId('alert-show-eyebrow').checked ? '1' : '0');
+    }
     if (widgetType === 'fundraiser') {
       const target = Number(byId('goal-target').value);
       const current = Number(byId('goal-current').value);
@@ -1513,6 +1753,16 @@
       params.set('topPeriod', period);
       params.set('topLimit', String(limit));
       params.set('topCurrency', currency);
+      params.set('topTitle', byId('top-donors-title').value.trim().slice(0, 80) || 'Топ донатеров');
+      params.set('topMetric', ['amount', 'count'].includes(byId('top-donors-metric').value) ? byId('top-donors-metric').value : 'amount');
+      params.set('topLayout', ['compact', 'cards', 'minimal'].includes(byId('top-donors-layout').value) ? byId('top-donors-layout').value : 'compact');
+      params.set('topRank', byId('top-donors-show-rank').checked ? '1' : '0');
+      params.set('topCount', byId('top-donors-show-count').checked ? '1' : '0');
+    } else if (widgetType === 'recent-donations') {
+      const limit = [3, 5, 10].includes(Number(byId('recent-donations-limit').value)) ? Number(byId('recent-donations-limit').value) : 5;
+      params.set('recentLimit', String(limit));
+      params.set('recentTitle', byId('recent-donations-title').value.trim().slice(0, 80) || 'Последние донаты');
+      params.set('recentLayout', ['compact', 'cards', 'minimal'].includes(byId('recent-donations-layout').value) ? byId('recent-donations-layout').value : 'compact');
     }
     params.set('confetti', byId('confetti-enabled').checked ? '1' : '0');
     params.set('fx', byId('ambient-enabled').checked ? '1' : '0');
@@ -1565,6 +1815,10 @@
   }
 
   addThemeOptions();
+  document.querySelectorAll('#overlay-controls input:not([type="file"]), #overlay-controls select').forEach((input) => {
+    input.addEventListener('input', scheduleGoalPreview);
+    input.addEventListener('change', scheduleGoalPreview);
+  });
   byId('goal-currency').addEventListener('input', () => {
     updateGoalCurrencySuffix();
     scheduleGoalPreview();
@@ -1620,6 +1874,7 @@
   state.savedGoalPresets = loadSavedGoalPresets();
   renderGoalPresets();
   scheduleGoalPreview();
+  renderAlertAnimationSettings();
   renderModuleNavigation();
   updateGoalCurrencySuffix();
   renderSetupWizard();
@@ -1662,6 +1917,25 @@
   byId('alert-scale').addEventListener('input', () => {
     byId('alert-scale-output').textContent = `${byId('alert-scale').value}%`;
   });
+  byId('alert-width').addEventListener('input', () => {
+    byId('alert-width-output').textContent = `${byId('alert-width').value} px`;
+  });
+  byId('alert-radius').addEventListener('input', () => {
+    byId('alert-radius-auto').setAttribute('aria-pressed', 'false');
+    byId('alert-radius-output').textContent = `${byId('alert-radius').value} px`;
+  });
+  byId('alert-padding').addEventListener('input', () => {
+    byId('alert-padding-auto').setAttribute('aria-pressed', 'false');
+    byId('alert-padding-output').textContent = `${byId('alert-padding').value} px`;
+  });
+  byId('alert-radius-auto').addEventListener('click', () => {
+    byId('alert-radius-auto').setAttribute('aria-pressed', 'true');
+    byId('alert-radius-output').textContent = 'По макету';
+  });
+  byId('alert-padding-auto').addEventListener('click', () => {
+    byId('alert-padding-auto').setAttribute('aria-pressed', 'true');
+    byId('alert-padding-output').textContent = 'По макету';
+  });
   byId('obs-connect').addEventListener('click', async () => {
     const button = byId('obs-connect');
     button.disabled = true;
@@ -1691,11 +1965,18 @@
   document.querySelectorAll('[data-module-tab]').forEach((button) => {
     button.addEventListener('click', () => switchModule(button.dataset.moduleTab));
   });
+  document.querySelectorAll('[data-control-tab]').forEach((button) => {
+    button.addEventListener('click', () => selectControlTab(button.dataset.controlTab));
+  });
   MODULE_IDS.forEach((moduleId) => {
     sourceSelect(moduleId).addEventListener('change', () => loadSource(sourceSelect(moduleId).value));
     byId(`copy-module-url-${moduleId}`).addEventListener('click', () => copyModuleUrl(moduleId));
   });
   byId('refresh-sources').addEventListener('click', () => refreshSources());
+  byId('event-source-mode').addEventListener('change', () => {
+    updateOverlayMode();
+    setMessage(byId('settings-message'), 'Источник событий изменён для текущего Browser Source. Нажми «Применить в OBS», чтобы сохранить режим.', '');
+  });
   byId('apply-settings').addEventListener('click', applySettings);
   byId('ignore-minichat-donations').addEventListener('change', () => {
     setMessage(byId('settings-message'), `Фильтр изменён только для раздела «${MODULES[state.activeModule].label}». Нажми «Применить в OBS», чтобы сохранить его в этом источнике.`, '');
@@ -1743,6 +2024,23 @@
     try {
       await sendCommand({ type: 'top-donors-reset' });
       setMessage(byId('settings-message'), 'История рейтинга очищена.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('recent-donations-test').addEventListener('click', async () => {
+    try {
+      await sendCommand({ type: 'recent-donations-test' });
+      setMessage(byId('settings-message'), 'Тестовый донат добавлен в список.', 'success');
+    } catch (error) {
+      setMessage(byId('settings-message'), error.message, 'error');
+    }
+  });
+  byId('recent-donations-reset').addEventListener('click', async () => {
+    if (!window.confirm('Очистить локальный список донатов этого Browser Source?')) return;
+    try {
+      await sendCommand({ type: 'recent-donations-reset' });
+      setMessage(byId('settings-message'), 'Список последних донатов очищен.', 'success');
     } catch (error) {
       setMessage(byId('settings-message'), error.message, 'error');
     }
@@ -1798,6 +2096,7 @@
 
   if (designPreviewMode) {
     state.activeModule = 'fundraiser';
+    selectControlTab('design');
     renderModuleNavigation();
     document.querySelectorAll('[data-module-tab]').forEach((button) => { button.disabled = true; });
     const sampleUrl = new URL('overlay.html', window.location.href);

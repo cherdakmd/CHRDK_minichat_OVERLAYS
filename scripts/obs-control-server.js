@@ -11,7 +11,8 @@ const { VkLiveProviderManager } = require('./vklive-provider.js');
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PORT = 8765;
 const EVENT_KINDS = new Set(['donation', 'subscription', 'giftSubscription', 'follow', 'raid', 'reward', 'other']);
-const CONTROL_STATES = new Set(['demo', 'connecting', 'connected', 'reconnecting', 'error', 'unsupported', 'stopped']);
+const MAX_RECENT_PROVIDER_EVENTS = 30;
+const CONTROL_STATES = new Set(['demo', 'connecting', 'connected', 'provider-only', 'reconnecting', 'error', 'unsupported', 'stopped']);
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -234,6 +235,7 @@ function createObsControlServer(options = {}) {
   const overlayStatuses = new Map();
   const overlayCommands = new Map();
   const overlayDonationEvents = new Map();
+  const recentProviderEvents = [];
   const providerDonationIds = new Map();
   const controlOrigins = new Map();
   const createObsClient = options.createObsClient || ((config) => new ObsWebSocketClient(config));
@@ -246,6 +248,8 @@ function createObsControlServer(options = {}) {
     if (providerDonationIds.has(providerEvent.id)) return false;
     providerDonationIds.set(providerEvent.id, now);
     while (providerDonationIds.size > 1000) providerDonationIds.delete(providerDonationIds.keys().next().value);
+    recentProviderEvents.unshift({ ...providerEvent, receivedAt: now });
+    if (recentProviderEvents.length > MAX_RECENT_PROVIDER_EVENTS) recentProviderEvents.length = MAX_RECENT_PROVIDER_EVENTS;
 
     for (const [controlId, status] of overlayStatuses) {
       if (!status || now - Number(status.updatedAt) > 15000 || ['demo', 'stopped'].includes(status.state)) continue;
@@ -368,6 +372,7 @@ function createObsControlServer(options = {}) {
       return sendJson(res, 200, {
         ...status,
         providers: { ...(status.providers || {}), twitch: twitchProvider.getStatus(), vklive: vkLiveProvider.getStatus() },
+        recentEvents: recentProviderEvents,
       });
     }
 
@@ -664,7 +669,8 @@ function createObsControlServer(options = {}) {
       const validAction = ['reconnect', 'clear', 'testSound'].includes(command.type);
       const validFundraiser = ['fundraiser-adjust', 'fundraiser-set', 'fundraiser-reset'].includes(command.type);
       const validTopDonors = ['top-donors-reset', 'top-donors-test'].includes(command.type);
-      if (!validTest && !validAction && !validFundraiser && !validTopDonors) throw new HttpError(400, 'Неизвестная команда для оверлея.');
+      const validRecentDonations = ['recent-donations-reset', 'recent-donations-test'].includes(command.type);
+      if (!validTest && !validAction && !validFundraiser && !validTopDonors && !validRecentDonations) throw new HttpError(400, 'Неизвестная команда для оверлея.');
       const queued = { type: command.type, kind: validTest ? command.kind : '', id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` };
       if (validFundraiser && command.type !== 'fundraiser-reset') {
         const rawAmount = command.amount;
@@ -746,6 +752,7 @@ function createObsControlServer(options = {}) {
     overlayStatuses.clear();
     overlayCommands.clear();
     overlayDonationEvents.clear();
+    recentProviderEvents.length = 0;
     providerDonationIds.clear();
     controlOrigins.clear();
   });
