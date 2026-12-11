@@ -181,6 +181,23 @@ class GeneratedThemeAssetsTests(unittest.TestCase):
         self.assertIn("scheduleCardUpdate()", builder)
         self.assertIn("if (cardOnly && previewReady && previewFrame.contentWindow)", builder)
 
+    def test_builder_alert_design_tabs_support_roving_focus_and_keyboard_navigation(self):
+        index = (ROOT / "index.html").read_text(encoding="utf-8")
+        builder = (ROOT / "assets" / "builder.js").read_text(encoding="utf-8")
+
+        self.assertRegex(
+            index,
+            r'<button id="alert-design-tab-appearance"[^>]*tabindex="0"[^>]*aria-selected="true"[^>]*aria-controls="alert-design-panel-appearance"',
+        )
+        self.assertRegex(
+            index,
+            r'<button id="alert-design-tab-content"[^>]*tabindex="-1"[^>]*aria-selected="false"[^>]*aria-controls="alert-design-panel-content"',
+        )
+        self.assertIn("['ArrowLeft', 'ArrowRight', 'Home', 'End']", builder)
+        self.assertIn("(index + 1) % buttons.length", builder)
+        self.assertIn("(index - 1 + buttons.length) % buttons.length", builder)
+        self.assertIn("button.tabIndex = active ? 0 : -1", builder)
+
     def test_readme_cover_and_theme_gallery_assets_exist(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn('src="docs/cover.svg"', readme)

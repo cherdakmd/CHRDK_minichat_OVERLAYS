@@ -646,7 +646,8 @@
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
       const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
-        : Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)));
+        : event.key === 'ArrowRight' ? (index + 1) % buttons.length
+          : (index - 1 + buttons.length) % buttons.length;
       buttons[nextIndex].focus();
       setAlertDesignTab(buttons[nextIndex].dataset.alertDesignTab);
     });
