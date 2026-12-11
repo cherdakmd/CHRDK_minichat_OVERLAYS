@@ -255,6 +255,16 @@
 		return Math.min(Math.max(dt, 1), 100) / (1000 / 60);
 	}
 
+	/* Не опрашиваем requestAnimationFrame чаще заданного MaxFPS.
+	   Таймер запускает отрисовку напрямую, без лишнего rAF-колбэка. */
+	function scheduleCanvasFrame(loop, gate) {
+		var fps = targetFps();
+		var interval = fps > 0 ? 1000 / fps : 0;
+		var delay = interval && gate && typeof gate.then === 'number'
+			? interval - (now() - gate.then) : 0;
+		return delay > 1 ? setTimeout(loop, delay) : requestAnimationFrame(loop);
+	}
+
 	/* В лёгком режиме частиц вдвое меньше */
 	function amount(n) {
 		return liteOn() ? Math.round(n * 0.5) : n;
@@ -281,7 +291,7 @@
 		if (!e) return;
 		var k = gateFrame(e.gate, t);
 		if (!k) {
-			e.raf = requestAnimationFrame(confettiLoop);
+			e.raf = scheduleCanvasFrame(confettiLoop, e.gate);
 			return;
 		}
 		var ctx = e.ctx;
@@ -313,7 +323,7 @@
 			ctx.restore();
 		}
 		if (alive) {
-			e.raf = requestAnimationFrame(confettiLoop);
+			e.raf = scheduleCanvasFrame(confettiLoop, e.gate);
 		} else {
 			e.parts = [];
 			e.running = false;
@@ -324,11 +334,7 @@
 	function burst(count, originX, originY) {
 		var e = ensureConfetti();
 		if (!e) return;
-		if (!e.running) {
-			e.running = true;
-			e.gate = {};
-			confettiLoop();
-		}
+		var startLoop = !e.running;
 		count = liteOn() ? Math.round(count * 0.4) : count;
 		var w = e.canvas.width;
 		var colors = CONFETTI_COLORS.slice();
@@ -349,6 +355,11 @@
 				color: colors[Math.floor(Math.random() * colors.length)],
 				shape: Math.random() < 0.3 ? 'circle' : 'rect',
 			});
+		}
+		if (startLoop && e.parts.length) {
+			e.running = true;
+			e.gate = {};
+			e.raf = requestAnimationFrame(confettiLoop);
 		}
 	}
 
@@ -530,7 +541,7 @@
 		var isLite = liteOn();
 		var k = gateFrame(e.gate, tNow);
 		if (!k) {
-			requestAnimationFrame(weatherLoop);
+			scheduleCanvasFrame(weatherLoop, e.gate);
 			return;
 		}
 		e.frame += k;
@@ -713,7 +724,7 @@
 		}
 
 		ctx.globalAlpha = 1;
-		requestAnimationFrame(weatherLoop);
+		scheduleCanvasFrame(weatherLoop, e.gate);
 	}
 
 	/* ---------- Реакция на события чата ---------- */
